@@ -2177,3 +2177,16 @@ h1,h2,h3,.sec-head h2{letter-spacing:-.02em;line-height:1.15}
 @media(max-width:1280px){.topnav{flex-wrap:wrap;border-radius:24px}}
 @media(max-width:700px){.topnav{width:100%}.home-search .search-wrap{width:100%}}
 @media(prefers-reduced-motion:reduce){.cat-marquee .magic-marquee-track{animation:none!important}}
+
+/* Dead feed photo (Shopinfo VTEX account inactive) + More offers row:
+   placeholder contained, thumb fixed size, store logo pill fit-content
+   (grid stretch made a full-width white bar), buy price readable. */
+.offer-no-photo{display:grid;place-items:center;min-height:280px;padding:32px;background:#0d0d11;box-sizing:border-box}
+.offer-no-photo img{width:120px;height:120px;object-fit:contain;border-radius:16px;padding:0;background:transparent}
+.offer-gallery .swipe-slide img.img-error-fallback{height:min(220px,50vw);padding:24px;background:#141416}
+.offer-thumbs .thumb img.img-error-fallback{padding:10px}
+.same-row>img.same-thumb{flex:0 0 52px;width:52px;height:52px;border-radius:10px;object-fit:cover;background:#1e1e24}
+.same-row>img.same-thumb.img-error-fallback{object-fit:contain;padding:8px;box-sizing:border-box;background:#fff}
+.same-main .store-logo{justify-self:start;width:fit-content;max-width:100%}
+.buy-btn .buy-price{color:#000!important}
+@media(max-width:640px){.same-row>img.same-thumb{flex-basis:44px;width:44px;height:44px}.offer-no-photo{min-height:200px}}
