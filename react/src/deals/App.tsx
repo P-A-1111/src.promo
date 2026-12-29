@@ -2326,6 +2326,7 @@ function OfferPage({ id }: { id: string }) {
             </Backlight>
           )}
           <Card variant="secondary" className="offer-hero">
+            {gallery.length === 0 && <div className="offer-no-photo"><img className="img-error-fallback" src={IMG_ERROR} alt="" width="120" height="120" loading="eager" decoding="async" /></div>}
             <div className="offer-gallery" ref={galleryRef} onScroll={(e) => {
               const el = e.currentTarget;
               setImgIdx(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
@@ -2340,7 +2341,7 @@ function OfferPage({ id }: { id: string }) {
             </div>
             {gallery.length > 1 && <><Button isIconOnly variant="ghost" className="gallery-arrow left" aria-label="Previous photo" onPress={()=>{const n=(imgIdx-1+gallery.length)%gallery.length; setImgIdx(n); galleryRef.current?.scrollTo({left:n*galleryRef.current.clientWidth,behavior:"smooth"});}}><IconChevronLeft size={24}/></Button><Button isIconOnly variant="ghost" className="gallery-arrow right" aria-label="Next photo" onPress={()=>{const n=(imgIdx+1)%gallery.length; setImgIdx(n); galleryRef.current?.scrollTo({left:n*galleryRef.current.clientWidth,behavior:"smooth"});}}><IconChevronRight size={24}/></Button></>}
             {gallery.length > 1 && <span className="swipe-dots gallery-dots" aria-hidden="true">{gallery.map((_, i) => <i key={i} className={i === imgIdx ? "on" : ""} />)}</span>}
-            <span className="zoom-hint"><IconZoomIn size={16} /> {Math.min(imgIdx + 1, gallery.length)}/{gallery.length}</span>
+            {gallery.length > 0 && <span className="zoom-hint"><IconZoomIn size={16} /> {Math.min(imgIdx + 1, gallery.length)}/{gallery.length}</span>}
           </Card>
           {gallery.length > 1 && (
             <ScrollShadow orientation="horizontal" className="offer-thumbs" aria-label="Product photos">
@@ -2378,7 +2379,7 @@ function OfferPage({ id }: { id: string }) {
                   <p className="deal-options-head">{sameProduct.some((s) => s.merchant !== offer.merchant) ? tr("sameProduct") : tr("moreForProduct")} (<NumberTicker value={sameProduct.length + 1} locale={lookupOwn(LOCALES, LANG) || "en-US"} />) · {[...sameProduct, offer].some(isSrcStore) ? (LANG === "pt" ? "Loja SRC primeiro, parceiros na comparação" : "SRC Store first, partners for comparison") : tr("cheapestFirst")}</p>
                   {[...sameProduct, offer].sort((a, b) => (Number(isSrcStore(b)) - Number(isSrcStore(a))) || (usdApprox(a) - usdApprox(b))).map((s, i) => (
                     <Link key={s.id} className={`same-row${isSrcStore(s) ? " src-store-row" : ""}${i === 0 ? " best-deal" : ""}${s.id === offer.id ? " current" : ""}`} href={isSrcStore(s) ? "#src-checkout" : safeLinkUrl(s.go_url)} rel={isSrcStore(s) ? "noopener" : "sponsored nofollow noopener"} onPress={() => { whopTrack("initiate_checkout", { value: s.price ?? undefined, currency: s.currency, event_id: "buy-" + s.id + "-" + Date.now() }); whopTrack("outbound_click", { offer_id: s.id, merchant: s.merchant }); if (isSrcStore(s)) setBuySignal((n) => n + 1); }}>
-                      <img src={webpImageUrl(s.image, 104, 104)} alt="" loading="lazy" width="52" height="52" referrerPolicy="no-referrer" onError={onImgError} />
+                      <img className={safeImageUrl(s.image) ? "same-thumb" : "same-thumb img-error-fallback"} src={webpImageUrl(s.image, 104, 104) || IMG_ERROR} alt="" loading="lazy" width="52" height="52" referrerPolicy="no-referrer" onError={onImgError} />
                       <span className="same-main"><StoreLogo merchant={s.merchant} full />
                         <span className="same-title">{s.title}</span><small className="same-meta">{[s.ship_country || s.country, s.orders != null ? `${fmtOrders(s.orders)} ${tr("orders")}` : null].filter(Boolean).join(" · ")}</small></span>
                       <span className={i === 0 ? "same-price best" : "same-price"}>{money(s)}
