@@ -30,3 +30,12 @@ must offer its source code to its users. See `LICENSE`.
 - `assets/brand/` — logo and brand source files. Runtime copies served by
   the Go server live in `go/brand/` (the Apple merchantid association file
   there is intentionally blank; fill it only on your own deployment).
+
+## Maintenance
+
+Dependabot opens weekly dependency update pull requests. The
+`Dependabot auto-merge` workflow approves and squash-merges them once
+every other check on the pull request is green; if a check fails, the
+pull request stays open. The default branch is protected by a ruleset
+(pull request with one approval, no force pushes or deletion), with a
+bypass for repository admins so maintainers can still push directly.
