@@ -367,6 +367,12 @@ func webpURL(u string, w int) string {
 	if u == "" || strings.HasPrefix(u, "/") || strings.Contains(u, ".svg") {
 		return u
 	}
+	// Shopinfo migrated VTEX -> Shopify; old VTEX image account is
+	// inactive (400 "Conta Inativa" on every photo). Serve the error
+	// placeholder directly instead of a broken converter URL.
+	if strings.Contains(u, "shopinfo.vteximg.com.br") {
+		return "https://static.palv.org/shop/image-error.webp"
+	}
 	// API already returns signed p.palv.org URLs; wrapping those again
 	// (p.palv.org -> p.palv.org -> origin) broke product photos
 	// (offer 1875 red exclamation). Unwrap to the original first.
@@ -556,6 +562,9 @@ func specVal(o ssrOffer, names ...string) string {
 // third-party hosts); static/other raster goes through the converter.
 func schemaImage(u string) string {
 	u = safeURL(u)
+	if strings.Contains(u, "shopinfo.vteximg.com.br") {
+		return "" // dead VTEX account; omit instead of broken OG/schema image
+	}
 	if u == "" || strings.Contains(u, "p.palv.org/") {
 		return u
 	}
