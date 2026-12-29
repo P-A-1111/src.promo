@@ -83,10 +83,10 @@ function useReducedMotion() {
   return reduce;
 }
 
-// Marquee arrastavel na mao (Pietro 2026-12-22): o drag horizontal
-// scrubba o currentTime da animacao CSS via WAAPI; ao soltar, play()
-// retoma o loop normal de onde parou. loopFraction = fracao da largura
-// do track que um ciclo percorre (keywords 4 copias = 1/4, lojas 2 = 1/2).
+// Hand-draggable marquee (Pietro 2026-12-22): the horizontal drag
+// scrubs the CSS animation's currentTime via WAAPI; on release, play()
+// resumes the normal loop from where it stopped. loopFraction = fraction
+// of the track width one cycle travels (keywords 4 copies = 1/4, stores 2 = 1/2).
 type MarqueeDrag = { pointerId: number; startX: number; anim: Animation | null; startTime: number; duration: number; loopPx: number; moved: boolean };
 const marqueeDrags = new WeakMap<HTMLElement, MarqueeDrag>();
 function marqueeDragProps(loopFraction: number) {
@@ -96,7 +96,7 @@ function marqueeDragProps(loopFraction: number) {
     if (!st || st.pointerId !== e.pointerId) return;
     marqueeDrags.delete(viewport);
     if (st.moved) {
-      // Arrastou: o clique que vem no soltar nao pode abrir o link.
+      // Dragged: the click that comes on release must not open the link.
       const suppress = (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); };
       viewport.addEventListener("click", suppress, { capture: true, once: true });
       setTimeout(() => viewport.removeEventListener("click", suppress, true), 350);
@@ -199,8 +199,8 @@ const shortCat = (c?: string, title = "") => {
   if (!c) return "";
   const mapped = lookupOwn(SHORT_CAT, c);
   if (mapped) return mapped;
-  // Categoria longa de feed ("Home & Garden, Furniture / Home Storage /
-  // Kitchen Storage"): mostra so o segmento final curto, nunca cortado.
+  // Long feed category ("Home & Garden, Furniture / Home Storage /
+  // Kitchen Storage"): show only the short final segment, never clipped.
   const parts = c.split("/").map((x) => x.trim()).filter(Boolean);
   const last = parts[parts.length - 1] || c;
   return lookupOwn(SHORT_CAT, last) || last.replace(/\s+(Storage|Accessories|Supplies)$/i, "");
@@ -239,12 +239,12 @@ function useOffers(url: string) {
 
 
 const STORE_ICONS: Record<string,string> = { aliexpress:"https://static.palv.org/stores/aliexpress-full.svg", alibaba:"https://static.palv.org/stores/alibaba.svg", canon:"https://static.palv.org/stores/canon.svg", huawei:"https://static.palv.org/stores/huawei.svg", diesel:"https://static.palv.org/stores/diesel.svg", gshopper:"https://static.palv.org/stores/gshopper.svg", booking:"https://static.palv.org/stores/booking.svg", travelpayouts:"https://static.palv.org/stores/travelpayouts.png", geekbuying:"https://static.palv.org/stores/geekbuying.png", chicme:"https://static.palv.org/stores/chicme.png", nadula:"https://static.palv.org/stores/nadula.svg", acer:"https://static.palv.org/stores/acer.svg", colorway:"https://static.palv.org/stores/colorway.svg", gstar:"https://static.palv.org/stores/gstar-raw.svg", joom:"https://static.palv.org/stores/joom.svg", spartoo:"https://static.palv.org/stores/spartoo.svg", harfington:"https://static.palv.org/stores/harfington.svg", italojewelry:"https://static.palv.org/stores/italojewelry.png", justfashionnow:"https://static.palv.org/stores/justfashionnow.png", noracora:"https://static.palv.org/stores/noracora.png", stylewe:"https://static.palv.org/stores/stylewe.png", woodestic:"https://static.palv.org/stores/woodestic.png", brinox:"https://static.palv.org/stores/brinox.svg", gamesporium:"https://static.palv.org/stores/gamesporium.png", kenwood:"https://static.palv.org/stores/kenwood.svg", sunsky:"https://static.palv.org/stores/sunsky.png", allpowers:"https://static.palv.org/stores/allpowers.png", yesstyle:"https://static.palv.org/stores/yesstyle-v2.webp" };
-// Fundo de cada logo decidido pela analise do espectro de cor do
-// arquivo real (luminancia media, % branco/preto, fundo proprio):
-// "black" = logo clara vai no preto; resto (escura/colorida) no branco.
-// YesStyle fora do preto: o PNG antigo tinha fundo preto proprio com
-// texto cinza-escuro (ilegivel, prova 2026-12-28); asset v2 restaura
-// o fundo branco original da marca, texto escuro no chip branco.
+// Each logo's background decided by analyzing the real file's color
+// spectrum (mean luminance, % white/black, its own background):
+// "black" = a light logo goes on black; the rest (dark/colored) on white.
+// YesStyle off black: the old PNG had its own black background with
+// dark-gray text (unreadable, proof 2026-12-28); the v2 asset restores
+// the brand's original white background, dark text on the white chip.
 const STORE_BG_BLACK = new Set(["diesel","geekbuying","nadula","colorway","kenwood","spartoo","gamesporium","amoedo","candide","casasbahia","catran","funko","littleduck","lojaodosesportes","malwee","sofanacaixa","americanas","allegrak","doctorslon","icases","intertop","nazih","promofarma","aviasales"]);
 const STORE_KEYS: [RegExp,string][] = [[/aliexpress/i,"aliexpress"],[/alibaba/i,"alibaba"],[/canon/i,"canon"],[/huawei/i,"huawei"],[/diesel/i,"diesel"],[/gshopper/i,"gshopper"],[/booking/i,"booking"],[/aviasales/i,"aviasales"],[/travelpayouts/i,"travelpayouts"],[/box\.co/i,"box"],[/very/i,"very"],[/wayfair/i,"wayfair"],[/ecovacs/i,"ecovacs"],[/zygo/i,"zygo"],[/discover ?cars/i,"discovercars"],[/geekbuying/i,"geekbuying"],[/chic ?me/i,"chicme"],[/nadula/i,"nadula"],[/\bacer\b/i,"acer"],[/colorway/i,"colorway"],[/g-?star/i,"gstar"],[/\bjoom\b/i,"joom"],[/spartoo/i,"spartoo"],[/harfington/i,"harfington"],[/italo/i,"italojewelry"],[/just ?fashion ?now/i,"justfashionnow"],[/noracora/i,"noracora"],[/stylewe/i,"stylewe"],[/woodestic/i,"woodestic"],[/brinox/i,"brinox"],[/gamesporium/i,"gamesporium"],[/kenwood/i,"kenwood"],[/sunsky/i,"sunsky"],[/allpowers/i,"allpowers"],[/yesstyle/i,"yesstyle"]];
 const faviconLogo = (key: string) => `https://static.palv.org/stores/${key}.webp`;
@@ -303,7 +303,7 @@ function StoreLogo({ merchant, big = false, full = false, cube = false }: { merc
 
 
 
-// Imagem que nao carrega mostra o icone de erro (ordem Pietro 2026-12-27).
+// An image that fails to load shows the error icon (Pietro's order 2026-12-27).
 const IMG_ERROR = "https://static.palv.org/shop/image-error.webp";
 function onImgError(e: any) { const t = e.currentTarget; if (t.dataset.imgErr) return; t.dataset.imgErr = "1"; t.removeAttribute("srcset"); t.src = IMG_ERROR; t.classList.add("img-error-fallback"); }
 
@@ -342,8 +342,8 @@ function rememberInterest(o: Offer) {
 function imageKey(u: string): string {
   try {
     const url = new URL(u);
-    // Conversor p.palv.org: a foto real vai no ?url=; chavear pelo
-    // path "/" colapsava a galeria inteira numa foto so (1/1).
+    // p.palv.org converter: the real photo goes in ?url=; keying by the
+    // "/" path collapsed the whole gallery into a single photo (1/1).
     if (url.hostname === "p.palv.org" || url.hostname === "fly.palv.org") {
       const inner = url.searchParams.get("url");
       if (inner) return imageKey(inner);
@@ -474,7 +474,7 @@ function OfferCard({ o: orig, topDiscount = false, eager = false }: { o: Offer; 
 }
 
 
-// Keywords sazonais curtas pro marquee (não nome de produto).
+// Short seasonal keywords for the marquee (not a product name).
 function seasonalKeywords(): string[] {
   const m = new Date().getMonth() + 1;
   if (m === 12) return ["christmas gift", "gift ideas", "secret santa", "stocking stuffer", "christmas decor", "gift for him", "gift for her", "gift for kids", "holiday deals", "new year party"];
@@ -709,7 +709,7 @@ function usePagedOffers(baseUrl: string, opts?: { pageSize?: number; initialOffs
   };
   useEffect(() => { load(true); }, [baseUrl]);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-  // Sem infinite scroll (Pietro 2026-12-28): so o clique em Load more.
+  // No infinite scroll (Pietro 2026-12-28): only clicking Load more.
   return { offers, error, hasMore, loadingMore, loadedBlocks, autoLoadEnabled: loadedBlocks < AUTO_LOAD_BLOCK_LIMIT, suggestions, note, extra, loadMore: () => load(false), sentinelRef };
 }
 
@@ -1004,7 +1004,7 @@ function StoreCircles({ country }: { country: string }) {
     const tick = (now: number) => {
       const dt = Math.min(50, now - last); last = now;
       if (now > pausedUntil && el.scrollWidth > el.clientWidth + 4) {
-        el.scrollLeft += dir * dt * 0.03; // ~30px/s, devagar
+        el.scrollLeft += dir * dt * 0.03; // ~30px/s, slowly
         if (el.scrollLeft >= el.scrollWidth - el.clientWidth - 1) dir = -1;
         if (el.scrollLeft <= 0) dir = 1;
       }
@@ -1033,7 +1033,7 @@ function StoreCircles({ country }: { country: string }) {
     </section>
   );
   if (!stores.length) return null;
-  // Cubinhos (Pietro 2026-12-27): cada loja uma vez, sem repetir no marquee.
+  // Cubes (Pietro 2026-12-27): each store once, no repeats in the marquee.
   const half = stores;
   return (
     <section className="store-circles" aria-label="Stores">
@@ -1945,14 +1945,14 @@ function GygWidget({ city }: { city: string }) {
     box.dataset.gygHref = "https://widget.getyourguide.com/default/activities.frame";
     box.dataset.gygLocaleCode = "en-US"; box.dataset.gygWidget = "activities";
     box.dataset.gygNumberOfItems = "6"; box.dataset.gygCmp = "palv";
-    box.dataset.gygPartnerId = "BUKPICP"; box.dataset.gygQ = city;
+    box.dataset.gygPartnerId = import.meta.env.VITE_GETYOURGUIDE_PARTNER_ID || ""; box.dataset.gygQ = city;
     ref.current.appendChild(box);
     const sc = document.createElement("script");
     sc.async = true; sc.defer = true;
     if (!isAllowedScriptUrl("https://widget.getyourguide.com/dist/pa.umd.production.min.js")) return;
     sc.src = "https://widget.getyourguide.com/dist/pa.umd.production.min.js";
     sc.referrerPolicy = "strict-origin-when-cross-origin";
-    sc.dataset.gygPartnerId = "BUKPICP";
+    sc.dataset.gygPartnerId = import.meta.env.VITE_GETYOURGUIDE_PARTNER_ID || "";
     ref.current.appendChild(sc);
   }, [consented, city]);
   if (!consented) return <div className="travel-soon"><strong>Tours on SRC</strong><p>The GetYourGuide widget loads here after advertising consent. Partner picks below stay visible without it.</p><Button variant="primary" className="cky-banner-element" onPress={openConsent}>Cookie preferences</Button></div>;
@@ -2207,10 +2207,10 @@ function OfferVideo({ src, fallback, poster, title, autoStart = false }: { src: 
 }
 
 
-// Checkout Whop FLUTUANTE sobre a pagina do produto selecionado.
-// Botao comprar abre janela modal (overlay, card central, fechar, Esc,
-// clique fora, scroll do fundo travado); sessao dinamica nasce no clique
-// e o formulario monta dentro do modal via @whop/elements-react oficial.
+// FLOATING Whop checkout over the Selected product page.
+// The buy button opens a modal window (overlay, centered card, close, Esc,
+// click outside, background scroll locked); the dynamic session is created
+// on click and the form mounts inside the modal via the official @whop/elements-react.
 function SrcCheckoutEmbed({ offer, openSignal }: { offer: Offer; openSignal: number }) {
   const [state, setState] = useState<"idle" | "loading" | "soon" | "ready">("idle");
   const [open, setOpen] = useState(false);
@@ -2221,8 +2221,8 @@ function SrcCheckoutEmbed({ offer, openSignal }: { offer: Offer; openSignal: num
     if (startedRef.current) return;
     startedRef.current = true;
     setState("loading");
-    // Cap antes do embed: tela "Encrypting your session" + Cap visivel;
-    // sessao busca em paralelo, mas checkout so abre depois do gate.
+    // Cap before the embed: "Encrypting your session" screen + visible Cap;
+    // the session is fetched in parallel, but checkout only opens after the gate.
     Promise.all([
       encryptSessionGate().catch(() => ""),
       getJSON<{ plan_id?: string; session_id?: string; soon?: boolean }>(`/api/checkout-session?id=${offer.id}`),
@@ -2275,8 +2275,8 @@ function OfferPage({ id }: { id: string }) {
   const [extraBusy, setExtraBusy] = useState(false);
   const similarSentinelRef = useRef<HTMLDivElement>(null);
   const similar = [...(sim.offers || []), ...extraSimilar].filter((o,i,a)=>a.findIndex(x=>x.id===o.id)===i && (!o.country || o.country==="global" || o.country.toUpperCase()===country.toUpperCase() || (o.ship_country||"").toUpperCase()===country.toUpperCase()));
-  // Similar esgotou: botão continua e puxa outros produtos reais; grade
-  // ímpar completa com 1 recomendado p/ não deixar buraco.
+  // Similar ran out: the button stays and pulls other real products; an odd
+  // grid is completed with 1 recommended item so as not to leave a gap.
   const loadExtraSimilar = async (count: number) => {
     if (extraBusy) return; setExtraBusy(true);
     try {
@@ -2292,7 +2292,7 @@ function OfferPage({ id }: { id: string }) {
     else if (sim.offers && !sim.hasMore && similar.length % 2 === 1) loadExtraSimilar(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sim.offers, sim.hasMore, sim.error, extraSimilar.length]);
-  // Similares tambem so no clique (sem infinite scroll).
+  // Similar items also only on click (no infinite scroll).
   const sameProduct = ((sim.extra?.same_product as Offer[] | undefined) || []).filter((s) => s.id !== Number(id));
   const [error, setError] = useState(false);
   const [imgIdx, setImgIdx] = useState(0);
@@ -2586,7 +2586,7 @@ function DisclosurePage() {
   );
 }
 
-// Pre-carrega imagens dos proximos cards antes da rolagem chegar nelas.
+// Preloads the next cards' images before scrolling reaches them.
 function useImagePreload() {
   useEffect(() => {
     const conn: any = (navigator as any).connection;

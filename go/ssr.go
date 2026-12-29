@@ -915,14 +915,14 @@ func titleCase(s string) string {
 	return strings.Join(words, " ")
 }
 
-// headerHTML é o topo no HTML prerenderizado (FOUC): sem ele a página
-// abria sem header e "se consertava" quando o React montava. O CSS
-// crítico inline (.ssr) pinta igual ao app na primeira pintura.
+// headerHTML is the header in the prerendered HTML (FOUC): without it the page
+// opened with no header and "fixed itself" when React mounted. The inline
+// critical CSS (.ssr) paints the same as the app on first paint.
 const headerHTML = `<header class="topnav"><a class="brand" href="/" aria-label="SRC home"><span class="src-brand"><img class="src-logo-img" src="/src-logo.svg" alt="SRC" width="86" height="20"></span></a><nav class="nav-links" aria-label="Site"><a class="nav-link" href="/">Deals</a><a class="nav-link" href="/travel">Travel</a><a class="nav-link" href="/flights">Flights</a><a class="nav-link" href="/hotels">Hotels</a><a class="nav-link" href="/cars">Cars</a><a class="nav-link" href="/tours">Tours</a><a class="nav-link" href="/coupons">Coupons</a></nav></header>`
 
-// footerHTML é o footer padrão Pietro no HTML prerenderizado, igual ao
-// componente React src/components/Footer.tsx. Sem ele, se o JS falhar ou
-// demorar no aparelho, a página fica sem footer.
+// footerHTML is Pietro's standard footer in the prerendered HTML, same as the
+// React component src/components/Footer.tsx. Without it, if JS fails or
+// is slow on the device, the page is left with no footer.
 const footerHTML = `<footer class="footer"><p class="disclosure"><svg class="foot-info-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>Affiliate links: src.promo may earn a commission at no extra cost to you. Price and terms are confirmed at the store. <a href="/disclosure">Full disclosure</a></p><div class="foot-grid"><div class="foot-stack"><nav class="foot-links" aria-label="Company"><a href="https://src.promo/about">About</a><a href="https://src.promo/contact">Contact</a><a href="https://src.promo/credits">Credits</a><a href="https://src.promo/sustainability">Sustainability</a><a href="https://src.promo/accessibility">Accessibility</a></nav><nav class="foot-links" aria-label="Legal"><a href="https://src.promo/privacy">Privacy</a><a href="https://src.promo/terms">Terms</a><a href="https://src.promo/returns">Returns</a><a href="https://src.promo/shipping">Shipping</a><a href="https://src.promo/refunds">Refunds</a><a href="https://src.promo/warranty">Warranty</a><a href="https://src.promo/selected">SRC Selected</a><a href="https://src.promo/cookies">Cookies</a><a href="https://src.promo/dmca">DMCA</a><a href="https://src.promo/advertising">Advertising</a><a href="/ad-choices"><img class="adchoices seal-adchoices" src="https://p.palv.org/?url=https%3A%2F%2Fstatic.palv.org%2Fbrand%2Fadchoices.png&amp;w=42&amp;h=45&amp;fit=contain&amp;output=webp" alt="AdChoices" width="14" height="15">AdChoices</a><a href="/privacy-choices"><img class="privacychoices seal-privacy" src="https://p.palv.org/?url=https%3A%2F%2Fstatic.palv.org%2Fbrand%2Fprivacy-choices.svg&amp;w=78&amp;h=39&amp;fit=contain&amp;output=webp" alt="Privacy Choices" width="26" height="13">Privacy Choices</a></nav></div><div class="foot-brand"><a class="brand" href="/" aria-label="SRC home"><span class="src-brand"><img class="src-logo-img" src="/src-logo.svg" alt="SRC" width="86" height="20"></span></a></div></div><nav class="foot-legal" aria-label="Site files"><a href="/sitemap.xml"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="5" rx="1"/></svg>Sitemap</a><a href="/llms.txt">llms.txt</a><a href="/llms-full.txt">llms-full.txt</a></nav><div class="foot-bar"><p class="foot-copy copy">© src.promo. <a href="/trademarks">Trademark information</a>.</p></div><p class="foot-realtime" role="status" aria-label="Realtime catalog connection status">[Realtime Catalog | Live --MS]</p></footer>`
 
 func headerHTMLFor(lang string) string {

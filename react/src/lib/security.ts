@@ -67,16 +67,16 @@ export function safeImageUrl(value: unknown): string {
 export function webpImageUrl(value: unknown, w: number, h: number, fit: "cover" | "contain" = "cover"): string {
   const u = safeImageUrl(value);
   if (!u || u.startsWith("/") || /\.svg(\?|$)/i.test(u)) return u;
-  // API ja entrega foto assinada do conversor (p.palv.org) no tamanho
-  // certo (card 360, oferta 900). Embrulhar de novo criava chave de
-  // cache fria e, pior, desembrulhar acima de 720px gerava URL sem
-  // assinatura que o conversor recusa com 403: foto principal da
-  // oferta quebrada (prova navegador 2026-12-28). URL do conversor
-  // vai como veio, em qualquer tamanho.
+  // The API already delivers a signed converter photo (p.palv.org) at the
+  // right size (card 360, offer 900). Wrapping it again created a cold
+  // cache key and, worse, unwrapping above 720px produced a URL without a
+  // signature that the converter rejects with 403: the offer's main
+  // photo broken (browser proof 2026-12-28). Converter URLs go
+  // through as they came, at any size.
   try {
     const host = new URL(u).hostname.toLowerCase();
     if (host === "p.palv.org" || host === "fly.palv.org") return u;
-  } catch { /* segue fluxo normal */ }
+  } catch { /* fall through to the normal flow */ }
   return `https://p.palv.org/?url=${encodeURIComponent(u)}&w=${w}&h=${h}&fit=${fit}&output=webp`;
 }
 export function webpSrcSet(value: unknown, widths: number[]): string {

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Sobe JS/CSS/chunks do build para o static (R2 content-palv).
+"""Upload the build's JS/CSS/chunks to static (R2 content-palv).
 
-O base do Vite e https://static.palv.org/, entao todo deploy precisa
-rodar isto ANTES de subir o binario Go, senao o HTML aponta para
-asset que ainda nao existe no static.
-Uso: python3 scripts/upload-static.py
+Vite's base is https://static.palv.org/, so every deploy must
+run this BEFORE uploading the Go binary, otherwise the HTML points to
+an asset that does not exist on static yet.
+Usage: python3 scripts/upload-static.py
 """
 import os
 import pathlib

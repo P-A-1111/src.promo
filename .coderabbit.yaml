@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+tone_instructions: "Be concise and specific. Flag security issues, leaked secrets or partner ids, and broken affiliate/checkout flows first."
+early_access: false
+enable_free_tier: true
+reviews:
+  profile: "assertive"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+  path_filters:
+    - "!react/package-lock.json"
+    - "!go/go.sum"
+    - "!assets/**"
+  path_instructions:
+    - path: "php/**"
+      instructions: "Credentials, feed URLs and partner ids must come from environment variables only. Never accept hardcoded secrets."
+    - path: "go/**"
+      instructions: "Check CSP, cache headers, SEO/schema output and the checkout gate flow."
+    - path: "react/**"
+      instructions: "Check consent gating for ads/analytics, checkout embed flow and mobile layout regressions."
+chat:
+  auto_reply: true

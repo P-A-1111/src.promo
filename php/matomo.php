@@ -1,0 +1,89 @@
+<?php
+declare(strict_types=1);
+/* Matomo On-Premise server-side tracking (track.palv.org).
+   Consent rule: an identified event is sent only when analytics
+   consent is present AND a Matomo visitor ID from the consented
+   first-party cookie is known. Purchase exists only here, from the
+   authenticated network postback, never from a click. */
+function matomo_visitor_id(): string {
+  foreach ($_COOKIE as $k => $v) {
+    if (preg_match('/^_pk_id\.\d+\./', (string)$k) && preg_match('/^([a-f0-9]{16})\./i', (string)$v, $m)) {
+      return strtolower($m[1]);
+    }
+  }
+  $mv = strtolower((string)($_GET['mv'] ?? ''));
+  return preg_match('/^[a-f0-9]{16}$/', $mv) ? $mv : '';
+}
+function matomo_send(array $params): bool {
+  $token = (string)(getenv('MATOMO_TOKEN') ?: '');
+  $url = (string)(getenv('MATOMO_URL') ?: 'http://127.0.0.1:9480/matomo.php');
+  if ($token === '' || !function_exists('curl_init')) return false;
+  $params = array_merge([
+    'idsite' => (int)(getenv('MATOMO_SITE_ID') ?: 1),
+    'rec' => 1,
+    'apiv' => 1,
+    'token_auth' => $token,
+    'send_image' => 0,
+  ], $params);
+  $ch = curl_init($url);
+  curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_POSTFIELDS => http_build_query($params),
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CONNECTTIMEOUT_MS => 300,
+    CURLOPT_TIMEOUT_MS => 1500,
+    CURLOPT_HTTPHEADER => ['Host: track.palv.org', 'X-Forwarded-Proto: https'],
+  ]);
+  curl_exec($ch);
+  $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+  curl_close($ch);
+  return $code >= 200 && $code < 300;
+}
+function matomo_event(string $visitorId, string $category, string $action, string $name = '', $value = null, array $dims = []): bool {
+  if (!preg_match('/^[a-f0-9]{16}$/', $visitorId)) return false;
+  if (!(function_exists('palv_analytics_consent') && palv_analytics_consent())) return false;
+  $p = [
+    '_id' => $visitorId,
+    'e_c' => mb_substr($category, 0, 60),
+    'e_a' => mb_substr($action, 0, 60),
+    'url' => 'https://palv.org' . mb_substr((string)($_SERVER['REQUEST_URI'] ?? '/'), 0, 200),
+  ];
+  if ($name !== '') $p['e_n'] = mb_substr($name, 0, 120);
+  if (is_numeric($value)) $p['e_v'] = (float)$value;
+  foreach ($dims as $i => $v) {
+    if ($v !== null && $v !== '') $p['dimension' . (int)$i] = mb_substr((string)$v, 0, 100);
+  }
+  return matomo_send($p);
+}
+function matomo_purchase(string $visitorId, string $network, string $tid, $offerId, $amount, $commission, string $currency, string $status, bool $isTest, array $offer = []): bool {
+  if (!preg_match('/^[a-f0-9]{16}$/', $visitorId)) return false;
+  if ($status !== 'approved') {
+    return matomo_event($visitorId, 'Purchase', 'postback_' . $status, $network . ':' . $tid,
+      is_numeric($commission) ? (float)$commission : null, [104 => $network]);
+  }
+  $revenue = is_numeric($amount) ? (float)$amount : (is_numeric($commission) ? (float)$commission : 0.0);
+  $items = [];
+  if ($offerId) {
+    $items[] = [
+      (string)$offerId,
+      mb_substr((string)($offer['title'] ?? ('Offer ' . $offerId)), 0, 120),
+      mb_substr((string)($offer['category'] ?? ''), 0, 100),
+      is_numeric($offer['price'] ?? null) ? (float)$offer['price'] : $revenue,
+      1,
+    ];
+  }
+  return matomo_send([
+    '_id' => $visitorId,
+    'url' => 'https://palv.org/offer/' . (int)$offerId,
+    'idgoal' => 0,
+    'ec_id' => ($isTest ? 'test-' : '') . $network . '-' . $tid,
+    'revenue' => $revenue,
+    'ec_items' => json_encode($items, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+    'dimension101' => mb_substr((string)($offer['category'] ?? ''), 0, 100),
+    'dimension103' => mb_substr((string)($offer['merchant'] ?? ''), 0, 100),
+    'dimension104' => $network,
+    'dimension105' => mb_substr((string)($offer['country'] ?? ''), 0, 8),
+    'dimension201' => mb_substr((string)($offer['category'] ?? ''), 0, 100),
+    'dimension202' => mb_substr((string)($offer['brand'] ?? ''), 0, 100),
+  ]);
+}

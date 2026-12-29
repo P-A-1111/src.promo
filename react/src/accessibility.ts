@@ -11,9 +11,9 @@ export function initAccessibility() {
   const load = () => {
     (window as unknown as { AccessibleWebWidgetOptions?: object }).AccessibleWebWidgetOptions = {
       position: "bottom-left",
-      // Menor e colado na borda esquerda para cobrir o minimo de
-      // texto na rolagem (prova 2026-12-28: cobria About/Specs).
-      // Mobile: acima da barra fixa de preco/View deal, sem encostar.
+      // Smaller and flush with the left edge to cover as little text
+      // as possible while scrolling (proof 2026-12-28: covered About/Specs).
+      // Mobile: above the fixed price/View deal bar, not touching it.
       size: window.innerWidth <= 760 ? "34" : "38",
       offset: window.innerWidth <= 760 ? "6,92" : "10,10",
       menuFont: "system",

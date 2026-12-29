@@ -16,3 +16,17 @@ Untitled UI components, MapLibre, ONNX Runtime Web visual search).
 
 Affiliate feeds, checkout, auth and analytics are optional integrations
 configured only through environment variables.
+
+- `php/` — PHP site engine: catalog import, affiliate feeds, search,
+  recommendations, travel, Merchant sync and account endpoints. All
+  credentials, feed URLs and partner ids come from environment variables
+  (see `.env.example`); none are committed.
+
+## License
+
+AGPL-3.0-only. If you run a modified version as a network service, you
+must offer its source code to its users. See `LICENSE`.
+
+- `assets/brand/` — logo and brand source files. Runtime copies served by
+  the Go server live in `go/brand/` (the Apple merchantid association file
+  there is intentionally blank; fill it only on your own deployment).

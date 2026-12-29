@@ -2,7 +2,7 @@ package main
 
 import "strings"
 
-// UI strings espelhadas de react/src/i18n.ts p/ SSR (mesma fonte manual).
+// UI strings mirrored from react/src/i18n.ts for SSR (same manual source).
 var palvLangs = []string{"en", "pt", "es", "fr", "de", "it", "ja", "ko", "zh", "ar", "hi", "ru", "tr", "nl", "pl"}
 var uiStrings = map[string]map[string]string{
 	"en": {"deals": "Deals", "travel": "Travel", "flights": "Flights", "hotels": "Hotels", "cars": "Car Rent", "tours": "Tours", "coupons": "Coupons", "hot": "Hot deals", "heroTitle": "What are you looking for today?", "heroText": "Start with a search — products from partner stores, biggest real discount first, final price checked at the store.", "viewDeal": "View deal", "store": "Store", "category": "Category", "specifications": "Specifications", "aboutProduct": "About this product", "similar": "Similar offers", "company": "Company", "legal": "Legal", "about": "About", "contact": "Contact", "credits": "Credits", "sustainability": "Sustainability", "accessibility": "Accessibility", "privacy": "Privacy", "terms": "Terms", "returns": "Returns", "cookies": "Cookies", "disclosure": "Affiliate links: src.promo may earn a commission at no extra cost to you. Price and terms are confirmed at the store.", "fullDisclosure": "Full disclosure", "searchDeals": "Search deals", "moreOffers": "More offers"},

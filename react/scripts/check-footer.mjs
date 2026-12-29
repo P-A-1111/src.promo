@@ -1,5 +1,5 @@
-// Falha o build se o footer compactado clássico regredir em qualquer bundle:
-// disclosure longo, selo grande/cortado ou espaçamento grande não voltam.
+// Fail the build if the classic compact footer regresses in any bundle:
+// the long disclosure, a large/cropped seal, or large spacing must not return.
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 let bad = 0;
 const fail = (msg) => { console.error(`check-footer: ${msg}`); bad++; };
@@ -11,15 +11,15 @@ for (const dir of ["../go/dist-deals/assets", "dist/assets"]) {
   for (const needle of ["foot-grid", "foot-legal", "foot-ico", "Company", "Legal", "foot-links", "/src-logo.svg"]) {
     if (!all.includes(needle)) fail(`${dir} sem "${needle}"`);
   }
-  // Disclosure curto presente, longo proibido.
+  // Short disclosure present, long one forbidden.
   if (!all.includes("Affiliate links: src.promo may earn a commission at no extra cost to you. Price and terms are confirmed at the store."))
     fail(`${dir} sem disclosure curto`);
   for (const banned of ["links on palv.org are affiliate links", "Final price and terms are confirmed at the store before payment"])
     if (all.includes(banned)) fail(`${dir} com disclosure longo "${banned}"`);
-  // Selo compacto 26x13 é a última regra de .seal-privacy no CSS.
+  // Compact 26x13 seal is the last .seal-privacy rule in the CSS.
   const seal = [...css.matchAll(/\.seal-privacy\{width:(\d+)px/g)].map(m => m[1]);
   if (!seal.length || seal[seal.length - 1] !== "26") fail(`${dir} selo privacy não compacto (última largura ${seal[seal.length - 1] ?? "nenhuma"})`);
-  // Espaçamento compacto: última regra de gap das colunas/nav do footer.
+  // Compact spacing: last gap rule for the footer columns/nav.
   const navGap = [...css.matchAll(/\.foot-col\{display:flex;flex-direction:column;gap:(\d+)\}/g)].map(m => m[1]);
   if (!navGap.length || navGap[navGap.length - 1] !== "0") fail(`${dir} gap nav footer não compacto (${navGap[navGap.length - 1] ?? "nenhum"})`);
   if (!css.includes("scale(.72)")) fail(`${dir} sem tree-slot compacto scale(.72)`);

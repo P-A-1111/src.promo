@@ -314,7 +314,7 @@ body::before{
 .wrap:has(.bento) .site-footer{margin-top:40px}
 @media (max-width:720px){.wrap:has(.bento) .site-footer{margin-top:32px}}
 
-/* ---------- Sync com o deals (2026-12-19): mesma fonte, tema, nav e footer ---------- */
+/* ---------- Sync with deals (2026-12-19): same font, theme, nav and footer ---------- */
 :root{--bg:#0f0f12;--surface:#17171c;--ink:#fafafa;--ink2:#a8a8b3;--line:rgba(255,255,255,.09);--accent:#1677ff;--accent-text:#5ea8ff}
 body{background:var(--bg);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;margin:0}
 body::before{display:none}
@@ -325,14 +325,14 @@ h1,h2,h3,.page-content h1,.page-content h2,.page-content h3{font-family:"Bricola
 ::selection{background:rgba(22,119,255,.4);color:#fff}
 .wrap{max-width:1180px;padding:14px 18px 64px}
 html{scroll-padding-top:84px}
-/* Nav igual ao deals */
+/* Nav same as deals */
 .topnav{position:sticky;top:10px;z-index:30;display:flex;align-items:center;gap:18px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:rgba(18,18,22,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .topnav .brand img{display:block;height:26px;width:auto}
 .nav-links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .nav-links::-webkit-scrollbar{display:none}
 .nav-link{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;color:var(--ink2);font-size:14px;font-weight:600;white-space:nowrap;text-decoration:none}
 .nav-link:hover,.nav-link.on{color:var(--ink);background:rgba(255,255,255,.08)}
-/* Footer em colunas igual ao deals, tamanhos travados */
+/* Column footer same as deals, sizes locked */
 .footer{margin-top:56px;color:var(--ink2);font-size:14px;border-top:1px solid var(--line);padding-top:6px}
 .disclosure{line-height:1.55;margin:22px 0}
 .disclosure a,.copy a{color:var(--accent-text)}
@@ -361,7 +361,7 @@ html{scroll-padding-top:84px}
   .tree-slot{transform:scale(.86);transform-origin:left top;min-height:50px}
 }
 
-/* Footer padrão final em colunas — autoritativo, não sobrescrever */
+/* Final standard column footer — authoritative, do not override */
 .footer{border-top:1px solid var(--line);margin-top:56px;padding:6px 0 28px;color:var(--ink2);font-size:14px;text-align:left}
 .footer .disclosure{line-height:1.55;margin:18px 0 4px;max-width:900px}
 .footer .disclosure a,.footer .copy a{color:var(--accent-text)}
@@ -386,8 +386,8 @@ html{scroll-padding-top:84px}
  .footer .tree-slot{transform:scale(.86);transform-origin:left top;min-height:50px}
 }
 
-/* Footer compactado clássico TRAVADO (print Pietro 2026-12-20) — bloco
-   final autoritativo; check-footer.mjs falha o build se regredir. */
+/* Classic compacted footer LOCKED (Pietro screenshot 2026-12-20) — final
+   authoritative block; check-footer.mjs fails the build if it regresses. */
 .footer{margin-top:36px;padding:4px 0 calc(22px + env(safe-area-inset-bottom))}
 .footer .disclosure{font-size:13px;line-height:1.45;margin:12px 0 2px}
 .footer .foot-cols{gap:18px;margin:16px 0 12px}
@@ -406,7 +406,7 @@ html{scroll-padding-top:84px}
  .footer .foot-logo{height:24px!important}
 }
 
-/* Institucionais compactas mobile (2026-12-20) */
+/* Compact institutional pages on mobile (2026-12-20) */
 .page-content .doc p,.page-content .doc li{line-height:1.62}
 .page-content .doc ul,.page-content .doc ol{padding-left:20px}
 .page-content .doc li{margin:6px 0}
@@ -423,7 +423,7 @@ html{scroll-padding-top:84px}
   .page-content .doc-index a{padding:6px 6px;font-size:.88rem}
 }
 
-/* Footer compacto igual tools + overflow (2026-12-20) */
+/* Compact footer same as tools + overflow (2026-12-20) */
 html,body{overflow-x:clip;max-width:100%}
 img,video,iframe{max-width:100%}
 .footer{max-width:940px;margin-left:auto;margin-right:auto;font-size:13px}
@@ -443,8 +443,8 @@ img,video,iframe{max-width:100%}
  .footer .foot-brand{grid-column:1/-1}
  .footer .foot-cols a,.footer .foot-btn{font-size:12.5px}
 }
-/* Footer palv = estrutura/escala/ícones do tools.palv.org (fonte única).
-   check-footer.mjs falha o build se regredir. */
+/* palv footer = tools.palv.org structure/scale/icons (single source).
+   check-footer.mjs fails the build if it regresses. */
 .footer{border-top:1px solid var(--line,#333);margin-top:14px;padding:0 0 calc(6px + env(safe-area-inset-bottom));color:var(--ink2,#b8b8b8);text-align:left}
 .footer .disclosure{max-width:940px;margin:0 auto;padding:14px 20px 0;font-size:12.5px;line-height:1.45;color:var(--ink2,#b8b8b8)}
 .footer .disclosure a,.footer .copy a{color:var(--accent-text,#5ea8ff)}
@@ -484,7 +484,7 @@ img,video,iframe{max-width:100%}
  .footer .foot-bar{flex-direction:column;align-items:flex-start;padding:8px 14px 14px}
 }
 
-/* Footer final compacto centralizado sem duplicação (2026-12-20) */
+/* Final compact centered footer with no duplication (2026-12-20) */
 .footer{text-align:center}
 .footer .disclosure{text-align:center;padding:10px 14px 0}
 .footer .foot-grid{grid-template-columns:1.2fr .8fr .9fr 1.1fr;gap:12px 18px;max-width:940px;padding:14px 20px 4px;text-align:left}
@@ -512,8 +512,8 @@ img,video,iframe{max-width:100%}
 }
 
 
-/* Institucionais no design atual do deals (2026-12-20): hero compacto
-   alinhado à esquerda, doc em surface, nav centralizada no mobile. */
+/* Institutional pages in the current deals design (2026-12-20): compact hero
+   left-aligned, doc on surface, nav centered on mobile. */
 .page-content .hero{text-align:left;padding:40px 0 20px;max-width:760px;margin:0}
 .page-content .hero h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:8px 0 10px;letter-spacing:-.02em}
 .page-content .hero p{max-width:640px;margin:0;font-size:16px;line-height:1.55;color:var(--ink2)}
@@ -545,7 +545,7 @@ img,video,iframe{max-width:100%}
   .page-content th,.page-content td{padding:10px 12px;font-size:14px}
 }
 
-/* Topo menor/compacto, sincronizado com deals (2026-12-21) */
+/* Smaller/compact header, synced with deals (2026-12-21) */
 .topnav{flex-wrap:nowrap;justify-content:flex-start;gap:8px;padding:6px 10px;border-radius:999px;box-sizing:border-box;max-width:100%}
 .topnav .brand{flex:none}
 .topnav .brand img{height:22px}
@@ -564,7 +564,7 @@ img,video,iframe{max-width:100%}
  .topnav .nav-link{padding:5px 7px;font-size:12.5px}
 }
 
-/* Login / Sign up na nav (Pietro 2026-12-21) */
+/* Login / Sign up in the nav (Pietro 2026-12-21) */
 .auth-buttons{display:inline-flex;align-items:center;gap:2px;flex:none}
 .topnav .auth-btn{background:none;border:0;cursor:pointer;font:inherit}
 .topnav .signup-btn{background:#fff;color:#000}
@@ -575,7 +575,7 @@ img,video,iframe{max-width:100%}
 @media(max-width:640px){.topnav .auth-btn{padding:5px 6px;font-size:12.5px}}
 .topnav .avatar-btn{width:32px;height:32px;padding:0;justify-content:center;border-radius:50%;background:rgba(255,255,255,.08);flex:none}
 
-/* Liquid polish institucional 2026-12-25 */
+/* Institutional liquid polish 2026-12-25 */
 html,body{overflow-x:clip}
 .tile,.card{border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07)}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -608,7 +608,7 @@ body,h1,h2,h3,.page-content h1,.page-content h2,.page-content h3{font-family:-ap
  .footer .foot-copy{font-size:11px}
 }
 
-/* Header mobile Pietro 2026-12-25: SRC esquerda, Login/Sign up direita. */
+/* Mobile header Pietro 2026-12-25: SRC on the left, Login/Sign up on the right. */
 @media(max-width:640px){
  .topnav{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px 10px;padding:10px 12px 8px}
  .topnav .brand{order:1;margin-right:auto;display:inline-flex;justify-content:flex-start;flex:none}
@@ -617,8 +617,8 @@ body,h1,h2,h3,.page-content h1,.page-content h2,.page-content h3{font-family:-ap
  .topnav .nav-links{order:3;flex:1 1 100%;width:100%;justify-content:flex-start;overflow-x:auto}
 }
 
-/* Institucionais no design atual preto/branco Apple (2026-12-27):
-   mesmo header/footer/container da home deals, sem roxo antigo. */
+/* Institutional pages in the current Apple black/white design (2026-12-27):
+   same header/footer/container as the deals home, no old purple. */
 :root{--bg:#000;--surface:#111113;--ink:#f5f5f7;--ink2:#a1a1a6;--ink3:#86868b;--line:rgba(255,255,255,.14);--line-soft:rgba(255,255,255,.1);--card:#111113;--accent:#f5f5f7;--accent-text:#f5f5f7}
 body{background:#000;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,"Inter Variable",system-ui,sans-serif;letter-spacing:-.01em;margin:0}
 body::before{display:none}
@@ -669,7 +669,7 @@ body::before{display:none}
  .page-content .doc{padding:22px 18px 20px;border-radius:18px}
 }
 
-/* Footer institucional sem corte, por cima das regras antigas (2026-12-27) */
+/* Institutional footer with no clipping, on top of the old rules (2026-12-27) */
 .footer{background:#000;border-top:1px solid rgba(255,255,255,.14);color:#a1a1a6;margin-top:56px}
 .footer .disclosure{justify-content:flex-start;text-align:left;padding:16px 0 0}
 .footer .foot-grid{grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:start;padding:18px 0 4px}
@@ -703,8 +703,8 @@ html.palv-slow-conn .live-fresh,html.palv-slow-conn .cat-track{animation:none!im
 .avatar-initials{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#3a3a3c,#636366);color:#fff;font-size:12px;font-weight:700;flex:none}
 .avatar-initials.big{width:56px;height:56px;font-size:20px}
 
-/* Institucional largo (Pietro 2026-12-27): sem espacao nas bordas,
-   conteudo aproveita a largura do container. */
+/* Wide institutional layout (Pietro 2026-12-27): no spacing at the edges,
+   content uses the full container width. */
 .page-content .hero{max-width:100%;text-align:left;padding:56px 0 28px}
 .page-content .hero h1{margin:0}
 .page-content .hero p{max-width:860px;margin:18px 0 0}

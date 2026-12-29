@@ -10,7 +10,7 @@ function manualChunks(id: string) {
 }
 
 export default defineConfig({
-  base: "https://static.palv.org/", // JS/CSS no static R2
+  base: "https://static.palv.org/", // JS/CSS on the static R2
   plugins: [react(), tailwindcss()],
   esbuild: { drop: ["debugger"], legalComments: "none" },
   build: {

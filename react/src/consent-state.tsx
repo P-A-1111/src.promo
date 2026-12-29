@@ -176,7 +176,7 @@ export function saveConsent(c: Omit<Consent, "v" | "ts">) {
   return broadcast() ?? { v: 2 as const, ...c, ts: Date.now() };
 }
 
-// GetYourGuide Analytics (partner BUKPICP): only with advertisement consent.
+// GetYourGuide Analytics (partner id from VITE_GETYOURGUIDE_PARTNER_ID): only with advertisement consent.
 const GYG_SRC = "https://widget.getyourguide.com/dist/pa.umd.production.min.js";
 function loadGetYourGuideAnalytics(c: Consent | null) {
   if (!c || !c.ads || c.optout || gpc()) return;
@@ -185,7 +185,7 @@ function loadGetYourGuideAnalytics(c: Consent | null) {
   const s = document.createElement("script");
   s.async = true; s.defer = true; s.src = GYG_SRC;
   s.referrerPolicy = "strict-origin-when-cross-origin";
-  s.dataset.gygPartnerId = "BUKPICP";
+  s.dataset.gygPartnerId = import.meta.env.VITE_GETYOURGUIDE_PARTNER_ID || "";
   markLoaded("gyg");
   document.head.appendChild(s);
 }
@@ -211,21 +211,21 @@ function loadBramble(c: Consent | null) {
     markLoaded("bramble");
     s.dataset.apiKey = "REPLACE_WITH_YOUR_API_KEY";
     document.head.appendChild(s);
-    // Bramble injeta barra branca de busca no topo em todas as páginas
-    // (print 2026-12-20): esconde a barra e duplicatas, mantém só a
-    // bolinha flutuante. Guard permanente (SPA reinjeta ao navegar).
+    // Bramble injects a white search bar at the top of every page
+    // (screenshot 2026-12-20): hide the bar and duplicates, keep only the
+    // floating bubble. Permanent guard (the SPA reinjects it on navigation).
     const hide = (el: HTMLElement) => { el.style.setProperty("display", "none", "important"); };
     const guard = () => {
       const seen = new Set<string>();
       document.querySelectorAll<HTMLElement>('[class*="bramble" i],[id*="bramble" i],[data-brambles-inline]').forEach((el) => {
         const r = el.getBoundingClientRect();
-        // Barra larga e baixa perto do topo (abaixo da nav também conta).
+        // Wide, short bar near the top (below the nav counts too).
         if (r.width > innerWidth * 0.55 && r.top < 220 && r.height > 0 && r.height < 160) { hide(el); return; }
         const key = el.className + "|" + (el.textContent || "").trim().slice(0, 60);
         if (key.length > 10 && seen.has(key)) hide(el); else seen.add(key);
       });
-      // Barra pode vir sem classe bramble, em iframe ou shadow DOM:
-      // casa pelo texto/placeholder dela e esconde o contêiner.
+      // The bar may come without a bramble class, in an iframe or shadow DOM:
+      // match it by its text/placeholder and hide the container.
       document.querySelectorAll<HTMLElement>("body > div, body > iframe, body > section").forEach((el) => {
         const r = el.getBoundingClientRect();
         if (!r.width || r.width <= innerWidth * 0.55 || r.top >= 260 || r.height >= 180) return;
@@ -249,7 +249,7 @@ function loadBramble(c: Consent | null) {
 // Google AdSense: script only with advertisement consent, never on
 // opt-out/GPC. Ownership is verified by the google-adsense-account
 // meta tag in both HTML entry points.
-const ADSENSE_SRC = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7174250171567865";
+const ADSENSE_SRC = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + (import.meta.env.VITE_ADSENSE_CLIENT || "") + "";
 function loadAdSense(c: Consent | null) {
   if (!c || !c.ads || c.optout || gpc()) return;
   if (document.querySelector(`script[src="${ADSENSE_SRC}"]`)) return;
@@ -284,13 +284,13 @@ function loadAdmiral(c: Consent | null) {
     document.head.appendChild(s);
   }
 }
-// Google Tag Manager (GTM-MSPRJ7G2): loads only with analytics consent,
+// Google Tag Manager (id from VITE_GTM_ID): loads only with analytics consent,
 // never on refusal, opt-out or GPC. dataLayer is created at that moment,
 // so no third-party tag can fire before acceptance.
 function loadGTM(c: Consent | null) {
   if (!c || !c.analytics || gpc()) return;
   if (document.querySelector('script[src*="googletagmanager.com/gtm.js"]')) return;
-  const src = "https://www.googletagmanager.com/gtm.js?id=GTM-MSPRJ7G2";
+  const src = "https://www.googletagmanager.com/gtm.js?id=" + (import.meta.env.VITE_GTM_ID || "") + "";
   if (!isAllowedScriptUrl(src)) return;
   const w = window as unknown as { dataLayer?: unknown[] };
   w.dataLayer = w.dataLayer || [];

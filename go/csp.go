@@ -144,7 +144,7 @@ func rewriteHTMLForCSP(html, nonce string) string {
 	// before any body img or the async-CSS link can fire.
 	// Cap widget instrumentation runs in a srcdoc iframe that inherits
 	// this CSP; without the nonce its inline script is blocked and the
-	// widget shows "Blocked by this site" (prova navegador 2026-12-28).
+	// widget shows "Blocked by this site" (browser proof 2026-12-28).
 	// The widget reads window.CAP_SCRIPT_NONCE and stamps it on the
 	// srcdoc script, so publish the per-response nonce before anything.
 	listener := `<script nonce="` + nonce + `">` +

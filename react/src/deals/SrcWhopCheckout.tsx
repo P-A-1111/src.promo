@@ -1,8 +1,8 @@
 import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 
-// Checkout oficial Whop Elements (docs.whop.com/elements/latest/checkout/overview).
-// checkoutConfiguration = id ch_... criado no servidor; returnUrl pos-pagamento.
+// Official Whop Elements checkout (docs.whop.com/elements/latest/checkout/overview).
+// checkoutConfiguration = ch_... id created on the server; returnUrl after payment.
 export default function SrcWhopCheckout({ checkoutConfiguration, offerId }: { checkoutConfiguration: string; offerId: number }) {
   return (
     <WhopElements elements={loadWhop()} appearance={{ theme: { appearance: "dark", accentColor: "gray", grayColor: "gray" } }}>

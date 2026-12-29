@@ -4,7 +4,7 @@
 // Fail-open by Pietro's order: fw down returns "" and action proceeds;
 // server still rejects an invalid token with 403 while fw is healthy.
 const FW_HOST = "fw.src.promo";
-const ENDPOINT = `https://${FW_HOST}/4f3b7b45bc/`;
+const ENDPOINT = `https://${FW_HOST}/${import.meta.env.VITE_CAP_SITE_KEY || ""}/`;
 let scriptPromise: Promise<void> | null = null;
 function loadScript(): Promise<void> {
   if ((window as any).Cap) return Promise.resolve();
@@ -92,9 +92,9 @@ export const capHeaders = async (action: string): Promise<Record<string, string>
   return t ? { "X-Cap-Token": t } : {};
 };
 
-// Checkout gate (Pietro 2026-12-27): clicar comprar -> tela animada
-// "Encrypting your session" -> Cap visivel resolvendo -> checkout.
-// Fail-open: Cap fora/falha mostra a etapa e segue, nunca trava a compra.
+// Checkout gate (Pietro 2026-12-27): click buy -> animated
+// "Encrypting your session" screen -> visible Cap solving -> checkout.
+// Fail-open: Cap down/failing shows the step and moves on, never blocks the purchase.
 let gateStyle = false;
 function ensureGateStyle(): void {
   if (gateStyle) return; gateStyle = true;
@@ -156,8 +156,8 @@ export async function encryptSessionGate(): Promise<string> {
       steps[0].removeAttribute("style"); steps[1].innerHTML = "<b>Verify</b>";
       status.textContent = "One quick human check, then your checkout opens.";
       await loadScript();
-      // Cap visivel na tela enquanto resolve sozinho; se falhar, o
-      // widget fica para o toque. Quem entregar token primeiro vence.
+      // Cap visible on screen while it solves on its own; if it fails, the
+      // widget stays for a tap. Whoever delivers a token first wins.
       const box = document.createElement("cap-widget") as HTMLElement;
       box.setAttribute("data-cap-theme", "dark");
       box.setAttribute("data-cap-api-endpoint", ENDPOINT);
@@ -170,11 +170,11 @@ export async function encryptSessionGate(): Promise<string> {
         new Cap({ apiEndpoint: ENDPOINT }).solve()
           .then((r: any) => { if (r?.token) finish(r.token); })
           .catch(() => {});
-        setTimeout(() => finish(""), 20000); // fail-open, nao trava
+        setTimeout(() => finish(""), 20000); // fail-open, never blocks
       });
     }
   } catch { token = ""; }
-  // Fecha com check animado, tempo minimo total para dar confianca.
+  // Closes with an animated check, minimum total time to build trust.
   const elapsed = Date.now() - started;
   if (elapsed < 2600) await wait(2600 - elapsed);
   overlay.classList.add("done");

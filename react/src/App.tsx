@@ -18,8 +18,8 @@ import { Link } from "@heroui/react/link";
 type Page = { title: string; description: string; html: string };
 const PAGES = pages as Record<string, Page>;
 
-// Nav e footer sincronizados com o deals (src/deals/App.tsx): mesmo markup,
-// mesmas classes, mesmos ícones Tabler. Se mudar lá, mudar aqui.
+// Nav and footer kept in sync with deals (src/deals/App.tsx): same markup,
+// same classes, same Tabler icons. If you change it there, change it here.
 function Nav() {
   const items: [string, string, React.ReactNode][] = [
     ["/", "Deals", <IconFlame key="i" size={16} />],

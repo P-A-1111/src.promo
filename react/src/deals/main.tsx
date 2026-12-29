@@ -14,7 +14,7 @@ const render = () => {
   createRoot(document.getElementById("root")!).render(
     <StrictMode><App /></StrictMode>,
   );
-  // Loader quadradinho sai so com CSS + React prontos (sem frame cru).
+  // The little square loader only goes away once CSS + React are ready (no raw frame).
   requestAnimationFrame(() => requestAnimationFrame(() => {
     (window as unknown as { __srcLoaderDone?: () => void }).__srcLoaderDone?.();
   }));
