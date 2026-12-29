@@ -58,7 +58,17 @@ export function safeImageUrl(value: unknown): string {
   if (typeof value !== "string" || !value) return "";
   const v = value.trim();
   if (v.startsWith("/") && !v.startsWith("//") && !v.includes("\\")) return v;
-  return safeHttpsUrl(v);
+  const u = safeHttpsUrl(v);
+  if (!u) return "";
+  // Shopinfo migrated VTEX -> Shopify; the old VTEX image account is
+  // inactive ("Conta Inativa", 400 on every photo), so feed photos on
+  // that host are dead. Treat as no photo instead of a broken image.
+  try {
+    const parsed = new URL(u);
+    const inner = parsed.searchParams.get("url") || "";
+    if (parsed.hostname.toLowerCase() === "shopinfo.vteximg.com.br" || /shopinfo\.vteximg\.com\.br/i.test(inner)) return "";
+  } catch { /* keep u */ }
+  return u;
 }
 
 // Every raster image is served as WebP through our converter
