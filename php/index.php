@@ -556,13 +556,14 @@ if(str_starts_with($path,'/api/')||$path==='/openapi.json'){header('Content-Type
   '/api/search'=>[120,1800],'/api/suggest'=>[60,600],
   '/api/offers'=>[180,3600],'/api/products'=>[180,3600],'/api/travel'=>[180,3600],
   '/api/hotels'=>[180,3600],'/api/tours'=>[180,3600],'/api/cars'=>[180,3600],
-  '/api/high-ticket'=>[180,3600],'/api/locale'=>[1800,86400],'/api/coupons'=>[300,3600]];
+  '/api/high-ticket'=>[180,3600],'/api/locale'=>[1800,86400],'/api/coupons'=>[300,3600],
+  '/api/stores'=>[900,7200],'/api/categories'=>[3600,86400],'/api/countries'=>[3600,86400],'/api/cities'=>[3600,86400],'/api/recommendations'=>[180,3600]];
  $srcStore=preg_match('#^/api/store/([a-z0-9-]+)$#',$path,$srcSm)?$srcSm[1]:null;
  if($srcStore!==null)$srcTtl[$path]=[300,3600];
  if(isset($srcTtl[$path])&&($_SERVER['REQUEST_METHOD']??'GET')==='GET'
-    &&!(in_array($path,['/api/hot','/api/trending'],true)&&(!empty($f['uid'])||!empty($f['cats'])||!empty($f['seen'])))){
+    &&!(in_array($path,['/api/hot','/api/trending','/api/recommendations'],true)&&(!empty($f['uid'])||!empty($f['cats'])||!empty($f['seen'])))){
   $srcParams=[];
-  foreach(['limit','offset','seed','ship_country','country_code','lang','q','sort','type','category','country','merchant','brand','min_price','max_price','city','cats','currency'] as $k)
+  foreach(['limit','offset','seed','ship_country','country_code','lang','q','sort','type','category','country','merchant','brand','min_price','max_price','city','cats','currency','all'] as $k)
     if(isset($f[$k])&&$f[$k]!=='')$srcParams[$k]=$f[$k];
   $srcDc='';
   if($path==='/api/locale'){
@@ -570,7 +571,7 @@ if(str_starts_with($path,'/api/')||$path==='/openapi.json'){header('Content-Type
     $srcParams=['_dc'=>$srcDc];
     header('Cache-Control: private, no-store');
   }
-  elseif(in_array($path,['/api/hot','/api/trending','/api/home-categories','/api/search'],true)||$srcStore!==null)
+  elseif(in_array($path,['/api/hot','/api/trending','/api/home-categories','/api/search','/api/stores','/api/categories','/api/countries','/api/cities'],true)||$srcStore!==null)
     header('Cache-Control: public, max-age=120, stale-while-revalidate=600');
   elseif($path==='/api/suggest')header('Cache-Control: public, max-age=60, stale-while-revalidate=300');
   $srcKey=$path.'|'.http_build_query($srcParams);
@@ -585,6 +586,9 @@ if(str_starts_with($path,'/api/')||$path==='/openapi.json'){header('Content-Type
     if($path==='/api/offers')return $j(['query'=>$f['q']??'','offers'=>api_query($f)]);
     if($path==='/api/high-ticket')return $j(api_high_ticket($f));
     if($path==='/api/coupons')return $j(['coupons'=>api_coupons($f)]);
+    if($path==='/api/stores')return $j(api_stores($f));
+    if($path==='/api/categories')return $j(['categories'=>array_keys(product_topics())]);
+    if($path==='/api/countries'||$path==='/api/cities')return $j(['locations'=>trending_locations()]);
     if($srcStore!==null){$out=api_store($srcStore,$f);if(isset($out['error']))http_response_code(404);return $j($out);}
     if($path==='/api/locale'){$dc=$srcDc;$fx=fx_rates();return $j(['detected_country'=>$dc,'detected_currency'=>locale_countries()[$dc][1]??'USD','countries'=>array_map(fn($k,$v)=>['code'=>$k,'name'=>$v[0],'currency'=>$v[1]],array_keys(locale_countries()),array_values(locale_countries())),'languages'=>src_langs(),'currencies'=>array_values(array_unique(array_map(fn($v)=>$v[1],locale_countries()))),'fx'=>$fx]);}
     $map=['/api/products'=>'product','/api/travel'=>null,'/api/hotels'=>'hotel','/api/tours'=>'tours','/api/cars'=>'car'];
