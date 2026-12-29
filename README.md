@@ -70,34 +70,43 @@ PHP engine.
 
 ## Open source used
 
-This project is built on open source software. Main pieces, each under
-its own license (see `react/package.json`, `go/go.mod` and the credits
-page on the site for the full list):
+Built on open source — credit to the people behind it. Links go to each
+project's GitHub where one exists. Each piece stays under its own license;
+the AGPL-3.0 of this repo covers this project's code only.
 
-- [React](https://react.dev) and React DOM (MIT) — UI runtime
-- [Vite](https://vite.dev) (MIT) and [TypeScript](https://www.typescriptlang.org) (Apache-2.0) — build and types
-- [Tailwind CSS](https://tailwindcss.com) (MIT) — styling
-- [HeroUI](https://www.heroui.com) (Apache-2.0) — component library
-- [React Aria Components](https://react-spectrum.adobe.com/react-aria/) (Apache-2.0) — accessible primitives
-- [Untitled UI](https://www.untitledui.com) icons and copy-in components (MIT)
-- [Radix UI](https://www.radix-ui.com) Scroll Area (MIT)
+### Front end
+- [React](https://github.com/facebook/react) and React DOM (MIT) — UI runtime
+- [Vite](https://github.com/vitejs/vite) (MIT), [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react) (MIT) and [TypeScript](https://github.com/microsoft/TypeScript) (Apache-2.0) — build and types
+- [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) (MIT) with [@tailwindcss/vite](https://github.com/tailwindlabs/tailwindcss) — styling
+- [HeroUI](https://github.com/heroui-inc/heroui) (Apache-2.0) — component library
+- [React Aria Components](https://github.com/adobe/react-spectrum) (Apache-2.0) — accessible primitives
+- [Untitled UI](https://github.com/untitleduico/react) icons and copy-in components (MIT)
+- [Radix UI](https://github.com/radix-ui/primitives) Scroll Area (MIT) and [shadcn/ui](https://github.com/shadcn-ui/ui) ScrollArea pattern (MIT)
+- [Magic UI](https://github.com/magicuidesign/magicui) (MIT) — dock, marquee, shimmer/shine effects, adapted
+- [Tabler Icons](https://github.com/tabler/tabler-icons) (MIT) — interface icons
 - [cmdk](https://github.com/dip/cmdk) (MIT) — command/search palette
-- [Motion](https://motion.dev) (MIT) — animation
-- [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause) — travel maps
-- [ONNX Runtime Web](https://onnxruntime.ai) (MIT) — in-browser visual search (MobileCLIP/DINOv2 models)
-- [Vidstack](https://www.vidstack.io) (MIT) — video player
+- [Motion](https://github.com/motiondivision/motion) (MIT) — animation
+- [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) (BSD-3-Clause) — travel maps, with [OpenStreetMap](https://github.com/openstreetmap) data (ODbL)
+- [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT) — in-browser visual search, with [MobileCLIP](https://github.com/apple/ml-mobileclip) and [DINOv2](https://github.com/facebookresearch/dinov2) models (Apache-2.0)
+- [Vidstack](https://github.com/vidstack/player) (MIT) — video player
 - [vanilla-cookieconsent](https://github.com/orestbida/cookieconsent) (MIT) — consent banner
 - [accessible-web-widget](https://github.com/ifrederico/accessible-web-widget) (MIT) — accessibility widget
 - [FingerprintJS](https://github.com/fingerprintjs/fingerprintjs) (MIT) — device signals
 - [react-infinite-calendar](https://github.com/clauderic/react-infinite-calendar) (MIT) — travel date picker
 - [react-rating](https://github.com/smastrom/react-rating) (MIT), [clsx](https://github.com/lukeed/clsx) (MIT), [tailwind-merge](https://github.com/dcastil/tailwind-merge) (MIT)
-- [Go](https://go.dev) (BSD-3-Clause) and [Gorilla WebSocket](https://github.com/gorilla/websocket) (BSD-2-Clause) — server
-- [PHP](https://www.php.net) (PHP License) and [SQLite](https://www.sqlite.org) (public domain) — catalog engine and database
-- [Typesense](https://typesense.org) (GPL-3.0), [Gorse](https://gorse.io) (Apache-2.0), [Matomo](https://matomo.org) (GPL-3.0) and [LibreTranslate](https://libretranslate.com) (AGPL-3.0) — search, recommendations, analytics and translation services the engine talks to
-- [Inter](https://rsms.me/inter/) and other self-hosted fonts (SIL OFL 1.1)
+- [Quicklink](https://github.com/GoogleChromeLabs/quicklink) (Apache-2.0) — idle prefetch
+- [Cap](https://github.com/tiagozip/cap) (Apache-2.0) — proof-of-work human verification
+- [Inter](https://github.com/rsms/inter) and other self-hosted fonts — OpenDyslexic, Atkinson Hyperlegible, Lexend (SIL OFL 1.1)
 
-Third-party components remain under their own licenses; the AGPL-3.0
-license of this repo covers this project's code only.
+### Server and engine
+- [Go](https://github.com/golang/go) (BSD-3-Clause) and [Gorilla WebSocket](https://github.com/gorilla/websocket) (BSD-2-Clause) — server
+- [PHP](https://github.com/php/php-src) (PHP License) and [SQLite](https://github.com/sqlite/sqlite) (public domain) — catalog engine and database
+- [Typesense](https://github.com/typesense/typesense) (GPL-3.0) — product search
+- [Gorse](https://github.com/gorse-io/gorse) (Apache-2.0) — recommendations
+- [Qdrant](https://github.com/qdrant/qdrant) (Apache-2.0) — vector index, with [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) embeddings (MIT)
+- [Matomo](https://github.com/matomo-org/matomo) (GPL-3.0) — consent-gated analytics
+- [LibreTranslate](https://github.com/LibreTranslate/LibreTranslate) (AGPL-3.0) with [Argos Translate](https://github.com/argosopentech/argos-translate) models (MIT) — self-hosted translation
+- Travel data: [OpenFlights](https://github.com/jpatokal/openflights) and [OurAirports](https://github.com/davidmegginson/ourairports-data) airport/airline datasets, [GeoNames](https://www.geonames.org) place data (CC BY 4.0)
 
 ## Project docs
 
@@ -120,6 +129,3 @@ license of this repo covers this project's code only.
 
 [![Contributors](https://contrib.rocks/image?repo=P-A-1111/src.promo)](https://github.com/P-A-1111/src.promo/graphs/contributors)
 
-## Star history
-
-[![Star History Chart](https://api.star-history.com/svg?repos=P-A-1111/src.promo&type=Date)](https://star-history.com/#P-A-1111/src.promo&Date)
