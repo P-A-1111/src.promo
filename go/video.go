@@ -356,7 +356,6 @@ func rewritePlaylistLine(line, id, prefix string) (string, bool) {
 			ext := "mp4"
 			if base == "segment" {
 				// MediaFlow bare segment is MPEG-TS, not fMP4: naming it
-				// .mp4/video/mp4 breaks MSE players (Pietro 2026-12-25).
 				ext = "ts"
 			}
 			m = []string{base, base, "", ext}

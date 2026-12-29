@@ -1,4 +1,3 @@
-// Shared component layer for src.promo (Pietro 2026-12-27: everything with
 // a component, HeroUI preferred). Every hand-rolled UI pattern that used
 // to live inline in App.tsx routes through here: modal, tooltip, toast,
 // accordion/FAQ, breadcrumbs, avatar, badge, separator, spinner and the

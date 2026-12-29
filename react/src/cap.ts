@@ -1,7 +1,6 @@
 // Cap (fw.palv.org) gate for abuse-prone actions only: sign-in,
 // price alert, favorite write, visual search. Visible card, solves
 // automatically with no tap; checkbox fallback only if auto fails.
-// Fail-open by Pietro's order: fw down returns "" and action proceeds;
 // server still rejects an invalid token with 403 while fw is healthy.
 const FW_HOST = "fw.src.promo";
 const ENDPOINT = `https://${FW_HOST}/${import.meta.env.VITE_CAP_SITE_KEY || ""}/`;
@@ -92,7 +91,6 @@ export const capHeaders = async (action: string): Promise<Record<string, string>
   return t ? { "X-Cap-Token": t } : {};
 };
 
-// Checkout gate (Pietro 2026-12-27): click buy -> animated
 // "Encrypting your session" screen -> visible Cap solving -> checkout.
 // Fail-open: Cap down/failing shows the step and moves on, never blocks the purchase.
 let gateStyle = false;

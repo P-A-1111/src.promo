@@ -1,6 +1,5 @@
 import { analyticsAllowed } from "./personalization";
 
-// First-party aggregate telemetry (Pietro 2026-12-27), our own way:
 // Web Vitals, JS/resource/promise errors, consented usage, light A/B,
 // slow-connection detection and a small beacon batch. Nothing is sent
 // without analytics consent; GPC/opt-out stop everything (checked via

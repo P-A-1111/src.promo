@@ -11,7 +11,6 @@ import (
 	"time"
 )
 
-// First-party aggregate telemetry (Pietro 2026-12-27): counters only,
 // kept in memory, no IP, no user id, no query text, no personal data.
 // Clients only send with analytics consent; GPC/opt-out are honored
 // here too as a second line of defense.
@@ -119,7 +118,6 @@ func registerTelemetryRoutes(mux *http.ServeMux) {
 			"since": telemetryStarted.Format(time.RFC3339), "aggregate_only": true, "counters": out,
 		})
 	})
-	// Service worker + offline fallback (cache/offline, Pietro 2026-12-27).
 	mux.HandleFunc("GET /sw.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")

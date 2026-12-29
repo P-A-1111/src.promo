@@ -1409,7 +1409,6 @@ func main() {
 		}
 	}
 	// robots.txt lists the sitemap index plus every child sitemap
-	// individually (Pietro 2026-12-23), derived from the same shard
 	// map as the index so the two never drift apart.
 	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, r *http.Request) {
 		meta := offersShardMeta()
@@ -1641,7 +1640,6 @@ func main() {
 }
 
 // canonicalSrcHost: the affiliate site lives only on src.promo
-// (Pietro 2026-12-25). Apex/www palv.org redirect there preserving
 // path+query; palv subdomains (mail, addon, tools, static...) and
 // email are untouched because this handler only sees apex hosts.
 func canonicalSrcHost(next http.Handler) http.Handler {

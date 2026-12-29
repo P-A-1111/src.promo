@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
-/* Light product-video sweep (Pietro 2026-12-21): visit the store's own
-   product page for offers without a video, keep only a real direct
-   video URL the page itself publishes (og:video / JSON-LD VideoObject
-   / <video src> via link_product). The file is never downloaded or
-   republished; the offer indexes the store URL and the card/offer
-   page show the video icon/player from it.
-   Manners: robots.txt honoured per host, one request at a time,
-   2s between hits on the same host, small batch, big stores first,
-   each offer rechecked at most weekly (detail_checked_at).
-   Usage: php video-sweep.php [--limit=40] [--apply]  (dry-run default) */
+
+
+
+
+
+
+
+
+
+
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/lib.php';
 require __DIR__ . '/features.php';

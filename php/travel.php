@@ -59,7 +59,6 @@ function tp_brand_url(string $type,array $p):?string{
       if(preg_match('/^[A-Z]{3}$/',$cur))$q['selected_currency']=$cur;
       return 'https://www.booking.com/searchresults.html?'.http_build_query($q);
     case 'cars':
-      // DiscoverCars direct affiliate link (Pietro's aid). City/dates are
       // passed through so the search keeps context; final price is theirs.
       $q=['a_aid'=>'palves'];
       $city=trim((string)($p['city']??''));

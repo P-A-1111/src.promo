@@ -13,7 +13,7 @@ function load_dotenv():void{
 }
 load_dotenv();
 
-/* ---- security helpers (2026-12-22 audit) ---- */
+
 function palv_ip_in_cidr(string $ip,string $cidr):bool{
   [$net,$bits]=array_pad(explode('/',$cidr,2),2,'128');$bits=(int)$bits;
   $a=@inet_pton($ip);$b=@inet_pton($net);if($a===false||$b===false||strlen($a)!==strlen($b))return false;
@@ -349,9 +349,9 @@ function e($s):string{return htmlspecialchars(clean_utf8($s),ENT_QUOTES,'UTF-8')
 function slug($s):string{$s=strtolower(preg_replace('/[^a-z0-9]+/i','-',iconv('UTF-8','ASCII//TRANSLIT//IGNORE',clean_utf8($s))?:(string)$s));return trim($s,'-')?:'item';}
 function money($p,$c='USD'):string{if($p===null||$p==='')return 'Check price';$sym=['USD'=>'$','EUR'=>'€','GBP'=>'£','BRL'=>'R$'][$c]??($c.' ');return $sym.number_format((float)$p,2);}
 
-/* Pietro 2026-12-23: no adult/+18/sexual and no religious category
-   products, on the site or Merchant, including already-imported
-   items. Strong terms only, title + category, multilingual. */
+
+
+
 function excluded_category_reason(string $title,string $category=''):?string{
  $hay=' '.strtolower($title.' '.$category).' ';
  if(preg_match('/\b(sex toy|sex toys|adult toy|erotic|porn|vibrator|dildo|masturbat\w*|fleshlight|penis|vagina|nipple|bdsm|fetish|bondage|anal plug|orgasm|aphrodisiac|libido|sexual wellness|sex shop|brinquedo sexual|vibrador|erotico|erótico|pornograf\w*|juguete sexual|sexspielzeug|jouet sexuel|giocattolo sessuale|seks speelgoed|oyuncak seks)\b/u',$hay))return 'adult';
@@ -359,12 +359,12 @@ function excluded_category_reason(string $title,string $category=''):?string{
  return null;
 }
 
-/* Click/purchase attribution (Pietro 2026-12-23). A click_id is only
-   created client-side with analytics consent; without it /go records
-   an aggregate count only (no IP hash, no referrer, no UTM).
-   Subid parameter names are each network's documented one; networks
-   without a documented subid keep their link untouched rather than
-   risk breaking affiliate tracking. */
+
+
+
+
+
+
 function affiliate_subid_url(string $url,string $source,string $clickId):string{
  if(!preg_match('/^[A-Za-z0-9_-]{8,64}$/',$clickId))return $url;
  $param=match(strtolower($source)){
@@ -468,10 +468,8 @@ function upsert_offer(array $o):int{
   return palv_db_locked_retry(fn()=>upsert_offer_inner($o));
 }
 function upsert_offer_inner(array $o):int{
-  // Alibaba removed 2026-12-21: no importer may re-add it.
   if(preg_match('/alibaba/i',(string)($o['merchant']??'')))return 0;
   // Fee-collection listings and placeholder-only imagery removed
-  // 2026-12-22: no importer may re-add them either.
   if(($o['type']??'product')==='product'&&is_fee_junk_title((string)($o['title']??'')))return 0;
   if(($o['type']??'product')==='product'&&offer_is_placeholder_only($o))return 0;
   if(($o['type']??'product')==='product'&&excluded_category_reason((string)($o['title']??''),(string)($o['category']??''))!==null)return 0;
@@ -965,11 +963,11 @@ function diversify_scored(array $scored,array $opts=[]):array{
 
 /* ---- automatic quality comb: no junk in hot deals / catalog ---- */
 function junk_terms():array{return ['extra fee','shipping fee','shipping cost','price difference','sample payment','repair kit','repair tool','pry tool','opening tool','screwdriver bit','gamebit','standoff screw','screw kit','customized','customised','lawn mower','moissanite','label pack','sticker pack','cable comb','extension cable','replacement part','spare part','motherboard gpu cpu 24pin','argb diy','light board for motherboard','tracked fuel','golf course','industrial machine','for motherboard','psu extension','cable management organizer','webcam cover','screen separating','mini usb','type-c to mini','audio splitter','adapter converter','converter adapter','spacer ring','tweeter adapter','speaker spacer','speaker adapter','mounting ring','trim ring','wiring harness','adapter harness','toner cartridge','ink cartridge','printer cartridge','compatible toner','fotopapier','photo paper','toner','lcd screen','digitizer','mirror glass','electronic wire','wall trim','screen assembly'];}
-/* Fee-collection listings are not products: sellers park extra-fee,
-   shipping-fee, price-difference and sample-payment links in the feed
-   (Pietro 2026-12-22). They must never enter the catalog, search,
-   showcase or similar offers. "Free shipping" on a real product is
-   not matched: every pattern needs the fee/difference/sample signal. */
+
+
+
+
+
 function is_fee_junk_title(string $title):bool{
   $t=strtolower($title);
   return (bool)preg_match('/\bfee\b|extra\s*fee|shipping\s*(fee|costs?)\b|price\s*difference|difference\s*(supplement|link|adjustment|compensation)|pay the difference|make ?up[^.]{0,30}(difference|different|price)|sample\s*(&|and)?\s*shipping fee|sample payment|only for sample|compensat\w*[^.]{0,40}(price|shipping|fee|link)|(price|shipping|freight)[^.]{0,30}compensation|don\'t place an order|do not place an order|not any product link|not mass production|no bulk goods|contact (us|customer service)[^.]{0,80}pay via this link|additional (shipping|postage)|postage[^.]{0,40}(price difference|extra fee)|special auction|price discrepancies in the product listings|vip link is used to pay|template for compensating|balance of your order|balance payment link|money adding link|freight (link|supplement|difference)|customs (clearance fees|substitution price)|do not order alone|order alone will not|no shipment\b[^.]{0,20}(link|order)|additional charges please pay|additional payment for (freight|shipping)|payment link|(dedicated|special|supplementary|supplement|extra|vip|customs service) link|link (for|to) (other payment|add money|pay|tax payment|vip customers)|tax payment|shipping freight|freight for [^.]{0,60}(basic cost|your reference|additional)/',$t);
@@ -1212,9 +1210,9 @@ function cap_merchant_rows(array $rows,int $cap=6):array{
  }
  return array_merge($head,$tail);
 }
-/* Showcase (hot/recommended/more/home rows) is big platforms only
-   (Pietro 2026-12-21): small/generic stores stay in explicit search
-   and on their store page, never in the showcase. */
+
+
+
 function showcase_big_merchant(array $r):bool{
   $m=strtolower((string)($r['merchant']??''));
   foreach(['aliexpress','amazon','shopee','shein','geekbuying','joom','spartoo','acer','g-star','gstar','chicme','kenwood','brinox','nadula','sunsky','banggood','dhgate','decathlon','nike','adidas','samsung','dyson','sephora','lenovo','mobly','terabyte','pcyes','shopinfo','gazin','angeloni','dyson','magalu','magazine luiza','casas bahia','americanas','walmart','allegro','mercado livre','mercadolivre','mercado libre','yesstyle','on running','lg ','lg-'] as $k)if(str_contains($m,$k))return true;
@@ -1343,7 +1341,6 @@ function import_admitad():array{
     // carry that country so foreign-language rows only showcase there.
     $feedCountry=null;$merchantKey=$merchant;
     if(str_contains($merchant,'@')){[$merchant,$feedCountry]=array_map('trim',explode('@',$merchant,2));$feedCountry=strtoupper($feedCountry);}
-    // Alibaba removed 2026-12-21 (broken catalog): its feeds stay in
     // the server .env untouched but out of rotation, never fetched.
     if(preg_match('/alibaba/i',$merchant))continue;
     if(!str_starts_with($url,'https://'))continue;
@@ -1491,7 +1488,6 @@ function import_awin():array{
   return['awin','ok feeds='.$feeds.' joined_advertisers='.count($best).' '.json_encode($per),$n];
 }
 function aliexpress_raw(string $method,array $extra=[],int $timeout=25):?string{
-  // Advanced API approved 2026-12-20. The gateway bans bursts
   // (ApiCallLimit, 1s), so every call is spaced and retried once.
   static $last=0.0;
   $key=getenv('ALIEXPRESS_APP_KEY')?:'';$secret=getenv('ALIEXPRESS_APP_SECRET')?:'';
@@ -1565,7 +1561,6 @@ function ali_shipping_spec(array $it):?string{
 function import_aliexpress():array{
   $secret=getenv('ALIEXPRESS_APP_SECRET')?:'';
   if($secret==='')return import_generic('aliexpress','ALIEXPRESS_FEED_URL');
-  // Advanced API (approved 2026-12-20): hotproduct pages plus
   // keyword product.query, deduped by product_id.
   $items=[];$seen=[];
   $add=function($found)use(&$items,&$seen){foreach($found as $it){$id=(string)($it['product_id']??'');if($id===''||isset($seen[$id]))continue;$seen[$id]=1;$items[]=$it;}};
@@ -1687,11 +1682,9 @@ function import_lomadee():array{
  // Unfiltered products come sorted by brand (first pages = one store), so rotate
  // through brands daily: 12 brands/run x 20 products, cron covers all over time.
  $ids=array_keys($brands);sort($ids);
- // Big BR brands every run (Pietro 2026-12-21), rotation fills the rest.
  $prioNames=['shopee','shein','mobly','lenovo','dyson','terabyte','pcyes','shopinfo','gazin','angeloni','casas bahia','magazine','magalu','americanas','samsung','lg','nike','adidas','decathlon','sephora'];
  $prio=[];foreach($prioNames as $pn)foreach($brands as $bid=>$nm)if(str_contains(strtolower($nm),$pn)&&!in_array($bid,$prio,true))$prio[]=$bid;
  $off=$ids?((int)gmdate('z')*12)%count($ids):0;
- // Pietro 2026-12-23: use all open brands (118) - every brand the
  // API lists gets a products call; brands without feed/link simply
  // return zero and are reported in perBrand.
  $run=array_values(array_unique(array_merge($prio,$ids)));
@@ -1742,14 +1735,14 @@ function import_lomadee():array{
  return['lomadee','ok brands='.count($brands).' priority='.implode(',',array_map(fn($id)=>$brands[$id]??$id,$prio)).' stores='.json_encode($perBrand),$n];
 }
 
-/* Mercado Livre/Libre regional search (Pietro 2026-12-21).
-   Official affiliate tracking is matt_word (the tag) plus
-   matt_tool (tool code from a generated link). The tag alone
-   is stored in ML_AFFILIATE_TAG on the server only; when Pietro
-   supplies the matt_tool from a long generated link it goes in
-   ML_MATT_TOOL and both are appended. Short meli.la links cannot
-   be mass-generated without the logged-in generator, so product
-   permalinks carry the tracking parameters directly. */
+
+
+
+
+
+
+
+
 function ml_affiliate_url(string $url):string{
  $tag=trim((string)(getenv('ML_AFFILIATE_TAG')?:''));
  if($tag===''||!str_starts_with($url,'https://'))return $url;
@@ -1813,7 +1806,6 @@ function import_mercadolivre():array{
  return['mercadolivre','ok '.$tool.' http='.json_encode($statuses).' per_country='.json_encode($per),$n];
 }
 function import_rakuten():array{
-  // Product Catalog FTP (account created 2026-12-22). Files only
   // appear after the publisher applies to each advertiser in
   // Links > Product Feeds; empty FTP is reported, never faked.
   $user=getenv('RAKUTEN_FTP_USER')?:'';$pass=getenv('RAKUTEN_FTP_PASS')?:'';

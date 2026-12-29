@@ -11,7 +11,6 @@ import { Separator } from "./ui/src-primitives";
 
 // Single palv footer: Company first, Legal below, no headings,
 // each link a pill with an icon, brand on the right, Tree centered below.
-// "Global deals", no Cookie preferences (2026-12-20).
 const I = ({ d }: { d: React.ReactNode }) => (
   <svg className="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 );

@@ -1,5 +1,4 @@
 // AccessibleWeb Widget 1.8.2 (MIT, ifrederico/accessible-web-widget),
-// approved by Pietro 2026-12-28. Lazy-loaded after first paint so it
 // never blocks the page; isolated in its own chunk and shadow root.
 // Bottom-left so it never covers the floating checkout actions, system
 // menu font and self-hosted readable fonts: no third-party CDN at runtime.
@@ -12,7 +11,6 @@ export function initAccessibility() {
     (window as unknown as { AccessibleWebWidgetOptions?: object }).AccessibleWebWidgetOptions = {
       position: "bottom-left",
       // Smaller and flush with the left edge to cover as little text
-      // as possible while scrolling (proof 2026-12-28: covered About/Specs).
       // Mobile: above the fixed price/View deal bar, not touching it.
       size: window.innerWidth <= 760 ? "34" : "38",
       offset: window.innerWidth <= 760 ? "6,92" : "10,10",

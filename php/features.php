@@ -856,7 +856,6 @@ function enrich_offer_detail(array $o): array {
   $hasSpecs = count(array_filter(array_keys(offer_specs($o)), fn($k) => !preg_match('/^categor/i', (string)$k))) >= 2;
   $checked = strtotime((string)($o['detail_checked_at'] ?? '')) ?: 0;
   // Crawlers never trigger a live fetch of the store page: bot offer
-  // crawls are what occupied every worker in the 2026-12-22 outage.
   // The scheduled video-sweep still enriches in the background.
   if (php_sapi_name() !== 'cli'
       && (trim((string)($_SERVER['HTTP_USER_AGENT'] ?? '')) === ''
@@ -931,7 +930,6 @@ function showcase_pool_rows(string $ship = ''): array {
   }
   // Coarse gate only in SQL. hot_where_sql() adds ~80 instr(lower(title))
   // checks per row; over 3 pool queries on the full catalog that alone
-  // took 10s under load (2026-12-22) and hot timed out in the frontend.
   // Junk/commercial filtering still happens in PHP via showcase_ok()
   // before anything is displayed, exactly as before.
   $base = "SELECT o.*, COALESCE(c7.n,0) clicks7, COALESCE(ca.n,0) clicks_all
@@ -968,7 +966,6 @@ function hot_deals(array $f): array {
   $limit = min(50, max(1, (int)($f['limit'] ?? 24)));
   $offset = palv_offset($f['offset'] ?? 0, 1000);
   $bucket = (int)floor(time() / 21600); // 6-hour rotation
-  // Personalized hot (Pietro 2026-12-22): only with analytics consent
   // (uid + interest cats + seen ids all come from the consented
   // on-device profile). Interest boosts matching offers, offers the
   // visitor already saw in hot are demoted so the row varies instead
@@ -1028,7 +1025,6 @@ function hot_deals(array $f): array {
     $scored[] = [$score, ['id' => (int)$r['id']], $r, $baseScore];
   }
   usort($scored, fn($a, $b) => ($b[0] <=> $a[0]) ?: ((int)$a[2]['id'] <=> (int)$b[2]['id']));
-  // Quality cliff guard (Pietro 2026-12-21: hot deals are broken): in BR
   // the proven offers score ~2.3-2.8 while regional feed rows score
   // ~1.0, and the per-store caps in diversify pulled those weak rows
   // into the first blocks just to fill store variety (14 of 24 were
@@ -1048,7 +1044,6 @@ function hot_deals(array $f): array {
   // platform, and forcing 2/store only re-imports weak rows.
   // Only the blocks this page can show: diversifying the whole
   // ~3k pool for 24 cards took 11s under load and the frontend
-  // timed out ("Could not load offers", 2026-12-22). The head cap
   // keeps every offer that could reach these blocks; deeper
   // load-more offsets raise it. Order of the first blocks is
   // identical, diversify is deterministic from the head.

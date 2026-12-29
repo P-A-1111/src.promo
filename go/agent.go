@@ -12,7 +12,6 @@ import (
 	"time"
 )
 
-// Agent Readiness (Pietro 2026-12-27): discovery surfaces for AI agents.
 // Everything declared here is real: public catalog API needs no auth,
 // account auth is Clerk at clerk.src.promo, MCP endpoint is /mcp.
 

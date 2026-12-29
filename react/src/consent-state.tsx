@@ -1,5 +1,4 @@
 // Open-source CMP: vanilla-cookieconsent (MIT, self-hosted in this
-// bundle; the previous third-party CMP was removed 2026-12-27 because
 // it never worked without vendor approval). Granular categories
 // (necessary / analytics / ads) are stored in the first-party
 // cc_cookie and mapped onto the purpose flags the ad/analytics gates
@@ -9,7 +8,6 @@
 // analytics loads. This is not a registered IAB TCF CMP and no TC
 // string is produced or claimed.
 //
-// Geo scope (Pietro 2026-12-27): the consent banner is required only
 // in the EEA (EU + Norway, Iceland, Liechtenstein) and the UK. Geo is
 // resolved per visitor from the Cloudflare trace in the HTML head
 // (window.__palvConsentGeo), never from cached HTML. Outside that
@@ -212,7 +210,6 @@ function loadBramble(c: Consent | null) {
     s.dataset.apiKey = "REPLACE_WITH_YOUR_API_KEY";
     document.head.appendChild(s);
     // Bramble injects a white search bar at the top of every page
-    // (screenshot 2026-12-20): hide the bar and duplicates, keep only the
     // floating bubble. Permanent guard (the SPA reinjects it on navigation).
     const hide = (el: HTMLElement) => { el.style.setProperty("display", "none", "important"); };
     const guard = () => {
@@ -261,7 +258,6 @@ function loadAdSense(c: Consent | null) {
   document.head.appendChild(s);
 }
 // Admiral adblock recovery (property A-6B061E610EA271912C3AEC90-2,
-// authorized by Pietro 2026-12-25): exact Install tag scripts from
 // ~/workspace/palv-admiral-tag.html (both node --check clean), injected
 // verbatim as inline scripts only with advertisement consent, never
 // before a choice, on refusal, opt-out or GPC, and exactly once.

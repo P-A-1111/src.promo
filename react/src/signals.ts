@@ -1,4 +1,3 @@
-// Unified visitor profile signals (Pietro 2026-12-27): FingerprintJS
 // (open source, MIT) + advanced device signals in the CreepJS spirit
 // (WebGL/canvas/audio/fonts/headless-lies, implemented first-party —
 // CreepJS itself ships only as a full-page demo script, not an

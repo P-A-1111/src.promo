@@ -10,7 +10,9 @@ func TestSectionDiffInsertRemoveUpdate(t *testing.T) {
 		return poolOffer{ID: id, Title: "Item", Raw: json.RawMessage(`{"id":` + json.Number(price).String() + `}`)}
 	}
 	_ = mk
-	offer := func(id int64, raw string) poolOffer { return poolOffer{ID: id, Title: "Title " + string(rune(64+id)), Raw: json.RawMessage(raw)} }
+	offer := func(id int64, raw string) poolOffer {
+		return poolOffer{ID: id, Title: "Title " + string(rune(64+id)), Raw: json.RawMessage(raw)}
+	}
 	g := &wsGroup{clients: map[*wsClient]bool{}}
 	c := &wsClient{send: make(chan []byte, 16)}
 	c.sub = &wsSub{group: g, seed: 0, sections: map[string]bool{"hot": true}}

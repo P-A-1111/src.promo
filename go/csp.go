@@ -95,7 +95,6 @@ func sriForStaticAsset(dir, name string) string {
 }
 
 // Pinned CDN scripts inserted by our inline loaders. Hashes computed
-// 2026-12-28 from the exact pinned files.
 const (
 	quicklinkSRI   = "sha384-aD7FsuQkS1ohgFKY41fJfeA+Wd/QRNnrOd9Bs58K3FzKdJJv8yPnYU8Tnp5z1agS"
 	flyingPagesSRI = "sha384-S7rBKnJRE3uk4KzoCvcd4B+ygqH4Rb6AoCgkrw2CoVPSirnwZu5KtZnM0Q0/P5RT"
@@ -144,7 +143,6 @@ func rewriteHTMLForCSP(html, nonce string) string {
 	// before any body img or the async-CSS link can fire.
 	// Cap widget instrumentation runs in a srcdoc iframe that inherits
 	// this CSP; without the nonce its inline script is blocked and the
-	// widget shows "Blocked by this site" (browser proof 2026-12-28).
 	// The widget reads window.CAP_SCRIPT_NONCE and stamps it on the
 	// srcdoc script, so publish the per-response nonce before anything.
 	listener := `<script nonce="` + nonce + `">` +

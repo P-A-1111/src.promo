@@ -1,14 +1,14 @@
 <?php
-/* Country -> language algorithm for palv.org / Merchant (Pietro 2026-12-23).
-   A country is kept when at least one of its official/main languages is
-   one of the site's 15 LibreTranslate languages, or when it is a proven
-   exception that already works (UA AE KZ US). One language covers many
-   countries (es -> Spain + Spanish-speaking Latin America, ar -> the
-   Arabic-speaking Middle East/North Africa, en/fr/pt likewise), which is
-   why 15 languages keep 76 of the 103 configured Merchant countries.
-   This decides targeting only: it never invents shipping cost, currency
-   or content language. Currency/shipping stay in merchant.php targets,
-   which only submit offers whose feed country+currency really match. */
+
+
+
+
+
+
+
+
+
+
 
 function palv_translated_languages():array{
  return ['en','pt','es','fr','de','it','ja','ko','zh','ar','hi','ru','tr','nl','pl'];

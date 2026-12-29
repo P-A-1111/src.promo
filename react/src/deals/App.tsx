@@ -83,7 +83,6 @@ function useReducedMotion() {
   return reduce;
 }
 
-// Hand-draggable marquee (Pietro 2026-12-22): the horizontal drag
 // scrubs the CSS animation's currentTime via WAAPI; on release, play()
 // resumes the normal loop from where it stopped. loopFraction = fraction
 // of the track width one cycle travels (keywords 4 copies = 1/4, stores 2 = 1/2).
@@ -243,7 +242,6 @@ const STORE_ICONS: Record<string,string> = { aliexpress:"https://static.palv.org
 // spectrum (mean luminance, % white/black, its own background):
 // "black" = a light logo goes on black; the rest (dark/colored) on white.
 // YesStyle off black: the old PNG had its own black background with
-// dark-gray text (unreadable, proof 2026-12-28); the v2 asset restores
 // the brand's original white background, dark text on the white chip.
 const STORE_BG_BLACK = new Set(["diesel","geekbuying","nadula","colorway","kenwood","spartoo","gamesporium","amoedo","candide","casasbahia","catran","funko","littleduck","lojaodosesportes","malwee","sofanacaixa","americanas","allegrak","doctorslon","icases","intertop","nazih","promofarma","aviasales"]);
 const STORE_KEYS: [RegExp,string][] = [[/aliexpress/i,"aliexpress"],[/alibaba/i,"alibaba"],[/canon/i,"canon"],[/huawei/i,"huawei"],[/diesel/i,"diesel"],[/gshopper/i,"gshopper"],[/booking/i,"booking"],[/aviasales/i,"aviasales"],[/travelpayouts/i,"travelpayouts"],[/box\.co/i,"box"],[/very/i,"very"],[/wayfair/i,"wayfair"],[/ecovacs/i,"ecovacs"],[/zygo/i,"zygo"],[/discover ?cars/i,"discovercars"],[/geekbuying/i,"geekbuying"],[/chic ?me/i,"chicme"],[/nadula/i,"nadula"],[/\bacer\b/i,"acer"],[/colorway/i,"colorway"],[/g-?star/i,"gstar"],[/\bjoom\b/i,"joom"],[/spartoo/i,"spartoo"],[/harfington/i,"harfington"],[/italo/i,"italojewelry"],[/just ?fashion ?now/i,"justfashionnow"],[/noracora/i,"noracora"],[/stylewe/i,"stylewe"],[/woodestic/i,"woodestic"],[/brinox/i,"brinox"],[/gamesporium/i,"gamesporium"],[/kenwood/i,"kenwood"],[/sunsky/i,"sunsky"],[/allpowers/i,"allpowers"],[/yesstyle/i,"yesstyle"]];
@@ -302,8 +300,6 @@ function StoreLogo({ merchant, big = false, full = false, cube = false }: { merc
 }
 
 
-
-// An image that fails to load shows the error icon (Pietro's order 2026-12-27).
 const IMG_ERROR = "https://static.palv.org/shop/image-error.webp";
 function onImgError(e: any) { const t = e.currentTarget; if (t.dataset.imgErr) return; t.dataset.imgErr = "1"; t.removeAttribute("srcset"); t.src = IMG_ERROR; t.classList.add("img-error-fallback"); }
 
@@ -312,7 +308,6 @@ function OfferImg({ src, eager, low, primary = true }: { src: string; eager?: bo
   // Only a broken PRIMARY photo may hide the card (.offer-card:has(
   // .offer-noimg)). A broken gallery slide used to render the same
   // marker, so one failed lazy slide made the whole card vanish
-  // while scrolling (Recommended, 2026-12-22). Secondary failures
   // now drop just that slide. Fly 503/timeout is often transient
   // (cold generation), so stage 2 retries the fly URL once.
   const failed = <img className="img-error-fallback" src={IMG_ERROR} alt="" width="360" height="360" loading="lazy" decoding="async" onError={onImgError} />;
@@ -529,10 +524,9 @@ function Carousel({ title, sub, href, offers, error, auto = false, freshIds }: {
 // 300x250 display ad (placement palv_org). The partner script loads ONLY
 // with targeted-advertising consent (FastCMP TCF advertisement purposes), never on opt-out/GPC;
 // without consent this stays a labeled placeholder and no request is made.
-// ExoClick/magsrv tag supplied by Pietro (2026-12-20), loaded per slot only
 // after advertisement consent. data-keywords/data-sub are filled automatically
 // from the page (path, search query, category/merchant of the house offer).
-const ADS_PAUSED = true; // Exo/VAST paused for AdSense review (2026-12-20)
+const ADS_PAUSED = true;
 const EXO_SRC = "https://a.magsrv.com/ad-provider.js";
 const EXO_ZONE = "6143540";
 function adContext(offer?: Offer) {
@@ -709,7 +703,6 @@ function usePagedOffers(baseUrl: string, opts?: { pageSize?: number; initialOffs
   };
   useEffect(() => { load(true); }, [baseUrl]);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-  // No infinite scroll (Pietro 2026-12-28): only clicking Load more.
   return { offers, error, hasMore, loadingMore, loadedBlocks, autoLoadEnabled: loadedBlocks < AUTO_LOAD_BLOCK_LIMIT, suggestions, note, extra, loadMore: () => load(false), sentinelRef };
 }
 
@@ -919,7 +912,6 @@ function Nav() {
   useEffect(() => { startLive(); return onLive(() => setLiveTick((n) => n + 1)); }, []);
   const path = stripLang();
   // Home carries the full nav (travel included). Product pages keep only
-  // product categories in the top nav (Pietro 2026-12-21); travel routes
   // themselves keep working and are reachable from the home nav/footer.
   const items: [string, string, React.ReactNode][] = [
     ["/", tr("deals"), <IconFlame key="i" size={16} />],
@@ -945,8 +937,6 @@ function Nav() {
     </header>
   );
 }
-
-
 
 
 function MoreOffers({ country, seed, excludeIds, personal }: { country: string; seed: number; excludeIds: Set<number>; personal?: Record<string, string> }) {
@@ -1033,7 +1023,6 @@ function StoreCircles({ country }: { country: string }) {
     </section>
   );
   if (!stores.length) return null;
-  // Cubes (Pietro 2026-12-27): each store once, no repeats in the marquee.
   const half = stores;
   return (
     <section className="store-circles" aria-label="Stores">
@@ -1311,7 +1300,6 @@ function reportVisualDownload() {
 }
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
-// Pinned model revisions (HF commits current when audited, 2026-12-22):
 // without a revision, "main" would silently swap the weights the
 // browser downloads and caches. Bump deliberately after re-validating
 // classification quality; there is no SRI for model files, the pinned
@@ -2093,7 +2081,6 @@ function usdApprox(o: Offer): number { return (o.price ?? Infinity) * (lookupOwn
 
 
 // Vidstack player, one native layer only. VAST/IMA pre-roll was
-// cancelled (2026-12-24) and its overlay could block playback, so the
 // product video plays directly. HLS first; on error, fall back once
 // to the original store mp4 when the feed provided one.
 type VidstackMod = typeof import("@vidstack/react") & typeof import("@vidstack/react/player/layouts/default");

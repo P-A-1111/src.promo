@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@heroui/react/link";
 
-// MapLibre GL + MapTiler style (Pietro, 2026-12-27).
 // The MapTiler key is a public browser key. It is read, in order, from:
 //   1. <meta name="maptiler-key" content="..."> in deals.html
 //   2. VITE_MAPTILER_KEY at build time

@@ -1,8 +1,6 @@
 import { gpc, readConsent } from "./consent-state";
 
-// Matomo On-Premise self-hosted at track.palv.org (Pietro 2026-12-23).
 // No Matomo request before affirmative FastCMP (TCF) analytics consent
-// (audit 2026-12-25): requireCookieConsent only blocks cookies, not
 // the tracking request, so aggregate pre-consent hits contradicted
 // the public privacy policy. Refusal or GPC also sends nothing.
 const TRACK_HOST = "track.src.promo";

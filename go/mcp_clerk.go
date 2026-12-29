@@ -11,7 +11,6 @@ import (
 	"time"
 )
 
-// Clerk MCP Analytics (Pietro 2026-12-27): instrument /mcp and report
 // activity to Clerk Backend API POST /v1/mcp_events, same delivery the
 // official @clerk/mcp-tools uses. Secret key only from CLERK_SECRET_KEY
 // env on the VPS, never in code or logs. Events carry method/tool,
