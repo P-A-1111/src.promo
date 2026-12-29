@@ -54,9 +54,9 @@ function display_title(array $r): string {
 /* Ranking note: real history drop > store discount (capped) > clicks >
    price band that actually sells > title quality > recency.
    Junk / fake-discount listings are penalised, never boosted. */
-/* Bigger, well-known platforms first in the showcase (Pietro
-   2026-12-21): a bounded boost by merchant recognition, never an
-   invented offer and never enough to rescue a weak row. */
+
+
+
 function merchant_fame_boost(string $merchant): float {
   $m = strtolower($merchant);
   foreach (['aliexpress' => 0.34, 'amazon' => 0.34, 'shopee' => 0.3, 'shein' => 0.28,

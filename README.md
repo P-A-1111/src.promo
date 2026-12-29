@@ -30,3 +30,20 @@ must offer its source code to its users. See `LICENSE`.
 - `assets/brand/` — logo and brand source files. Runtime copies served by
   the Go server live in `go/brand/` (the Apple merchantid association file
   there is intentionally blank; fill it only on your own deployment).
+
+## Maintenance
+
+Dependabot opens weekly dependency update pull requests. The
+`Dependabot auto-merge` workflow approves and squash-merges them once
+every other check on the pull request is green; if a check fails, the
+pull request stays open. The default branch is protected by a ruleset
+(pull request with one approval, no force pushes or deletion), with a
+bypass for repository admins so maintainers can still push directly.
+
+## Trademark
+
+The AGPL-3.0 license covers the code only and grants no trademark rights.
+SRC, src.promo, the SRC logo and the service's visual identity are the
+exclusive property of the owner and may not be used commercially, or as
+the name or branding of any fork or deployment, without the owner's prior
+written authorization. Forks must rebrand. See `TRADEMARK.md`.

@@ -46,10 +46,10 @@ type ssrOffer struct {
 		Count   int     `json:"count"`
 		Reviews int     `json:"reviews"`
 	} `json:"rating"`
-	Fulfillment string `json:"fulfillment"`
-	IsSrcStore  bool   `json:"is_src_store"`
-	Country     string `json:"country"`
-	ShipCountry string `json:"ship_country"`
+	Fulfillment       string            `json:"fulfillment"`
+	IsSrcStore        bool              `json:"is_src_store"`
+	Country           string            `json:"country"`
+	ShipCountry       string            `json:"ship_country"`
 	Orders            *int              `json:"orders"`
 	Availability      *string           `json:"availability"`
 	Brand             string            `json:"brand"`
@@ -123,7 +123,6 @@ type ssrEntry struct {
 }
 
 // The PHP API can take several seconds cold (measured ~6s for
-// /api/hot on 2026-12-21); blocking the HTML on it made every home
 // response wait out the old 4s timeout and still ship an empty SSR
 // section (TTFB ~4.8s). Stale-while-revalidate instead: the page
 // never waits on upstream. Fresh (<5m) is served as-is, stale
@@ -313,7 +312,9 @@ func truncateRunes(s string, max int) string {
 // (path/query are escaped, never interpolated raw).
 func trimMeta(s string, max int) string {
 	s = strings.Join(strings.Fields(s), " ")
-	if utf8.RuneCountInString(s) <= max { return s }
+	if utf8.RuneCountInString(s) <= max {
+		return s
+	}
 	r := []rune(s)[:max]
 	// LastIndex returns a byte offset; convert to rune index or
 	// multibyte titles (Cyrillic etc.) panic with slice out of range.
@@ -362,7 +363,6 @@ func money(v float64, cur string) string {
 	return fmt.Sprintf("%.2f %s", v, cur)
 }
 
-// Raster images only as WebP via converter (Pietro 2026-12-27).
 func webpURL(u string, w int) string {
 	if u == "" || strings.HasPrefix(u, "/") || strings.Contains(u, ".svg") {
 		return u
@@ -463,9 +463,7 @@ func comparisonOffers(o ssrOffer, same []ssrOffer) []ssrOffer {
 	return out
 }
 
-
 // offerDead: feed says the offer is gone (out of stock / discontinued /
-// stale). Pietro ordered the page removed outright, not kept noindexed:
 // the handler answers 410 Gone with no canonical/hreflang, and the
 // sitemap already excludes them (availability_where_sql in PHP).
 func offerDead(o ssrOffer) bool {
@@ -920,7 +918,6 @@ func titleCase(s string) string {
 // critical CSS (.ssr) paints the same as the app on first paint.
 const headerHTML = `<header class="topnav"><a class="brand" href="/" aria-label="SRC home"><span class="src-brand"><img class="src-logo-img" src="/src-logo.svg" alt="SRC" width="86" height="20"></span></a><nav class="nav-links" aria-label="Site"><a class="nav-link" href="/">Deals</a><a class="nav-link" href="/travel">Travel</a><a class="nav-link" href="/flights">Flights</a><a class="nav-link" href="/hotels">Hotels</a><a class="nav-link" href="/cars">Cars</a><a class="nav-link" href="/tours">Tours</a><a class="nav-link" href="/coupons">Coupons</a></nav></header>`
 
-// footerHTML is Pietro's standard footer in the prerendered HTML, same as the
 // React component src/components/Footer.tsx. Without it, if JS fails or
 // is slow on the device, the page is left with no footer.
 const footerHTML = `<footer class="footer"><p class="disclosure"><svg class="foot-info-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>Affiliate links: src.promo may earn a commission at no extra cost to you. Price and terms are confirmed at the store. <a href="/disclosure">Full disclosure</a></p><div class="foot-grid"><div class="foot-stack"><nav class="foot-links" aria-label="Company"><a href="https://src.promo/about">About</a><a href="https://src.promo/contact">Contact</a><a href="https://src.promo/credits">Credits</a><a href="https://src.promo/sustainability">Sustainability</a><a href="https://src.promo/accessibility">Accessibility</a></nav><nav class="foot-links" aria-label="Legal"><a href="https://src.promo/privacy">Privacy</a><a href="https://src.promo/terms">Terms</a><a href="https://src.promo/returns">Returns</a><a href="https://src.promo/shipping">Shipping</a><a href="https://src.promo/refunds">Refunds</a><a href="https://src.promo/warranty">Warranty</a><a href="https://src.promo/selected">SRC Selected</a><a href="https://src.promo/cookies">Cookies</a><a href="https://src.promo/dmca">DMCA</a><a href="https://src.promo/advertising">Advertising</a><a href="/ad-choices"><img class="adchoices seal-adchoices" src="https://p.palv.org/?url=https%3A%2F%2Fstatic.palv.org%2Fbrand%2Fadchoices.png&amp;w=42&amp;h=45&amp;fit=contain&amp;output=webp" alt="AdChoices" width="14" height="15">AdChoices</a><a href="/privacy-choices"><img class="privacychoices seal-privacy" src="https://p.palv.org/?url=https%3A%2F%2Fstatic.palv.org%2Fbrand%2Fprivacy-choices.svg&amp;w=78&amp;h=39&amp;fit=contain&amp;output=webp" alt="Privacy Choices" width="26" height="13">Privacy Choices</a></nav></div><div class="foot-brand"><a class="brand" href="/" aria-label="SRC home"><span class="src-brand"><img class="src-logo-img" src="/src-logo.svg" alt="SRC" width="86" height="20"></span></a></div></div><nav class="foot-legal" aria-label="Site files"><a href="/sitemap.xml"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="5" rx="1"/></svg>Sitemap</a><a href="/llms.txt">llms.txt</a><a href="/llms-full.txt">llms-full.txt</a></nav><div class="foot-bar"><p class="foot-copy copy">© src.promo. <a href="/trademarks">Trademark information</a>.</p></div><p class="foot-realtime" role="status" aria-label="Realtime catalog connection status">[Realtime Catalog | Live --MS]</p></footer>`

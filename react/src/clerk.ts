@@ -8,12 +8,10 @@
 // openSignIn silently render nothing unless the @clerk/ui bundle is loaded
 // and its constructor is handed to Clerk.load({ ui: { ClerkUI } }).
 // That missing bundle is what left /account empty after the v5 -> v6 bump
-// (2026-12-21). Load both scripts in parallel, then load Clerk with the UI.
 import { isAllowedScriptUrl } from "./lib/security";
 
 const PUBLISHABLE_KEY = "pk_live_REPLACE_WITH_YOUR_CLERK_PUBLISHABLE_KEY";
 const FRONTEND_API = "clerk.src.promo";
-// Exact pins (versions Clerk's CDN was serving when audited, 2026-12-22):
 // a floating @6/@1 would silently ship unreviewed auth code. Bump both
 // together and re-test sign-in; SRI is not possible because Clerk serves
 // per-instance bundles and lazy chunks from the same host.
@@ -62,7 +60,6 @@ export function loadClerk(): Promise<any> {
     ]);
     if (!window.Clerk) throw new Error("clerk load failed");
     if (!window.__internal_ClerkUICtor) throw new Error("clerk ui load failed");
-    // native Clerk design, no custom appearance (Pietro 2026-12-21)
     await Promise.race([window.Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } }),
       new Promise((_, rej) => setTimeout(() => rej(new Error("clerk load timeout")), 12000))]);
     clerkVerified = true;

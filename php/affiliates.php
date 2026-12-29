@@ -1,18 +1,18 @@
 <?php
 declare(strict_types=1);
-/* palv promoter program, click side (Pietro 2026-12-23): short links
-   palv.org/r/{code}[/{offerId}], 50/50 split of the net
-   commission a network confirms and pays palv — never of the product
-   price. Attribution cookie only with analytics consent, last click
-   wins, 30 days. Payouts are manual in this version: request in
-   the panel, Pietro pays outside the system and marks it paid.
-   Portal, partner approval, ledger and manual payout live in
-   OpenPartner self-hosted at aff.palv.org (Pietro 2026-12-23);
-   this file is only the click, attribution and adapter side.
-   The adapter posts clicks and network-confirmed conversions to
-   OpenPartner by API; amount is always the net commission the
-   network confirmed, never the product price, and the program
-   there is configured at 50%. Tremendous is out for now. */
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 function aff_op_request(string $method, string $path, ?array $body): ?array {
   $base = rtrim((string)(getenv('OPENPARTNER_API_URL') ?: ''), '/');

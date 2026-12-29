@@ -154,7 +154,6 @@ if(preg_match('#^/sitemaps/(offers|videos|deals|products|stores|travel|hotels|to
  if($section==='offers'||$section==='videos'){
   // Whole catalog, sharded by id, no duplicates: offer URLs live only
   // here, never repeated in deals/products/travel/hotels/tours/cars.
-  // videos = video-only sitemap (Pietro 2026-12-22): same offer URLs,
   // filtered to rows carrying a real feed video, for Search Console.
   $where=($section==='videos'?"demo=0 AND ".availability_where_sql()." AND (video LIKE 'https://%.mp4%' OR video LIKE 'https://%.webm%' OR video LIKE 'https://%.m3u8%') AND image LIKE 'https://%' AND lower(image) NOT LIKE '%placeholder%' AND lower(image) NOT LIKE '%fallback%' AND lower(image) NOT LIKE '%picsum%'":"demo=0 AND ".availability_where_sql());
   $count=(int)$pdo->query("SELECT COUNT(*) FROM offers WHERE $where")->fetchColumn();
@@ -162,7 +161,6 @@ if(preg_match('#^/sitemaps/(offers|videos|deals|products|stores|travel|hotels|to
   if($page>$pages){http_response_code(404);header('Content-Type: text/plain; charset=utf-8');echo 'sitemap shard not found';exit;}
   $st=$pdo->prepare("SELECT id,title,updated_at,image,images,video,description,merchant FROM offers WHERE $where ORDER BY id LIMIT ? OFFSET ?");
   $st->bindValue(1,$per,PDO::PARAM_INT);$st->bindValue(2,($page-1)*$per,PDO::PARAM_INT);$st->execute();
-  // Image + video extensions (Pietro 2026-12-22): Google discovers
   // product photos/videos from the offer sitemap itself, not only by
   // crawling the page. Real feed media only: valid_image_url() drops
   // placeholders/fallbacks, valid_video_url() drops anything that is
@@ -177,11 +175,8 @@ if(preg_match('#^/sitemaps/(offers|videos|deals|products|stores|travel|hotels|to
    if(is_array($gal))foreach($gal as $u)if(valid_image_url($u)&&!in_array($u,$imgs,true))$imgs[]=(string)$u;
    $imgs=array_slice($imgs,0,5);
    $xml.='<url><loc>https://palv.org/offer/'.(int)$o['id'].'-'.e(slug($o['title'])).'</loc><lastmod>'.e(palv_xml_date($o['updated_at'])).'</lastmod>';
-   // Images: direct original CDN URL, never the fly proxy (Pietro
-   // 2026-12-22): fly robots/cache blocked Googlebot-Image and
    // Merchant crawling, so sitemap images go straight to the
    // partner CDN like Merchant. Video content_loc is the public
-   // HLS on v.palv.org (MediaFlow transcode, Pietro 2026-12-22).
    foreach($imgs as $u)$xml.='<image:image><image:loc>'.e($u).'</image:loc><image:title>'.e(mb_substr((string)$o['title'],0,200)).'</image:title></image:image>';
    $vid=valid_video_url($o['video']??'');
    if($vid!==''&&$imgs){
@@ -231,17 +226,17 @@ if(preg_match('#^/sitemaps/(offers|videos|deals|products|stores|travel|hotels|to
 // social, ad-network and consent scanners, headless tools, empty UA) get a
 // neutral 403 here only, with no redirect to the store and no click
 // recorded, so network stats stay clean. Public pages stay crawlable.
-/* Cap captcha (self-hosted fw.palv.org, Pietro 2026-12-23): only on
-   pages that really need it, the affiliate exit /go and /go/travel/*,
-   never on entry/home/search/offer/login. GET shows a light dark
-   interstitial: invisible Cap solves by itself, checkbox is the
-   fallback. POST verifies server-side before any click is recorded
-   or redirect happens. Secret lives only in the VPS .env
-   (CAP_SECRET); site key is public. FAIL-OPEN by Pietro's order
-   (2026-12-23, "if fw goes down, let the points come back"): if
-   fw.palv.org is down, exits go straight to the store as before,
-   nobody gets stuck. A token explicitly rejected while fw answers
-   still blocks, and no token blocks while fw is healthy. */
+
+
+
+
+
+
+
+
+
+
+
 function cap_site_key():string{return (string)(getenv('CAP_SITE_KEY')?:'');}
 function cap_base():string{return rtrim((string)(getenv('CAP_URL')?:'https://fw.palv.org'),'/');}
 function cap_fw_healthy():bool{
@@ -656,7 +651,6 @@ if(str_starts_with($path,'/api/')||$path==='/openapi.json'){header('Content-Type
    // Same product in other stores + honest similars. Relevance is a
    // hard gate (product kind + inferred category, see
    // similar_relevance): a coat never mixes with consoles or fascia
-   // guns, and hot deals never fill this grid (2026-12-22).
    $mine=array_flip(offer_title_tokens($o));$limit=min(24,max(1,(int)($_GET['limit']??12)));$offset=palv_offset($_GET['offset']??0,500);
    $srcUsd=price_usd_approx($o['price']??0,$o['currency']??'USD');
    $st=db()->prepare("SELECT id,source,type,title,brand,category,price,currency,old_price,image,images,url,merchant,country,description,specs,video,img_hash,availability,updated_at FROM offers WHERE demo=0 AND id!=? AND type=? AND price IS NOT NULL AND ".availability_where_sql()." ORDER BY updated_at DESC LIMIT 3000");$st->execute([$o['id'],$o['type']]);
@@ -943,7 +937,7 @@ h1 .tg-emoji{width:30px;height:30px;vertical-align:-4px}.top nav a{display:inlin
 .disc-badge{font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.card-media{animation:none}.reveal{opacity:1;transform:none;transition:none}::view-transition-old(root),::view-transition-new(root){animation:none}}
 
-/* organized home 2026-12-18: fallback icons, tighter rhythm, one accent */
+
 .flag-emoji{font-size:19px;line-height:1;display:inline-block}
 .chip .flag-emoji{font-size:18px}
 h1 .flag-emoji{font-size:28px;vertical-align:-3px;margin-right:6px}
@@ -1029,7 +1023,7 @@ table.cmp tr.best{background:rgba(34,197,94,.06)}
  table.cmp{min-width:0}table.cmp th,table.cmp td{padding:10px}.cmp-price{font-size:15px}
 }
 
-/* pente fino 2026-12-19: header offset, stacked compare, safe bottom */
+
 .top{padding-top:10px;padding-bottom:10px}
 main{padding-top:22px;padding-bottom:132px}
 .hero{padding-top:14px}
@@ -1054,7 +1048,7 @@ footer{padding-bottom:110px}
  .cmp-title{max-width:none}
  .ad-slot{margin:24px 0 28px}
 }
-/* design polish 2026-12-19: breathing room, clean cards, own dark identity */
+
 .hero{padding:22px 0 10px}
 .hero h1{font-size:clamp(30px,4.5vw,44px);letter-spacing:-.035em;line-height:1.08}
 .lead{font-size:15.5px;max-width:560px}
@@ -1092,7 +1086,7 @@ footer{padding-bottom:110px}
  .float-search{height:58px}
 }
 
-/* search polish 2026-12-19 */
+
 .term-row{margin:4px 0 10px}
 .term-chip{display:inline-block;background:var(--accent);color:#fff;font-weight:700;font-size:13.5px;border-radius:999px;padding:7px 14px}
 .search-context{font-size:13.5px;margin:0 0 14px}

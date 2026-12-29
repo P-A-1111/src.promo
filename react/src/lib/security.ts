@@ -62,7 +62,6 @@ export function safeImageUrl(value: unknown): string {
 }
 
 // Every raster image is served as WebP through our converter
-// (Pietro 2026-12-27: only WebP + SVG). SVG and same-origin paths
 // pass through untouched.
 export function webpImageUrl(value: unknown, w: number, h: number, fit: "cover" | "contain" = "cover"): string {
   const u = safeImageUrl(value);
@@ -71,7 +70,6 @@ export function webpImageUrl(value: unknown, w: number, h: number, fit: "cover" 
   // right size (card 360, offer 900). Wrapping it again created a cold
   // cache key and, worse, unwrapping above 720px produced a URL without a
   // signature that the converter rejects with 403: the offer's main
-  // photo broken (browser proof 2026-12-28). Converter URLs go
   // through as they came, at any size.
   try {
     const host = new URL(u).hostname.toLowerCase();

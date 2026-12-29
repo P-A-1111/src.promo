@@ -28,13 +28,7 @@
 <link rel="preload" as="image" href="https://static.palv.org/shop/src-logo.svg?v=2" fetchpriority="high">
 <link rel="prefetch" as="image" href="https://static.palv.org/shop/image-error.webp">
 <link rel="prefetch" as="script" href="https://cdn.jsdelivr.net/npm/cap-widget@0.1.69">
-<!-- Open-source CMP (vanilla-cookieconsent, MIT) consent state.
-     Consent banner is required only in the EEA (EU + Norway, Iceland,
-     Liechtenstein) and the UK (Pietro 2026-12-27). Geo comes from the
-     per-visitor Cloudflare trace (never from cached HTML). Inside the
-     zone: fail-closed until a cc_cookie choice exists. Outside:
-     analytics/ads on by default, opt-out/GPC honored. Unknown geo:
-     fail-closed. A stored cc_cookie choice is respected everywhere. -->
+
 <script data-cfasync="false">!function(){window.__palvTcfPurposes=null;window.__palvConsentGeo=null;var ZONE="AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE GB NO IS LI".split(" ");function set(cats){var ads=cats.indexOf("ads")>-1,an=cats.indexOf("analytics")>-1;window.__palvTcfPurposes={1:true,3:ads,4:ads,8:an,9:an,10:an}}try{var m=document.cookie.match(/(?:^|;\s*)cc_cookie=([^;]*)/);if(m){var c=JSON.parse(decodeURIComponent(m[1]));if(c&&Array.isArray(c.categories))set(c.categories)}}catch(e){}fetch("/cdn-cgi/trace",{credentials:"same-origin"}).then(function(r){return r.text()}).then(function(t){var mm=t.match(/(?:^|\n)loc=([A-Z]{2})/);var cc=mm?mm[1]:"XX";var required=ZONE.indexOf(cc)>-1||cc==="XX"||cc==="T1";window.__palvConsentGeo={country:cc,required:required};if(!required&&!window.__palvTcfPurposes){var opt=false;try{opt=navigator.globalPrivacyControl===true||localStorage.getItem("palv-optout")==="1"}catch(e){}set(opt?["necessary"]:["necessary","analytics","ads"]);document.dispatchEvent(new Event("palv-tcf-consent"))}document.dispatchEvent(new CustomEvent("palv-consent-geo",{detail:window.__palvConsentGeo}))}).catch(function(){window.__palvConsentGeo={country:"XX",required:true};document.dispatchEvent(new CustomEvent("palv-consent-geo",{detail:window.__palvConsentGeo}))})}();</script>
 <!-- Lkz Ad Manager (advertisement consent only) -->
 <link rel="preconnect" href="https://securepubads.g.doubleclick.net" crossorigin>
@@ -79,13 +73,12 @@
 .copy{font-size:13px}
 @media(max-width:640px){.wrap{padding:10px 14px 48px}.foot-cols{grid-template-columns:1fr 1fr;gap:22px 16px}.foot-logo{height:26px!important}.nav-link{padding:6px 9px;font-size:13px}}
 
-/* Skip link + sr-only in the inline critical CSS: never visible on load,
-   only with keyboard focus (Pietro 2026-12-28). */
+
 .skip-link{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 .skip-link:focus{position:fixed;left:12px;top:12px;width:auto;height:auto;padding:10px 16px;margin:0;overflow:visible;clip:auto;clip-path:none;z-index:999;background:#fff;color:#000;border-radius:999px;font-weight:700}
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
-/* Rounded loading square between pages (Pietro
-   2026-12-28): covers the load with no raw frame, leaves smoothly when ready. */
+
+
 #src-loader{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#0f0f12;transition:opacity .3s ease}
 #src-loader.done{opacity:0;pointer-events:none}
 #src-loader .src-loader-box{width:76px;height:76px;border-radius:22px;background:#17171d;border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}
@@ -95,7 +88,7 @@
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"src.promo","url":"https://src.promo","logo":"https://src.promo/src-logo.svg"}</script>
 <meta name="p:domain_verify" content="5cb25019b738248ee0bf5337f3680ef7"/>
-<!-- Speculation Rules + Quicklink + Flying Pages (Pietro 2026-12-27): moderate, Save-Data/slow-conn aware -->
+
 <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/offer/*"},{"not":{"href_matches":"/go*"}}]},"eagerness":"moderate"},{"where":{"href_matches":"/stores/*"},"eagerness":"conservative"}],"prerender":[{"where":{"href_matches":"/offer/*"},"eagerness":"conservative"}]}</script>
 <script data-cfasync="false">!function(){try{var c=navigator.connection||{};if(c.saveData||/2g/.test(c.effectiveType||""))return;function idle(f){window.requestIdleCallback?requestIdleCallback(f,{timeout:4000}):setTimeout(f,2500)}idle(function(){var q=document.createElement("script");q.src="https://unpkg.com/quicklink@2.3.0/dist/quicklink.umd.js";q.onload=function(){try{quicklink.listen({limit:8,throttle:2,delay:1200,ignores:[/\/go/,/\/api\//,/checkout/,/\.(xml|gz|txt)$/],origins:[location.hostname]})}catch(e){}};document.head.appendChild(q);var f=document.createElement("script");f.src="https://cdn.jsdelivr.net/npm/flying-pages@2/flying-pages.min.js";document.head.appendChild(f)})}catch(e){}}();</script>
 <meta name="agent:endpoint" content="https://src.promo/.well-known/search?q={query}"><meta name="agent:instructions" content="Search deals with GET /.well-known/search?q={query} (markdown) or /api/search?q={query} (JSON). MCP at https://src.promo/mcp."><meta name="agent:method" content="GET"><meta name="agent:documentation" content="https://src.promo/llms.txt"><link rel="ai-catalog" href="https://src.promo/.well-known/ai-catalog.json"><script>(function(){var mc=document.modelContext||navigator.modelContext;if(!mc||!mc.registerTool)return;function tool(name,description,props,run){try{mc.registerTool({name:name,description:description,inputSchema:{type:"object",properties:props},execute:run})}catch(e){}}tool("search_offers","Search src.promo deals by keyword",{q:{type:"string"}},function(a){return fetch("/api/search?q="+encodeURIComponent(a.q||"")).then(function(r){return r.json()})});tool("hot_deals","Current hot deals on src.promo",{},function(){return fetch("/api/hot").then(function(r){return r.json()})});})();</script></head>

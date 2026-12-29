@@ -14,7 +14,7 @@ function manualChunks(id: string) {
 }
 
 export default defineConfig({
-  base: "https://static.palv.org/", // JS/CSS outsourced to the static R2 (Pietro 2026-12-27)
+  base: "https://static.palv.org/",
   plugins: [react(), tailwindcss(), {
     // Main CSS off the critical path: critical inline CSS in deals.html
     // covers first paint and #root stays hidden until React + CSS are

@@ -82,13 +82,13 @@ function merchant_register():array{
    without real shipping data stay out. The data
    source itself must carry no default countries, otherwise every item
    expands to ~100 countries with mismatched currency/shipping. */
-/* Pietro 2026-12-23: keep only countries whose main/official language
-   is one of the site's 15 LibreTranslate languages (en pt es fr de it
-   ja ko zh ar hi ru tr nl pl), plus the ones already working
-   (UA AE KZ US). 103 countries were configured; 76 kept, 27 removed
-   (BD BG CZ DK EE ET FI GE GR HR HU ID IL KH LK LT LV MM MY NO NP RO
-   SE SK TH UZ VN) by recreating the online return policy with the
-   kept list, verified via the Merchant API. */
+
+
+
+
+
+
+
 function merchant_keep_countries():array{
  /* Derived by the country->language algorithm in countries.php:
     official/main language among the 15 translated, plus proven
@@ -163,20 +163,20 @@ function merchant_price_usd($price,$currency='USD'):float{
  if(isset($extra[$cur]))return (float)$price*$extra[$cur];
  return price_usd_approx($price,$cur);
 }
-/* Image hosts whose upstream is dead/blocked for the fly fetcher
-   (verified 2026-12-22: *.diesel.com 404, nazih.sa 403, direct from
-   the VPS too). Submitting them only earns image_link_crawling /
-   corrupted-image disapprovals, so Merchant skips them until the
-   feed image works again. The offers stay on the site. */
-/* Merchant gets the partner's ORIGINAL photo URL, never the fly
-   proxy. fly.palv.org/robots.txt blocked every crawler until
-   2026-12-22 (and still sends Cache-Control max-age=2592000), so
-   Google cached the block: image_link_crawling_not_allowed on most
-   items and blank thumbnails in Merchant Center even though the
-   feed carried an image_link for every item. The original partner
-   CDN URL is the real photo, is not under that robots block, and
-   forces a fresh crawl. No placeholder is ever substituted: an
-   offer with no real photo is skipped, not faked. */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function merchant_image_url(string $c):?string{
  $c=trim($c);
  if(str_contains($c,'fly.palv.org')&&preg_match('/[?&]url=([^&]+)/',$c,$m))$c=urldecode($m[1]);
@@ -255,11 +255,11 @@ function merchant_price_attrs(array $r,string $currency):array{
  return ['price'=>$mk($price)];
 }
 
-/* Data-richness score (Pietro 2026-12-23: Merchant gets the items
-   with the most real data first). Only signals the feed itself
-   carried: clean gallery, brand, GTIN/MPN, rating/orders specs,
-   real sale price, description/specs depth, video. Nothing derived
-   is submitted; the score only orders the sync queue. */
+
+
+
+
+
 function merchant_richness(array $r,array $imgs):float{
  $specs=json_decode((string)($r['specs']??''),true)?:[];
  $sc=min(3,count($imgs))*1.5;
@@ -525,15 +525,15 @@ function merchant_country_items(array $t,array $fixes):array{
 }
 
 function merchant_ensure_source():?string{
- /* Flexible targeting: the data source itself must carry NO
-    default countries, otherwise Google expands every product to
-    all of them (72 countries on 2026-12-23) and each item earns
-    missing-shipping / currency-mismatch limited status outside
-    its real country. Targeting comes only from each product's
-    shipping country. Patching only .countries=[] is ignored;
-    the whole primaryProductDataSource must be replaced, with
-    the default self rule Google requires. Verified 2026-12-23:
-    patch 200 and a later GET shows countries gone. */
+ 
+
+
+
+
+
+
+
+
  $cfg=merchant_cfg();
  $name='accounts/'.$cfg['account'].'/dataSources/'.$cfg['data_source'];
  [$code,$j]=merchant_api('PATCH','https://merchantapi.googleapis.com/datasources/v1/'.$name.'?updateMask='.urlencode('primaryProductDataSource'),
@@ -598,9 +598,9 @@ function merchant_sync(int $limit=200):array{
  $todo=[];
  foreach($items as $it){
   if(count($todo)>=$limit)continue;
-  /* v7: resend once after clearing data-source default countries
-     and restricting to exact country/language/currency variants
-     on 2026-12-23, so Google reprocesses destinations. */
+  
+
+
   $hash=hash('sha256','v7'.json_encode($it));
   $st=$pdo->prepare("SELECT hash FROM merchant_sync WHERE offer_id=?");$st->execute([$it['offerId']]);
   if($st->fetchColumn()===$hash){$skipped++;continue;}
