@@ -14,6 +14,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   esbuild: { drop: ["debugger"], legalComments: "none" },
   build: {
+    target: "es2022",
+    modulePreload: { polyfill: false },
     minify: "esbuild",
     cssMinify: "esbuild",
     sourcemap: false,
