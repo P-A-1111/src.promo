@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Support
+    url: https://src.promo/contact
+    about: Questions about using src.promo
+  - name: Security
+    url: https://github.com/P-A-1111/src.promo/security/policy
+    about: Report a vulnerability privately

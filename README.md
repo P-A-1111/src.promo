@@ -1,5 +1,15 @@
 # src.promo
 
+[![License: AGPL-3.0](https://img.shields.io/github/license/P-A-1111/src.promo)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/P-A-1111/src.promo?style=flat)](https://github.com/P-A-1111/src.promo/stargazers)
+[![Forks](https://img.shields.io/github/forks/P-A-1111/src.promo?style=flat)](https://github.com/P-A-1111/src.promo/forks)
+[![Issues](https://img.shields.io/github/issues/P-A-1111/src.promo)](https://github.com/P-A-1111/src.promo/issues)
+[![Last commit](https://img.shields.io/github/last-commit/P-A-1111/src.promo)](https://github.com/P-A-1111/src.promo/commits/main)
+[![Repo size](https://img.shields.io/github/repo-size/P-A-1111/src.promo)](https://github.com/P-A-1111/src.promo)
+[![Top language](https://img.shields.io/github/languages/top/P-A-1111/src.promo)](https://github.com/P-A-1111/src.promo)
+[![Website](https://img.shields.io/website?url=https%3A%2F%2Fsrc.promo&label=src.promo)](https://src.promo)
+
+
 Price-comparison and deals site: Go server (SSR, SEO, WebSocket live
 sections, MCP endpoint) plus a React/Vite front end (HeroUI, React Aria,
 Untitled UI components, MapLibre, ONNX Runtime Web visual search).
@@ -104,3 +114,12 @@ license of this repo covers this project's code only.
 - `TRADEMARK.md` — AGPL covers the code, not the SRC brand; forks
   rebrand and commercial use of the name/logo needs prior written
   authorization from the owner.
+
+
+## Contributors
+
+[![Contributors](https://contrib.rocks/image?repo=P-A-1111/src.promo)](https://github.com/P-A-1111/src.promo/graphs/contributors)
+
+## Star history
+
+[![Star History Chart](https://api.star-history.com/svg?repos=P-A-1111/src.promo&type=Date)](https://star-history.com/#P-A-1111/src.promo&Date)
