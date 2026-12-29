@@ -227,16 +227,6 @@ if(preg_match('#^/sitemaps/(offers|videos|deals|products|stores|travel|hotels|to
 // neutral 403 here only, with no redirect to the store and no click
 // recorded, so network stats stay clean. Public pages stay crawlable.
 
-
-
-
-
-
-
-
-
-
-
 function cap_site_key():string{return (string)(getenv('CAP_SITE_KEY')?:'');}
 function cap_base():string{return rtrim((string)(getenv('CAP_URL')?:'https://fw.palv.org'),'/');}
 function cap_fw_healthy():bool{
@@ -937,7 +927,6 @@ h1 .tg-emoji{width:30px;height:30px;vertical-align:-4px}.top nav a{display:inlin
 .disc-badge{font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.card-media{animation:none}.reveal{opacity:1;transform:none;transition:none}::view-transition-old(root),::view-transition-new(root){animation:none}}
 
-
 .flag-emoji{font-size:19px;line-height:1;display:inline-block}
 .chip .flag-emoji{font-size:18px}
 h1 .flag-emoji{font-size:28px;vertical-align:-3px;margin-right:6px}
@@ -1023,7 +1012,6 @@ table.cmp tr.best{background:rgba(34,197,94,.06)}
  table.cmp{min-width:0}table.cmp th,table.cmp td{padding:10px}.cmp-price{font-size:15px}
 }
 
-
 .top{padding-top:10px;padding-bottom:10px}
 main{padding-top:22px;padding-bottom:132px}
 .hero{padding-top:14px}
@@ -1085,7 +1073,6 @@ footer{padding-bottom:110px}
  .foot-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
  .float-search{height:58px}
 }
-
 
 .term-row{margin:4px 0 10px}
 .term-chip{display:inline-block;background:var(--accent);color:#fff;font-weight:700;font-size:13.5px;border-radius:999px;padding:7px 14px}
@@ -1232,7 +1219,6 @@ if(in_array($path,['/flights','/hotels','/cars','/tours'],true)){
     $b.='<section class="gyg-box"><h2>'.tg_icon('ticket').'Popular tours in '.e($city).'</h2><p id="gyg-consent-note">The GetYourGuide widget loads after you accept targeted advertising in the cookie banner. You can still search above without it.</p><div data-gyg-href="https://widget.getyourguide.com/default/activities.frame" data-gyg-locale-code="en-US" data-gyg-widget="activities" data-gyg-number-of-items="6" data-gyg-cmp="SRC" data-gyg-partner-id="'.e(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'" data-gyg-q="'.e($city).'"></div></section>';}
   layout($names[$type].' search — SRC',$descs[$type],$b.ad_slot());exit;
 }
-
 
 if(preg_match('#^/(?:deals|products)/([a-z0-9-]+)$#',$path,$m)){
  $topics=product_topics();$slugT=$m[1];

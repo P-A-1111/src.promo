@@ -83,12 +83,6 @@ function merchant_register():array{
    source itself must carry no default countries, otherwise every item
    expands to ~100 countries with mismatched currency/shipping. */
 
-
-
-
-
-
-
 function merchant_keep_countries():array{
  /* Derived by the country->language algorithm in countries.php:
     official/main language among the 15 translated, plus proven
@@ -163,19 +157,6 @@ function merchant_price_usd($price,$currency='USD'):float{
  if(isset($extra[$cur]))return (float)$price*$extra[$cur];
  return price_usd_approx($price,$cur);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function merchant_image_url(string $c):?string{
  $c=trim($c);
@@ -254,11 +235,6 @@ function merchant_price_attrs(array $r,string $currency):array{
  if($old>$price&&$old<=3*$price)return ['price'=>$mk($old),'salePrice'=>$mk($price)];
  return ['price'=>$mk($price)];
 }
-
-
-
-
-
 
 function merchant_richness(array $r,array $imgs):float{
  $specs=json_decode((string)($r['specs']??''),true)?:[];
@@ -525,14 +501,6 @@ function merchant_country_items(array $t,array $fixes):array{
 }
 
 function merchant_ensure_source():?string{
- 
-
-
-
-
-
-
-
 
  $cfg=merchant_cfg();
  $name='accounts/'.$cfg['account'].'/dataSources/'.$cfg['data_source'];
@@ -598,8 +566,6 @@ function merchant_sync(int $limit=200):array{
  $todo=[];
  foreach($items as $it){
   if(count($todo)>=$limit)continue;
-  
-
 
   $hash=hash('sha256','v7'.json_encode($it));
   $st=$pdo->prepare("SELECT hash FROM merchant_sync WHERE offer_id=?");$st->execute([$it['offerId']]);

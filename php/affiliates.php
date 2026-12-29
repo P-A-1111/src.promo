@@ -1,19 +1,6 @@
 <?php
 declare(strict_types=1);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 function aff_op_request(string $method, string $path, ?array $body): ?array {
   $base = rtrim((string)(getenv('OPENPARTNER_API_URL') ?: ''), '/');
   $key = (string)(getenv('OPENPARTNER_API_KEY') ?: '');

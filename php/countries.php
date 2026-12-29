@@ -1,15 +1,4 @@
 <?php
-
-
-
-
-
-
-
-
-
-
-
 function src_translated_languages():array{
  return ['en','pt','es','fr','de','it','ja','ko','zh','ar','hi','ru','tr','nl','pl'];
 }

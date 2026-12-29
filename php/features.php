@@ -63,7 +63,6 @@ function price_signal(array $r): ?array {
     'note' => 'Price history exists, but no real drop to badge yet.'];
 }
 
-
 /* Batch-load price history for a whole candidate pool in a few IN()
    queries instead of one query per offer (N+1). price_signal() then
    runs its unchanged computation over the preloaded rows. */
@@ -527,7 +526,6 @@ function ocr_keywords(string $ocr): string {
   // No brand and no model token = no confidence, use nothing.
   return $out ? implode(' ', array_unique($out)) : '';
 }
-
 
 function offer_in_category(array $row, string $clipLabel): bool {
   $t = strtolower((string)($row['title'] ?? '') . ' ' . (string)($row['category'] ?? ''));
@@ -1397,7 +1395,6 @@ function word_hit(string $haystack, string $token): bool {
   }
   return false;
 }
-
 
 /* Generic topic queries ("tech") mean the real category, not the word
    in a title: "Tech Fleece" sweatpants / outdoor vest are clothing,

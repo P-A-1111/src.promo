@@ -51,10 +51,10 @@ const LANG: Lang = langFromPath();
 // Charset marker (Amazon-style __mk_ field): hidden non-ASCII value per
 // language; the server detects a mangled submission and repairs the query.
 const CHARSET_MARKERS: Record<Lang, string> = {
-  en: "ÅMÅŽÕÑ", pt: "ÅMÅŽÕÑçã", es: "ÅMÅŽÕÑñ¡", fr: "ÅMÅŽÕÑçé",
-  de: "ÅMÅŽÕÑßü", it: "ÅMÅŽÕÑàè", ja: "日本語テスト", ko: "한국어시험",
-  zh: "中文测试", ar: "اختبار", hi: "परीक्षण", ru: "тест",
-  tr: "ÅMÅŽÕÑğş", nl: "ÅMÅŽÕÑë", pl: "ÅMÅŽÕÑłż",
+  en: "café résumé naïve", pt: "coração manhã açaí", es: "niño mañana corazón", fr: "forêt hôtel café",
+  de: "straße grün frühstück", it: "città perché caffè", ja: "桜 寿司 東京", ko: "바다 하늘 커피",
+  zh: "月亮 咖啡 山水", ar: "قهوة بحر شمس", hi: "चाय बारिश किताब", ru: "море кофе зима",
+  tr: "ağaç güneş kahve", nl: "café ideeën zee", pl: "żaba łódź gęś",
 };
 const tr = (k: Parameters<typeof t>[1]) => t(LANG, k);
 const apiLang = (url: string) => LANG === "en" || !url.startsWith("/api/") ? url : url + (url.includes("?") ? "&" : "?") + "lang=" + LANG;
@@ -236,7 +236,6 @@ function useOffers(url: string) {
   return { offers, error };
 }
 
-
 const STORE_ICONS: Record<string,string> = { aliexpress:"https://static.palv.org/stores/aliexpress-full.svg", alibaba:"https://static.palv.org/stores/alibaba.svg", canon:"https://static.palv.org/stores/canon.svg", huawei:"https://static.palv.org/stores/huawei.svg", diesel:"https://static.palv.org/stores/diesel.svg", gshopper:"https://static.palv.org/stores/gshopper.svg", booking:"https://static.palv.org/stores/booking.svg", travelpayouts:"https://static.palv.org/stores/travelpayouts.png", geekbuying:"https://static.palv.org/stores/geekbuying.png", chicme:"https://static.palv.org/stores/chicme.png", nadula:"https://static.palv.org/stores/nadula.svg", acer:"https://static.palv.org/stores/acer.svg", colorway:"https://static.palv.org/stores/colorway.svg", gstar:"https://static.palv.org/stores/gstar-raw.svg", joom:"https://static.palv.org/stores/joom.svg", spartoo:"https://static.palv.org/stores/spartoo.svg", harfington:"https://static.palv.org/stores/harfington.svg", italojewelry:"https://static.palv.org/stores/italojewelry.png", justfashionnow:"https://static.palv.org/stores/justfashionnow.png", noracora:"https://static.palv.org/stores/noracora.png", stylewe:"https://static.palv.org/stores/stylewe.png", woodestic:"https://static.palv.org/stores/woodestic.png", brinox:"https://static.palv.org/stores/brinox.svg", gamesporium:"https://static.palv.org/stores/gamesporium.png", kenwood:"https://static.palv.org/stores/kenwood.svg", sunsky:"https://static.palv.org/stores/sunsky.png", allpowers:"https://static.palv.org/stores/allpowers.png", yesstyle:"https://static.palv.org/stores/yesstyle-v2.webp" };
 // Each logo's background decided by analyzing the real file's color
 // spectrum (mean luminance, % white/black, its own background):
@@ -299,7 +298,6 @@ function StoreLogo({ merchant, big = false, full = false, cube = false }: { merc
   return <span className={`${big ? "store-logo big" : "store-logo"}${src && !failed ? bgClass : ""}`}>{src && !failed ? <img src={src} alt="" width="90" height="18" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <span className="store-monogram" aria-hidden="true">{initial}</span>}<span>{merchant || "Partner store"}</span></span>;
 }
 
-
 const IMG_ERROR = "https://static.palv.org/shop/image-error.webp";
 function onImgError(e: any) { const t = e.currentTarget; if (t.dataset.imgErr) return; t.dataset.imgErr = "1"; t.removeAttribute("srcset"); t.src = IMG_ERROR; t.classList.add("img-error-fallback"); }
 
@@ -329,7 +327,6 @@ function rememberInterest(o: Offer) {
   const words = (o.title + " " + o.category).toLowerCase().match(/earbuds|headphones|smartwatch|watch|laptop|smartphone|tablet|camera|drone|vacuum|perfume|sneakers|controller|speaker|keyboard|monitor|bicycle|guitar/g) || [];
   rememberInterestWords(words);
 }
-
 
 // Same photo, different URL (CDN size suffix, query, fragment page URL)
 // must not repeat in card/gallery. Detail sequence suffixes (_1, _2)
@@ -390,7 +387,6 @@ function CardMedia({ o, eager = false }: { o: Offer; eager?: boolean }) {
     </div>
   );
 }
-
 
 function FavButton({ o }: { o: Offer }) {
   const [on, setOn] = useState(() => cachedFavs().has(o.id));
@@ -467,7 +463,6 @@ function OfferCard({ o: orig, topDiscount = false, eager = false }: { o: Offer; 
     ? <MagicCard className="offer-card-magic" gradientColor="rgba(212,175,55,.14)" gradientFrom="#d4af37" gradientTo="#1677ff">{card}</MagicCard>
     : card;
 }
-
 
 // Short seasonal keywords for the marquee (not a product name).
 function seasonalKeywords(): string[] {
@@ -889,7 +884,6 @@ function PlaceChip({ place, href }: { place: string; href: string }) {
   return <Link href={lp(href)}><Chip variant="soft" size="lg"><Chip.Label><span className="place-chip"><Flag place={place} />{place}</span></Chip.Label></Chip></Link>;
 }
 
-
 function LocalePicker() {
   const { country, currency, setCountry, setCurrency } = useLocale();
   const flag = flagUrl(country.toLowerCase());
@@ -937,7 +931,6 @@ function Nav() {
     </header>
   );
 }
-
 
 function MoreOffers({ country, seed, excludeIds, personal }: { country: string; seed: number; excludeIds: Set<number>; personal?: Record<string, string> }) {
   const pageSize = 24;
@@ -1734,7 +1727,6 @@ function VisualSearchPage() {
   );
 }
 
-
 type StoreData = {
   store?: { name: string; slug: string; offers: number; max_discount_percent: number; trending: number; categories: { slug: string; label: string; offers: number }[] };
   event?: { name: string; starts_at: string; ends_at: string; live: boolean; days_until: number } | null;
@@ -1846,7 +1838,6 @@ function CouponsPage() {
     </main>
   );
 }
-
 
 const TRAVEL_META: Record<string, { name: string; desc: string; icon: React.ReactNode }> = {
   flights: { name: "Flights", desc: "Compare flight prices by route and date. Final price confirmed before payment.", icon: <IconPlane size={22} /> },
@@ -2079,7 +2070,6 @@ function TravelHub() {
 const USD_RATES: Record<string, number> = { USD: 1, BRL: 0.18, EUR: 1.08, GBP: 1.27, CAD: 0.72, AUD: 0.65, MXN: 0.055, INR: 0.012, JPY: 0.0065, CNY: 0.14, KRW: 0.00072, CHF: 1.13 };
 function usdApprox(o: Offer): number { return (o.price ?? Infinity) * (lookupOwn(USD_RATES, validCurrency(o.currency)) ?? 1); }
 
-
 // Vidstack player, one native layer only. VAST/IMA pre-roll was
 // product video plays directly. HLS first; on error, fall back once
 // to the original store mp4 when the feed provided one.
@@ -2192,7 +2182,6 @@ function OfferVideo({ src, fallback, poster, title, autoStart = false }: { src: 
     </div>
   );
 }
-
 
 // FLOATING Whop checkout over the Selected product page.
 // The buy button opens a modal window (overlay, centered card, close, Esc,
@@ -2457,7 +2446,6 @@ function OfferPage({ id }: { id: string }) {
     </main>
   );
 }
-
 
 function AccountPage() {
   const [state, setState] = useState<"loading" | "out" | "in" | "error">("loading");

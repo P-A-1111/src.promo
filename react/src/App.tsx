@@ -43,7 +43,6 @@ function Nav() {
   );
 }
 
-
 export default function App({ slug }: { slug: string }) {
   const page = lookupOwn(PAGES, slug) ?? PAGES[""];
   return (

@@ -168,7 +168,6 @@ function gorse_recommendations(array $f): ?array {
   ];
 }
 
-
 /* Anonymous uid binding: first consented event binds the uid to a random
    HttpOnly cookie token (only its hash is stored). Later events/forget
    for that uid must present the cookie, so a leaked uid alone cannot be

@@ -13,7 +13,6 @@ function load_dotenv():void{
 }
 load_dotenv();
 
-
 function src_ip_in_cidr(string $ip,string $cidr):bool{
   [$net,$bits]=array_pad(explode('/',$cidr,2),2,'128');$bits=(int)$bits;
   $a=@inet_pton($ip);$b=@inet_pton($net);if($a===false||$b===false||strlen($a)!==strlen($b))return false;
@@ -349,21 +348,12 @@ function e($s):string{return htmlspecialchars(clean_utf8($s),ENT_QUOTES,'UTF-8')
 function slug($s):string{$s=strtolower(preg_replace('/[^a-z0-9]+/i','-',iconv('UTF-8','ASCII//TRANSLIT//IGNORE',clean_utf8($s))?:(string)$s));return trim($s,'-')?:'item';}
 function money($p,$c='USD'):string{if($p===null||$p==='')return 'Check price';$sym=['USD'=>'$','EUR'=>'€','GBP'=>'£','BRL'=>'R$'][$c]??($c.' ');return $sym.number_format((float)$p,2);}
 
-
-
-
 function excluded_category_reason(string $title,string $category=''):?string{
  $hay=' '.strtolower($title.' '.$category).' ';
  if(preg_match('/\b(sex toy|sex toys|adult toy|erotic|porn|vibrator|dildo|masturbat\w*|fleshlight|penis|vagina|nipple|bdsm|fetish|bondage|anal plug|orgasm|aphrodisiac|libido|sexual wellness|sex shop|brinquedo sexual|vibrador|erotico|erótico|pornograf\w*|juguete sexual|sexspielzeug|jouet sexuel|giocattolo sessuale|seks speelgoed|oyuncak seks)\b/u',$hay))return 'adult';
  if(preg_match('/\b(bible|biblia|bíblia|quran|koran|corão|corao|torah|rosary|rosario|rosário|crucifix|crucifixo|terço|terco|prayer beads|prayer mat|prayer rug|tapete de oracao|tapete de oração|religious statue|religious figurine|imagem religiosa|estatua religiosa|estátua religiosa|virgin mary|nossa senhora|jesus christ|jesus cristo|buddha statue|estatua de buda|menorah|hijab|burqa|niqab|church candle|vela religiosa|altar statue|saint statue|imagem de santo)\b/u',$hay))return 'religious';
  return null;
 }
-
-
-
-
-
-
 
 function affiliate_subid_url(string $url,string $source,string $clickId):string{
  if(!preg_match('/^[A-Za-z0-9_-]{8,64}$/',$clickId))return $url;
@@ -760,8 +750,6 @@ function import_ebay():array{
   return['ebay','ok',$n];
 }
 
-
-
 function feed_availability(array $r):string{
   // Explicit feed state only; 'unknown' when the source said
   // nothing (callers decide: site shows nothing, Merchant treats a
@@ -963,10 +951,6 @@ function diversify_scored(array $scored,array $opts=[]):array{
 
 /* ---- automatic quality comb: no junk in hot deals / catalog ---- */
 function junk_terms():array{return ['extra fee','shipping fee','shipping cost','price difference','sample payment','repair kit','repair tool','pry tool','opening tool','screwdriver bit','gamebit','standoff screw','screw kit','customized','customised','lawn mower','moissanite','label pack','sticker pack','cable comb','extension cable','replacement part','spare part','motherboard gpu cpu 24pin','argb diy','light board for motherboard','tracked fuel','golf course','industrial machine','for motherboard','psu extension','cable management organizer','webcam cover','screen separating','mini usb','type-c to mini','audio splitter','adapter converter','converter adapter','spacer ring','tweeter adapter','speaker spacer','speaker adapter','mounting ring','trim ring','wiring harness','adapter harness','toner cartridge','ink cartridge','printer cartridge','compatible toner','fotopapier','photo paper','toner','lcd screen','digitizer','mirror glass','electronic wire','wall trim','screen assembly'];}
-
-
-
-
 
 function is_fee_junk_title(string $title):bool{
   $t=strtolower($title);
@@ -1211,8 +1195,6 @@ function cap_merchant_rows(array $rows,int $cap=6):array{
  return array_merge($head,$tail);
 }
 
-
-
 function showcase_big_merchant(array $r):bool{
   $m=strtolower((string)($r['merchant']??''));
   foreach(['aliexpress','amazon','shopee','shein','geekbuying','joom','spartoo','acer','g-star','gstar','chicme','kenwood','brinox','nadula','sunsky','banggood','dhgate','decathlon','nike','adidas','samsung','dyson','sephora','lenovo','mobly','terabyte','pcyes','shopinfo','gazin','angeloni','dyson','magalu','magazine luiza','casas bahia','americanas','walmart','allegro','mercado livre','mercadolivre','mercado libre','yesstyle','on running','lg ','lg-'] as $k)if(str_contains($m,$k))return true;
@@ -1265,7 +1247,6 @@ function hot_where_sql(string $p=''):string{
   return availability_where_sql($p)." AND {$p}image LIKE 'https://%' AND {$p}price>=15 AND {$p}price<=15000 AND ({$p}old_price IS NULL OR {$p}old_price<=3*{$p}price) AND ".implode(' AND ',$terms)." AND ".implode(' AND ',$commercial);
 }
 function plausible_old($price,$old){return ($price&&$old&&$old>$price&&$old<=3*$price)?$old:null;}
-
 
 function stream_feed_rows(string $url,int $maxScan=20000):array{
   // Admitad exports can be tens of MB (Google Atom <entry> or YML <offer>);
@@ -1734,14 +1715,6 @@ function import_lomadee():array{
  }
  return['lomadee','ok brands='.count($brands).' priority='.implode(',',array_map(fn($id)=>$brands[$id]??$id,$prio)).' stores='.json_encode($perBrand),$n];
 }
-
-
-
-
-
-
-
-
 
 function ml_affiliate_url(string $url):string{
  $tag=trim((string)(getenv('ML_AFFILIATE_TAG')?:''));

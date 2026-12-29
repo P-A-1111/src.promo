@@ -14,21 +14,21 @@ import (
 )
 
 var charsetMarkers = map[string]string{
-	"en": "ÅMÅŽÕÑ",
-	"pt": "ÅMÅŽÕÑçã",
-	"es": "ÅMÅŽÕÑñ¡",
-	"fr": "ÅMÅŽÕÑçé",
-	"de": "ÅMÅŽÕÑßü",
-	"it": "ÅMÅŽÕÑàè",
-	"ja": "日本語テスト",
-	"ko": "한국어시험",
-	"zh": "中文测试",
-	"ar": "اختبار",
-	"hi": "परीक्षण",
-	"ru": "тест",
-	"tr": "ÅMÅŽÕÑğş",
-	"nl": "ÅMÅŽÕÑë",
-	"pl": "ÅMÅŽÕÑłż",
+	"en": "café résumé naïve",
+	"pt": "coração manhã açaí",
+	"es": "niño mañana corazón",
+	"fr": "forêt hôtel café",
+	"de": "straße grün frühstück",
+	"it": "città perché caffè",
+	"ja": "桜 寿司 東京",
+	"ko": "바다 하늘 커피",
+	"zh": "月亮 咖啡 山水",
+	"ar": "قهوة بحر شمس",
+	"hi": "चाय बारिश किताब",
+	"ru": "море кофе зима",
+	"tr": "ağaç güneş kahve",
+	"nl": "café ideeën zee",
+	"pl": "żaba łódź gęś",
 }
 
 func charsetMarker(lang string) (name, value string) {
