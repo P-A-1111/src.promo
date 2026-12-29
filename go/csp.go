@@ -42,7 +42,7 @@ func cspNonce() string {
 		// rand.Read failing is effectively impossible; a fixed nonce
 		// would be worse than none, so fall back to a long constant
 		// only as a last resort to keep the page functional.
-		return "palv-fallback-nonce"
+		return "src-fallback-nonce"
 	}
 	return base64.RawURLEncoding.EncodeToString(b[:])
 }
@@ -65,7 +65,7 @@ func cspHeader(nonce string) string {
 var (
 	scriptTagRe   = regexp.MustCompile(`<script([\s>])`)
 	imgOnerrorRe  = regexp.MustCompile(` onerror="[^"]*image-error[^"]*"`)
-	asyncCSSRe    = regexp.MustCompile(` onload="this\.onload=null;this\.rel='stylesheet';window\.__palvCss=1"`)
+	asyncCSSRe    = regexp.MustCompile(` onload="this\.onload=null;this\.rel='stylesheet';window\.__srcCss=1"`)
 	headOpenRe    = regexp.MustCompile(`<head[^>]*>`)
 	tagRe         = regexp.MustCompile(`<(?:script|link)\b[^>]*>`)
 	staticAssetRe = regexp.MustCompile(`https://static\.palv\.org/(deals-assets|assets)/([A-Za-z0-9][A-Za-z0-9._-]{0,200})`)
@@ -154,7 +154,7 @@ func rewriteHTMLForCSP(html, nonce string) string {
 		`t.style.objectFit='contain';t.style.padding='16%';t.style.boxSizing='border-box'}},true);` +
 		`document.addEventListener('load',function(e){var t=e.target;` +
 		`if(t&&t.tagName==='LINK'&&t.hasAttribute&&t.hasAttribute('data-async-css')){` +
-		`t.rel='stylesheet';window.__palvCss=1}},true);</script>`
+		`t.rel='stylesheet';window.__srcCss=1}},true);</script>`
 	if loc := headOpenRe.FindStringIndex(html); loc != nil {
 		html = html[:loc[1]] + listener + html[loc[1]:]
 	}

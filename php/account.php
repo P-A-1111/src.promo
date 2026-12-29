@@ -1,16 +1,16 @@
 <?php
-// palv account: Clerk session JWT verified against the instance JWKS
+// SRC account: Clerk session JWT verified against the instance JWKS
 // (RS256). The Clerk secret key lives only in the server .env; favorites,
 // price alerts and the future cashback ledger stay in the local catalog DB.
 function clerk_issuer(): string {
-  $iss = rtrim((string)(getenv('CLERK_FRONTEND_API') ?: 'https://clerk.palv.org'), '/');
-  return palv_safe_https_url($iss) !== null ? $iss : 'https://clerk.palv.org';
+  $iss = rtrim((string)(getenv('CLERK_FRONTEND_API') ?: 'https://clerk.src.promo'), '/');
+  return src_safe_https_url($iss) !== null ? $iss : 'https://clerk.src.promo';
 }
 function b64url_decode(string $s): string {
   return base64_decode(strtr($s, '-_', '+/') . str_repeat('=', (4 - strlen($s) % 4) % 4)) ?: '';
 }
 function clerk_jwks(): array {
-  $cache = palv_cache_dir() . '/clerk-jwks.json';
+  $cache = src_cache_dir() . '/clerk-jwks.json';
   $read = function () use ($cache): array {
     if (!is_file($cache) || filesize($cache) > 262144) return [];
     $d = json_decode((string)@file_get_contents($cache), true);
@@ -28,12 +28,12 @@ function clerk_jwks(): array {
   }
   try {
     if (is_file($cache) && time() - filemtime($cache) < 3600 && ($keys = $read())) return $keys;
-    $r = palv_safe_http_fetch(clerk_issuer() . '/.well-known/jwks.json',
+    $r = src_safe_http_fetch(clerk_issuer() . '/.well-known/jwks.json',
       ['Accept: application/json'], 3, 262144);
     if ($r !== null && $r['status'] === 200) {
       $d = json_decode($r['body'], true);
       if (!empty($d['keys']) && is_array($d['keys'])) {
-        palv_atomic_write($cache, $r['body'], 0600);
+        src_atomic_write($cache, $r['body'], 0600);
         $keys = $read(); if ($keys) return $keys;
       }
     }
@@ -85,11 +85,11 @@ function clerk_user_id(): ?string {
   $auds = isset($claims['aud']) ? (array)$claims['aud'] : [];
   $wantAud = array_filter(array_map('trim', explode(',', (string)(getenv('CLERK_JWT_AUDIENCE') ?: ''))));
   if ($wantAud && !array_intersect($wantAud, array_map('strval', $auds))) return null;
-  if (!$wantAud && $auds && !array_intersect(['https://palv.org', 'palv.org', clerk_issuer()], array_map('strval', $auds))) return null;
+  if (!$wantAud && $auds && !array_intersect(['https://src.promo', 'src.promo', clerk_issuer()], array_map('strval', $auds))) return null;
   // azp (authorized party): Clerk sets it to the requesting origin.
   if (!empty($claims['azp'])) {
     $azpHost = strtolower((string)parse_url((string)$claims['azp'], PHP_URL_HOST));
-    if ($azpHost !== 'palv.org' && !str_ends_with($azpHost, '.palv.org')) return null;
+    if ($azpHost !== 'src.promo' && !str_ends_with($azpHost, '.palv.org')) return null;
   }
   foreach (clerk_jwks() as $jwk) {
     if (!empty($head['kid']) && ($jwk['kid'] ?? '') !== $head['kid']) continue;
@@ -110,7 +110,7 @@ function account_response(string $path): array {
   if (!$uid) { http_response_code(401); return ['error' => 'sign in required']; }
   $pdo = db();
   if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $body = palv_json_body(16384); if ($body === null) { http_response_code(413); return ['error' => 'invalid or oversized body']; }
+    $body = src_json_body(16384); if ($body === null) { http_response_code(413); return ['error' => 'invalid or oversized body']; }
     $offerId = (int)($body['offer_id'] ?? 0);
     if ($offerId <= 0) { http_response_code(422); return ['error' => 'offer_id required']; }
     $exists = $pdo->prepare("SELECT id FROM offers WHERE id=? AND demo=0");

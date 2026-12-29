@@ -69,7 +69,7 @@ async function identify() {
     // loaded by an account action, never load auth on a page view.
     const id = (window as unknown as { Clerk?: { user?: { id?: string } } }).Clerk?.user?.id;
     if (!id || userIdSet === id) return;
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("palv:" + id));
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("SRC:" + id));
     const pseudo = "u_" + [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
     userIdSet = id;
     paq().push(["setUserId", pseudo]);

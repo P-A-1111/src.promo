@@ -205,7 +205,7 @@ func startLivePoller(upstream string) {
 				if err != nil {
 					continue
 				}
-				req.Host = "palv.org"
+				req.Host = "src.promo"
 				resp, err := internalHTTPClient(15 * time.Second).Do(req)
 				if err != nil {
 					continue
@@ -304,7 +304,7 @@ var (
 	wsCountryRe  = regexp.MustCompile(`^[A-Z]{2}$`)
 	wsLangOK     = map[string]bool{"en": true, "pt": true, "es": true, "fr": true, "de": true, "it": true, "ja": true, "ko": true, "zh": true, "ar": true, "hi": true, "ru": true, "tr": true, "nl": true, "pl": true}
 	wsSectionOK  = map[string]bool{"selected": true, "hot": true, "recommended": true, "categories": true}
-	wsPersonalOK = map[string]bool{"X-Palv-Uid": true, "X-Palv-Cats": true, "X-Palv-Seen": true}
+	wsPersonalOK = map[string]bool{"X-SRC-Uid": true, "X-SRC-Cats": true, "X-SRC-Seen": true}
 	wsPersonalRe = regexp.MustCompile(`^[A-Za-z0-9_,.\-]{1,512}$`)
 )
 
@@ -416,7 +416,7 @@ func (g *wsGroup) fetch(path string) json.RawMessage {
 	if err != nil {
 		return nil
 	}
-	req.Host = "palv.org"
+	req.Host = "src.promo"
 	for k, v := range g.personal {
 		req.Header.Set(k, v)
 	}

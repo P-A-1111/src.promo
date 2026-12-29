@@ -2,7 +2,7 @@ package main
 
 // Product video HLS via MediaFlow Proxy Light (127.0.0.1:8888, transcode
 // feature build). Public URL is https://v.palv.org/{offerId}/playlist.m3u8
-// (legacy /video/{offerId}/... on palv.org still works); the
+// (legacy /video/{offerId}/... on src.promo still works); the
 // original store CDN URL and the MediaFlow password never leave the
 // server. Only catalog offer ids resolve, so this is not an open proxy.
 // Playback is click-to-play in the frontend (preload="none" facade), so
@@ -15,7 +15,7 @@ package main
 // playlist rewriting fails closed (a line that cannot be parsed and
 // stripped is dropped, never passed through with credentials), segment
 // query params are allowlisted, CORS/hotlink checks restrict playback
-// to palv origins while still allowing referrer-less fetches
+// to SRC origins while still allowing referrer-less fetches
 // (Googlebot video sitemap, native players), and transcode slots are
 // bounded per client with write deadlines so a slow client cannot hold
 // a slot hostage. Note: Cloudflare edge cache can still serve an
@@ -221,7 +221,7 @@ func fetchOfferVideo(srcBase, id string) string {
 	if err != nil {
 		return ""
 	}
-	req.Host = "palv.org"
+	req.Host = "src.promo"
 	resp, err := internalHTTPClient(10 * time.Second).Do(req)
 	if err != nil {
 		return ""
@@ -456,7 +456,7 @@ func videoHandler(srcBase string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		file := r.PathValue("file")
-		// Root /{id}/{file} exists only on the video host; palv.org
+		// Root /{id}/{file} exists only on the video host; src.promo
 		// keeps the legacy /video/{id}/{file} path.
 		prefix := "/video"
 		if !strings.HasPrefix(r.URL.Path, "/video/") {

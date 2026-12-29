@@ -173,7 +173,7 @@ func ssrRefresh(upstream, path string) {
 	if err != nil {
 		return
 	}
-	req.Host = "palv.org"
+	req.Host = "src.promo"
 	req.Header.Set("Accept", "application/json")
 	resp, err := ssrClient.Do(req)
 	if err != nil {
@@ -212,7 +212,7 @@ func ssrFetchSync(upstream, path string) ([]byte, int) {
 	if err != nil {
 		return nil, 0
 	}
-	req.Host = "palv.org"
+	req.Host = "src.promo"
 	req.Header.Set("Accept", "application/json")
 	client := internalHTTPClient(20 * time.Second)
 	resp, err := client.Do(req)
@@ -308,7 +308,7 @@ func truncateRunes(s string, max int) string {
 	return string([]rune(s)[:max])
 }
 
-// canonicalURL builds an encoded palv.org URL for a localized path
+// canonicalURL builds an encoded src.promo URL for a localized path
 // (path/query are escaped, never interpolated raw).
 func trimMeta(s string, max int) string {
 	s = strings.Join(strings.Fields(s), " ")
@@ -419,7 +419,7 @@ func offerCardEager(o ssrOffer, eager bool) string {
 		b.WriteString(" <s>" + money(o.OldPrice, o.Currency) + "</s> " + strconv.Itoa(o.DiscountPercent) + "% off (store list price)")
 	}
 	if o.PriceSignal != nil && o.PriceSignal.Label != "" {
-		b.WriteString(" · " + html.EscapeString(truncateRunes(strings.ReplaceAll(o.PriceSignal.Label, " (palv history)", ""), 200)))
+		b.WriteString(" · " + html.EscapeString(truncateRunes(strings.ReplaceAll(o.PriceSignal.Label, " (SRC history)", ""), 200)))
 	}
 	b.WriteString(`</p></article>`)
 	return b.String()
@@ -653,7 +653,7 @@ func aggregateRatingSchema(o ssrOffer) map[string]any {
 	}
 }
 
-// Product schema for a comparison page. palv is not the seller and has
+// Product schema for a comparison page. SRC is not the seller and has
 // no checkout: seller is always the partner store, availability only
 // appears when the feed itself stated it, rating only for a real
 // product rating, and AggregateOffer only appears with 2+ distinct
@@ -964,7 +964,7 @@ func localizeHead(page, lang, cleanPath, query, canonPath string, pageNum int) s
 	page = reOGURL.ReplaceAllLiteralString(page, `<meta property="og:url" content="`+html.EscapeString(canonical)+`">`)
 	page = reHreflang.ReplaceAllString(page, "")
 	var b strings.Builder
-	for _, l := range palvLangs {
+	for _, l := range srcLangs {
 		b.WriteString(`<link rel="alternate" hreflang="` + l + `" href="` + html.EscapeString(canonicalURL(l, canonPath, q)) + `">`)
 		if l == "pt" {
 			b.WriteString(`<link rel="alternate" hreflang="pt-BR" href="` + html.EscapeString(canonicalURL("pt", canonPath, q)) + `">`)

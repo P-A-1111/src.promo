@@ -29,7 +29,7 @@ function tp_brand_url(string $type,array $p):?string{
   if($tpl!==''){
     $url=$tpl;
     foreach($p as $k=>$v)if(is_scalar($v))$url=str_replace('{'.$k.'}',urlencode((string)$v),$url);
-    return palv_safe_https_url($url);
+    return src_safe_https_url($url);
   }
   switch($type){
     case 'flights':
@@ -60,7 +60,7 @@ function tp_brand_url(string $type,array $p):?string{
       return 'https://www.booking.com/searchresults.html?'.http_build_query($q);
     case 'cars':
       // passed through so the search keeps context; final price is theirs.
-      $q=['a_aid'=>'palves'];
+      $q=['a_aid'=>getenv('DISCOVERCARS_AID')?:''];
       $city=trim((string)($p['city']??''));
       if($city!=='')$q['pickup_location']=$city;
       foreach(['pickup','dropoff','checkin','checkout'] as $k)
@@ -70,12 +70,12 @@ function tp_brand_url(string $type,array $p):?string{
       $city=trim((string)($p['city']??''));
       if(strtolower((string)(getenv('TP_TOURS_BRAND')?:''))==='viator')
         return 'https://www.viator.com/searchResults/all'.($city!==''?'?text='.urlencode($city):'');
-      return 'https://www.getyourguide.com/s/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=palv'.($city!==''?'&q='.urlencode($city):'');
+      return 'https://www.getyourguide.com/s/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=SRC'.($city!==''?'&q='.urlencode($city):'');
   }
   return null;
 }
 // Convert a brand URL into a Travelpayouts partner link (Links API), cached.
-function tp_partner_url(string $url,string $subId='palv'):?string{
+function tp_partner_url(string $url,string $subId='SRC'):?string{
   $c=tp_cfg();
   $pdo=db();
   $pdo->exec("CREATE TABLE IF NOT EXISTS tp_links(url_hash TEXT PRIMARY KEY,brand_url TEXT,partner_url TEXT,created_at TEXT)");
@@ -83,17 +83,17 @@ function tp_partner_url(string $url,string $subId='palv'):?string{
   $hash=hash('sha256',$url.'|'.$subId);
   $st=$pdo->prepare("SELECT partner_url FROM tp_links WHERE url_hash=?");$st->execute([$hash]);
   $cached=$st->fetchColumn();
-  if($cached&&palv_safe_https_url((string)$cached)!==null)return (string)$cached;
+  if($cached&&src_safe_https_url((string)$cached)!==null)return (string)$cached;
   if($c['token']!==''&&$c['marker']!==''&&$c['trs']!==''){
     $body=json_encode(['trs'=>(int)$c['trs'],'marker'=>(int)$c['marker'],'shorten'=>false,
       'links'=>[['url'=>$url,'sub_id'=>$subId]]]);
     $ctx=stream_context_create(['http'=>['method'=>'POST','timeout'=>20,'ignore_errors'=>true,'follow_location'=>0,'max_redirects'=>0,
-      'header'=>"Content-Type: application/json\r\nX-Access-Token: ".$c['token']."\r\nUser-Agent: palv.org/1.0",
+      'header'=>"Content-Type: application/json\r\nX-Access-Token: ".$c['token']."\r\nUser-Agent: src.promo/1.0",
       'content'=>$body]]);
     $resp=@file_get_contents('https://api.travelpayouts.com/links/v1/create',false,$ctx,0,8388608);
     $j=$resp?json_decode($resp,true):null;
     $partner=$j['result']['links'][0]['partner_url']??'';
-    if(is_string($partner)&&palv_safe_https_url($partner)!==null){
+    if(is_string($partner)&&src_safe_https_url($partner)!==null){
       $pdo->prepare("INSERT OR REPLACE INTO tp_links(url_hash,brand_url,partner_url,created_at) VALUES(?,?,?,?)")
         ->execute([$hash,$url,$partner,gmdate('c')]);
       return $partner;
@@ -125,10 +125,10 @@ function tp_flights(string $origin,string $destination,string $departure,string 
     'currency'=>$c['currency'],'limit'=>30,'page'=>1,'one_way'=>$return===''?'true':'false'];
   if($return!=='')$q['return_at']=$return;
   $ctx=stream_context_create(['http'=>['timeout'=>20,'ignore_errors'=>true,'follow_location'=>0,'max_redirects'=>0,
-    'header'=>"X-Access-Token: ".$c['token']."\r\nAccept-Encoding: gzip\r\nUser-Agent: palv.org/1.0"]]);
+    'header'=>"X-Access-Token: ".$c['token']."\r\nAccept-Encoding: gzip\r\nUser-Agent: src.promo/1.0"]]);
   $resp=@file_get_contents('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?'.http_build_query($q),false,$ctx,0,8388608);
   if($resp===false)return[[],'fetch_failed'];
-  if(str_starts_with($resp,"\x1f\x8b")){$resp=palv_gzdecode_limited($resp,8388608);if($resp===null)return[[],'api_error'];}
+  if(str_starts_with($resp,"\x1f\x8b")){$resp=src_gzdecode_limited($resp,8388608);if($resp===null)return[[],'api_error'];}
   $j=json_decode($resp,true);
   if(!is_array($j)||empty($j['success']))return[[],'api_error'];
   return[$j['data']??[],null];

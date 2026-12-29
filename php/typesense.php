@@ -176,7 +176,7 @@ function ts_synonyms(string $collection): void {
     ['caixa de som', 'speaker'],
   ];
   foreach ($sets as $i => $syn) {
-    ts_http('PUT', '/collections/' . $collection . '/synonyms/palv-' . $i, ['synonyms' => $syn]);
+    ts_http('PUT', '/collections/' . $collection . '/synonyms/src-' . $i, ['synonyms' => $syn]);
   }
 }
 
@@ -185,7 +185,7 @@ function ts_synonyms(string $collection): void {
 function ts_sync(): array {
   $cfg = ts_cfg();
   if ($cfg['key'] === '') return ['typesense', 'skipped: TYPESENSE_API_KEY not set', 0];
-  $lock = @fopen(palv_cache_dir() . '/palv-ts-sync.lock', 'c');
+  $lock = @fopen(src_cache_dir() . '/src-ts-sync.lock', 'c');
   if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) return ['typesense', 'skipped: reindex already running', 0];
   try { return ts_sync_locked(); }
   finally { if ($lock) { flock($lock, LOCK_UN); fclose($lock); } }
@@ -261,7 +261,7 @@ function ts_search_offers(array $f, bool $suggest = false): ?array {
   $tokens = search_tokens($q);
   if (!$tokens) return null;
   $limit = $suggest ? 6 : min(50, max(1, (int)($f['limit'] ?? 24)));
-  $offset = $suggest ? 0 : palv_offset($f['offset'] ?? 0, 1000);
+  $offset = $suggest ? 0 : src_offset($f['offset'] ?? 0, 1000);
   $sort = (string)($f['sort'] ?? 'recommended');
   $sortBy = $sort === 'price' ? 'price:asc'
     : (($sort === 'discount' || $sort === 'offers') ? 'discount:desc,_text_match:desc'

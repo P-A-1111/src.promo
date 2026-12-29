@@ -1,4 +1,4 @@
-// Tabler Icons (MIT) — only the 21 icons palv actually renders.
+// Tabler Icons (MIT) — only the 21 icons SRC actually renders.
 // Paths copied from @tabler/icons-react 3.60.0 so the full icon package
 // (and its ~97 MB install) is not needed to build or ship the site.
 import { createElement, forwardRef, type SVGProps } from "react";

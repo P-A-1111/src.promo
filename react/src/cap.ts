@@ -56,11 +56,11 @@ export async function capToken(action: string): Promise<string> {
   overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-live", "polite");
   overlay.style.cssText = "position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(8,8,12,.72);backdrop-filter:blur(6px);padding:20px";
   overlay.innerHTML = `<div style="width:min(400px,100%);background:#17171d;border:1px solid #34343a;border-radius:20px;padding:26px 22px;text-align:center;color:#f4f4f5;font-family:system-ui,sans-serif">
-    <div style="font-size:24px;font-weight:800">palv<span style="color:#a78bfa">.</span></div>
-    <p id="palv-cap-status" style="color:#a1a1aa;font-size:14px;line-height:1.5">Verifying you are human — this happens automatically, no tap needed.</p>
-    <div id="palv-cap-box"></div></div>`;
+    <div style="font-size:24px;font-weight:800">SRC<span style="color:#a78bfa">.</span></div>
+    <p id="src-cap-status" style="color:#a1a1aa;font-size:14px;line-height:1.5">Verifying you are human — this happens automatically, no tap needed.</p>
+    <div id="src-cap-box"></div></div>`;
   document.body.appendChild(overlay);
-  const status = overlay.querySelector("#palv-cap-status") as HTMLElement;
+  const status = overlay.querySelector("#src-cap-status") as HTMLElement;
   try {
     await loadScript();
     const Cap = (window as any).Cap;
@@ -79,7 +79,7 @@ export async function capToken(action: string): Promise<string> {
       box.setAttribute("data-cap-api-endpoint", ENDPOINT);
       box.addEventListener("solve", (e: any) => resolve(e.detail?.token || ""));
       box.addEventListener("error", () => resolve(""));
-      overlay.querySelector("#palv-cap-box")?.appendChild(box);
+      overlay.querySelector("#src-cap-box")?.appendChild(box);
       setTimeout(() => resolve(""), 60000);
     });
   } finally {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upload the build's JS/CSS/chunks to static (R2 content-palv).
+"""Upload the build's JS/CSS/chunks to static (R2 content-src).
 
 Vite's base is https://static.palv.org/, so every deploy must
 run this BEFORE uploading the Go binary, otherwise the HTML points to
@@ -25,7 +25,7 @@ for rel, prefix in [("go/dist-deals/deals-assets", "deals-assets"),
 CT = {".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm"}
 for f, key in JOBS:
     r = subprocess.run(
-        ["python3", CF, "r2-put", "content-palv", key, str(f),
+        ["python3", CF, "r2-put", "content-src", key, str(f),
          CT.get(f.suffix, "application/octet-stream")],
         capture_output=True, text=True)
     ok = '"success": true' in r.stdout

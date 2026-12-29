@@ -14,7 +14,7 @@ for (const dir of ["../go/dist-deals/assets", "dist/assets"]) {
   // Short disclosure present, long one forbidden.
   if (!all.includes("Affiliate links: src.promo may earn a commission at no extra cost to you. Price and terms are confirmed at the store."))
     fail(`${dir} sem disclosure curto`);
-  for (const banned of ["links on palv.org are affiliate links", "Final price and terms are confirmed at the store before payment"])
+  for (const banned of ["links on src.promo are affiliate links", "Final price and terms are confirmed at the store before payment"])
     if (all.includes(banned)) fail(`${dir} com disclosure longo "${banned}"`);
   // Compact 26x13 seal is the last .seal-privacy rule in the CSS.
   const seal = [...css.matchAll(/\.seal-privacy\{width:(\d+)px/g)].map(m => m[1]);
@@ -27,6 +27,6 @@ for (const dir of ["../go/dist-deals/assets", "dist/assets"]) {
 const ssr = readFileSync("../go/ssr.go", "utf8");
 if (!ssr.includes("foot-grid") || !ssr.includes("foot-legal") || !ssr.includes("foot-ico")) fail("ssr.go sem footer tools");
 if (!ssr.includes("Affiliate links: src.promo may earn a commission")) fail("ssr.go sem disclosure curto");
-if (ssr.includes("links on palv.org are affiliate links")) fail("ssr.go com disclosure longo");
+if (ssr.includes("links on src.promo are affiliate links")) fail("ssr.go com disclosure longo");
 if (bad) process.exit(1);
 console.log("check-footer ok");

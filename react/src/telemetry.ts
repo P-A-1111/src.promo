@@ -99,7 +99,7 @@ function initConnectionAndAB() {
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; downlink?: number } }).connection;
   const slow = !!conn && (conn.saveData === true || /2g|3g/.test(conn.effectiveType || "") || (conn.downlink ?? 10) < 1.5);
   document.documentElement.dataset.connection = slow ? "slow" : "fast";
-  if (slow) document.documentElement.classList.add("palv-slow-conn");
+  if (slow) document.documentElement.classList.add("src-slow-conn");
   push({ t: "conn", n: "effective", l: cleanLabel(conn?.effectiveType || "unknown") });
   // Light A/B: stable variant only with consent, default "a" otherwise.
   try {

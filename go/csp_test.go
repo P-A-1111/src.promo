@@ -39,7 +39,7 @@ func TestRewriteHTMLForCSP(t *testing.T) {
 	if jsName == "" || cssName == "" {
 		t.Skip("deals assets not built")
 	}
-	html := `<html><head><link rel="preload" as="style" crossorigin href="https://static.palv.org/deals-assets/` + cssName + `" data-async-css onload="this.onload=null;this.rel='stylesheet';window.__palvCss=1">` +
+	html := `<html><head><link rel="preload" as="style" crossorigin href="https://static.palv.org/deals-assets/` + cssName + `" data-async-css onload="this.onload=null;this.rel='stylesheet';window.__srcCss=1">` +
 		`<script data-cfasync="false">var x=1</script>` +
 		`<script type="module" crossorigin src="https://static.palv.org/deals-assets/` + jsName + `"></script></head>` +
 		`<body><img src="x" onerror="this.onerror=null;this.src='https://static.palv.org/shop/image-error.webp'">` +

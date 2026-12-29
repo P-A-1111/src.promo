@@ -168,7 +168,7 @@ function useMoney() {
 const offerPath = (o: Offer) => {
   try {
     const u = new URL(o.url, location.origin);
-    // WS/internal API may carry palv.org URLs; the path is still ours.
+    // WS/internal API may carry src.promo URLs; the path is still ours.
     if (/^\/offer\/\d+/.test(u.pathname)) return lp(u.pathname + u.search);
     const host = u.hostname.toLowerCase();
     if (u.origin === location.origin || host === "src.promo" || host.endsWith(".src.promo")) {
@@ -315,7 +315,7 @@ function OfferImg({ src, eager, low, primary = true }: { src: string; eager?: bo
   if (!safeSrc || stage > 2) return failed;
   let url = safeSrc;
   if (stage === 1) {
-    // ?url= fallback only unwraps our own palv.org image proxy, and
+    // ?url= fallback only unwraps our own src.promo image proxy, and
     // only to a public https URL (see unwrapProxyImageUrl).
     url = unwrapProxyImageUrl(safeSrc);
     if (!url || url === safeSrc) return failed;
@@ -521,7 +521,7 @@ function Carousel({ title, sub, href, offers, error, auto = false, freshIds }: {
   );
 }
 
-// 300x250 display ad (placement palv_org). The partner script loads ONLY
+// 300x250 display ad (placement src_org). The partner script loads ONLY
 // with targeted-advertising consent (FastCMP TCF advertisement purposes), never on opt-out/GPC;
 // without consent this stays a labeled placeholder and no request is made.
 // after advertisement consent. data-keywords/data-sub are filled automatically
@@ -554,7 +554,7 @@ function useAdsConsent() {
 }
 // House ads fill the slot without consent: a real catalog offer, first-party
 // creative, no third-party script/cookie/request before the user's own click.
-// The click goes through palv's internal /go/{id} affiliate redirect with
+// The click goes through SRC's internal /go/{id} affiliate redirect with
 // rel="sponsored". Partner creative replaces it only after consent, loads
 // lazily near the viewport (viewability), and refreshes only while consented,
 // visible on screen and the tab is in the foreground.
@@ -1255,7 +1255,7 @@ type VisualResult = {
 /* On-device photo recognition: MobileCLIP embedding in the browser
    (ONNX Runtime Web, model cached after first use). The photo is never
    sent anywhere for recognition; only the category label + score go
-   to palv, which searches that category. Validated locally: a KZ
+   to SRC, which searches that category. Validated locally: a KZ
    in-ear photo classified earbuds (0.27), air pump far behind. */
 const CLIP_CATS: [string, string][] = [
   ["earbuds", "wireless earbuds earphones"], ["in-ear-monitor", "in-ear monitor IEM earphones"], ["headphones", "over-ear headphones"],
@@ -1499,7 +1499,7 @@ async function embedPhotoDino(blob: Blob, onProgress: VisualProgressFn): Promise
 /* On-device OCR for brand/model text in the photo. Native
    TextDetector (Chrome Android) costs zero bytes; otherwise
    Tesseract.js loads lazy from CDN only on this page, after an
-   upload. Only the cleaned words go to palv, never the photo.
+   upload. Only the cleaned words go to SRC, never the photo.
    OCR only sharpens the query, so it never blocks the search:
    the caller races it against a short timeout. */
 async function ocrPhoto(blob: Blob): Promise<string> {
@@ -1617,7 +1617,7 @@ function VisualSearchPage() {
   const pendingPhoto = useRef<{ blob: Blob; ocr: string; embedding: number[] | null } | null>(null);
   const CAT_LABEL: Record<string, string> = { earbuds: "Earbuds", "in-ear-monitor": "In-ear monitor", headphones: "Headphones", speaker: "Speaker", smartwatch: "Smartwatch", smartphone: "Smartphone", laptop: "Laptop", tablet: "Tablet", camera: "Camera", drone: "Drone", "robot-vacuum": "Robot vacuum", "air-pump": "Air pump", "e-scooter": "Electric scooter", sneakers: "Sneakers", backpack: "Backpack", chair: "Chair", "air-fryer": "Air fryer", perfume: "Perfume", sunglasses: "Sunglasses", keyboard: "Keyboard / mouse", monitor: "Monitor / TV", console: "Game controller", "power-bank": "Power bank", watch: "Watch", coffee: "Coffee maker", bicycle: "Bicycle", guitar: "Guitar", microphone: "Microphone", "massage-gun": "Massage gun", toothbrush: "Electric toothbrush", "hair-dryer": "Hair dryer" };
   const sendPhoto = (_blob: Blob, ocr: string, label: string, score: number, embedding: number[] | null = null) => {
-    // The photo itself stays on the device: palv receives only the
+    // The photo itself stays on the device: SRC receives only the
     // MobileCLIP label, DINO embedding and cleaned OCR words.
     setOptions([]);
     run(async () => fetch(apiLang("/api/visual-search"), {
@@ -1659,7 +1659,7 @@ function VisualSearchPage() {
     <main>
       <section className="hero compact">
         <h1>Search by photo or link</h1>
-        <p>Upload a product photo and palv finds similar offers. Or paste a product link. Your photo stays on your device; only a visual embedding and category are sent.</p>
+        <p>Upload a product photo and SRC finds similar offers. Or paste a product link. Your photo stays on your device; only a visual embedding and category are sent.</p>
       </section>
       <div className="visual-tools">
         <label className="visual-upload" onPointerEnter={prefetchVisualModels} onFocus={prefetchVisualModels}>
@@ -1932,7 +1932,7 @@ function GygWidget({ city }: { city: string }) {
     const box = document.createElement("div");
     box.dataset.gygHref = "https://widget.getyourguide.com/default/activities.frame";
     box.dataset.gygLocaleCode = "en-US"; box.dataset.gygWidget = "activities";
-    box.dataset.gygNumberOfItems = "6"; box.dataset.gygCmp = "palv";
+    box.dataset.gygNumberOfItems = "6"; box.dataset.gygCmp = "SRC";
     box.dataset.gygPartnerId = import.meta.env.VITE_GETYOURGUIDE_PARTNER_ID || ""; box.dataset.gygQ = city;
     ref.current.appendChild(box);
     const sc = document.createElement("script");
@@ -2163,7 +2163,7 @@ function OfferVideo({ src, fallback, poster, title, autoStart = false }: { src: 
   return (
     <div className="offer-video" ref={wrapRef}>
       {vs && !failed ? (
-        <vs.MediaPlayer key={currentSrc} className="palv-player" src={safeMediaUrl(currentSrc)} poster={safeImageUrl(poster)} playsInline autoPlay preload="auto" aspectRatio="16/9" onError={onError} aria-label={`${title} — product video from the store feed`}>
+        <vs.MediaPlayer key={currentSrc} className="src-player" src={safeMediaUrl(currentSrc)} poster={safeImageUrl(poster)} playsInline autoPlay preload="auto" aspectRatio="16/9" onError={onError} aria-label={`${title} — product video from the store feed`}>
           <vs.MediaProvider>
             <vs.Poster className="vds-poster" src={safeImageUrl(poster)} alt="" />
           </vs.MediaProvider>
@@ -2369,7 +2369,7 @@ function OfferPage({ id }: { id: string }) {
           {(offer.price_signal?.label || offer.discount_percent > 0) && (
             <div className="offer-off-line">
               {offer.price_signal?.label
-                ? <UntitledBadge color="success" size="md" className="off real-off">{offer.price_signal.label.replace(" (palv history)", "")}</UntitledBadge>
+                ? <UntitledBadge color="success" size="md" className="off real-off">{offer.price_signal.label.replace(" (SRC history)", "")}</UntitledBadge>
                 : <UntitledBadge color="success" size="md" className="off store-off">-{offer.discount_percent}%</UntitledBadge>}
             </div>
           )}

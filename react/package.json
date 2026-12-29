@@ -1,5 +1,5 @@
 {
-  "name": "palv-lp-react",
+  "name": "src-promo-react",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "@fingerprintjs/fingerprintjs": "^5.3.0",
     "@heroui/react": "3.2.9",
     "@heroui/styles": "3.2.9",
-    "@radix-ui/react-scroll-area": "1.4.6",
+    "@radix-ui/react-scroll-area": "1.4.5",
     "@smastrom/react-rating": "^1.5.0",
     "@untitledui/icons": "^0.0.23",
     "@vidstack/react": "1.15.7",
@@ -21,7 +21,7 @@
     "cmdk": "^1.1.1",
     "maplibre-gl": "^6.23.1",
     "motion": "15.0.3",
-    "onnxruntime-common": "1.31.1",
+    "onnxruntime-common": "1.30.0",
     "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0",
     "react": "19.3.1",
     "react-aria-components": "^1.23.0",

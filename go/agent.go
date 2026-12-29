@@ -47,7 +47,7 @@ func fetchAgentOffers(srcBase, path string) []agentOffer {
 	if err != nil {
 		return nil
 	}
-	req.Host = "palv.org"
+	req.Host = "src.promo"
 	resp, err := internalHTTPClient(12 * time.Second).Do(req)
 	if err != nil {
 		return nil

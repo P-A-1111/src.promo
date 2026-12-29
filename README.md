@@ -47,3 +47,60 @@ SRC, src.promo, the SRC logo and the service's visual identity are the
 exclusive property of the owner and may not be used commercially, or as
 the name or branding of any fork or deployment, without the owner's prior
 written authorization. Forks must rebrand. See `TRADEMARK.md`.
+
+## Translations
+
+UI strings live in `react/src/locales/<lang>.json` — one JSON file per
+language (en, pt, es, fr, de, it, ja, ko, zh, ar, hi, ru, tr, nl, pl),
+all with the same keys. To improve or add a translation, edit the JSON
+file for that language; `react/src/i18n.ts` imports them and falls back
+to English for any missing key. Product titles and descriptions are not
+in these files — they come from partner feeds and are translated by the
+PHP engine.
+
+## Open source used
+
+This project is built on open source software. Main pieces, each under
+its own license (see `react/package.json`, `go/go.mod` and the credits
+page on the site for the full list):
+
+- [React](https://react.dev) and React DOM (MIT) — UI runtime
+- [Vite](https://vite.dev) (MIT) and [TypeScript](https://www.typescriptlang.org) (Apache-2.0) — build and types
+- [Tailwind CSS](https://tailwindcss.com) (MIT) — styling
+- [HeroUI](https://www.heroui.com) (Apache-2.0) — component library
+- [React Aria Components](https://react-spectrum.adobe.com/react-aria/) (Apache-2.0) — accessible primitives
+- [Untitled UI](https://www.untitledui.com) icons and copy-in components (MIT)
+- [Radix UI](https://www.radix-ui.com) Scroll Area (MIT)
+- [cmdk](https://github.com/dip/cmdk) (MIT) — command/search palette
+- [Motion](https://motion.dev) (MIT) — animation
+- [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause) — travel maps
+- [ONNX Runtime Web](https://onnxruntime.ai) (MIT) — in-browser visual search (MobileCLIP/DINOv2 models)
+- [Vidstack](https://www.vidstack.io) (MIT) — video player
+- [vanilla-cookieconsent](https://github.com/orestbida/cookieconsent) (MIT) — consent banner
+- [accessible-web-widget](https://github.com/ifrederico/accessible-web-widget) (MIT) — accessibility widget
+- [FingerprintJS](https://github.com/fingerprintjs/fingerprintjs) (MIT) — device signals
+- [react-infinite-calendar](https://github.com/clauderic/react-infinite-calendar) (MIT) — travel date picker
+- [react-rating](https://github.com/smastrom/react-rating) (MIT), [clsx](https://github.com/lukeed/clsx) (MIT), [tailwind-merge](https://github.com/dcastil/tailwind-merge) (MIT)
+- [Go](https://go.dev) (BSD-3-Clause) and [Gorilla WebSocket](https://github.com/gorilla/websocket) (BSD-2-Clause) — server
+- [PHP](https://www.php.net) (PHP License) and [SQLite](https://www.sqlite.org) (public domain) — catalog engine and database
+- [Typesense](https://typesense.org) (GPL-3.0), [Gorse](https://gorse.io) (Apache-2.0), [Matomo](https://matomo.org) (GPL-3.0) and [LibreTranslate](https://libretranslate.com) (AGPL-3.0) — search, recommendations, analytics and translation services the engine talks to
+- [Inter](https://rsms.me/inter/) and other self-hosted fonts (SIL OFL 1.1)
+
+Third-party components remain under their own licenses; the AGPL-3.0
+license of this repo covers this project's code only.
+
+## Project docs
+
+- `ARCHITECTURE.md` — how the Go server, React front end and PHP engine
+  fit together, and the product rules baked into the code (no invented
+  data, expired offers return 410, geo-scoped consent).
+- `CONTRIBUTING.md` — setup, translation contributions, and the rules a
+  pull request must respect.
+- `SECURITY.md` — how to report a vulnerability privately, scope, and
+  the hardening already in place (CSP nonce + strict-dynamic, SRI, no
+  secrets in repo).
+- `CODE_OF_CONDUCT.md` — short version: be decent.
+- `SUPPORT.md` — where site help, bugs and security reports go.
+- `TRADEMARK.md` — AGPL covers the code, not the SRC brand; forks
+  rebrand and commercial use of the name/logo needs prior written
+  authorization from the owner.

@@ -1,6 +1,6 @@
 // Brand rule: palv.svg and p.svg load from static.palv.org/brand;
 // AdChoices/Privacy Choices icons load as WebP via p.palv.org.
-// never from palv.org or any other site domain.
+// never from src.promo or any other site domain.
 package main
 
 import (
@@ -184,7 +184,7 @@ func (a asset) handler() http.HandlerFunc {
 		h.Set("Vary", "Accept-Encoding")
 		h.Set("X-Content-Type-Options", "nosniff")
 		if strings.HasPrefix(a.contentType, "image/svg+xml") {
-			// A directly-navigated SVG must not script in palv origin.
+			// A directly-navigated SVG must not script in SRC origin.
 			h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
 		}
 		body := a.body
@@ -364,18 +364,18 @@ const (
 	svgCache  = "public, max-age=604800, stale-while-revalidate=86400"
 )
 
-const palvLastmod = "2026-12-20"
+const srcLastmod = "2026-12-20"
 
 // IndexNow ownership key, served at /<key>.txt (public by design).
 const indexNowKey = "1522bb1512b43f7452a9767ca1588931"
 
-var palvPages = []string{"", "about", "contact", "terms", "privacy", "dmca", "technologies", "advertising", "sustainability", "accessibility", "cookies", "security", "credits", "ad-choices", "privacy-choices", "trademarks", "returns", "shipping", "refunds", "warranty", "selected", "travel", "flights", "hotels", "cars", "tours"}
+var srcPages = []string{"", "about", "contact", "terms", "privacy", "dmca", "technologies", "advertising", "sustainability", "accessibility", "cookies", "security", "credits", "ad-choices", "privacy-choices", "trademarks", "returns", "shipping", "refunds", "warranty", "selected", "travel", "flights", "hotels", "cars", "tours"}
 
 // Complete robots rules: public pages and every asset needed to
 // render them stay crawlable; API, account, internal search and
 // tracking-parameter junk stay out. Every path below is a real
-// palv route (English is the unprefixed root, there is no /en/).
-const palvRobots = `# src.promo
+// SRC route (English is the unprefixed root, there is no /en/).
+const srcRobots = `# src.promo
 # Search engines that serve src.promo languages get public pages.
 # Regional engines are steered to their language prefix.
 # Affiliate redirects, APIs, account, internal search and tracking
@@ -1024,7 +1024,7 @@ func main() {
 		ip := clientIP(r)
 		country := strings.TrimSpace(r.Header.Get("CF-IPCountry"))
 		origDirector(r)
-		r.Host = "palv.org"
+		r.Host = "src.promo"
 		for _, h := range forgeable {
 			r.Header.Del(h)
 		}
@@ -1041,7 +1041,7 @@ func main() {
 		r.Header.Set("X-Forwarded-For", ip)
 		r.Header.Set("X-Real-IP", ip)
 		r.Header.Set("CF-Connecting-IP", ip)
-		r.Header.Set("X-Forwarded-Host", "palv.org")
+		r.Header.Set("X-Forwarded-Host", "src.promo")
 		r.Header.Set("X-Forwarded-Proto", "https")
 		// Let the transport negotiate/decompress gzip itself so the
 		// HTML rewrite below never edits compressed bytes.
@@ -1057,7 +1057,7 @@ func main() {
 		ct := resp.Header.Get("Content-Type")
 		if !strings.Contains(ct, "text/html") {
 			// Feeds, sitemaps, emoji/anim SVG, JSON: never a document
-			// that may script in palv origin.
+			// that may script in SRC origin.
 			resp.Header.Set("Content-Security-Policy", "default-src 'none'; sandbox")
 		}
 		cc := resp.Header.Get("Cache-Control")
@@ -1083,9 +1083,9 @@ func main() {
 				return nil
 			}
 			resp.Body.Close()
-			text := strings.ReplaceAll(string(b), "src.palv.org", "palv.org")
-			text = strings.ReplaceAll(text, ">src</a>", ">palv</a>")
-			text = strings.ReplaceAll(text, "<title>src", "<title>palv")
+			text := strings.ReplaceAll(string(b), "src.palv.org", "src.promo")
+			text = strings.ReplaceAll(text, ">src</a>", ">SRC</a>")
+			text = strings.ReplaceAll(text, "<title>src", "<title>SRC")
 			resp.Body = io.NopCloser(strings.NewReader(text))
 			resp.ContentLength = int64(len(text))
 			resp.Header.Set("Content-Length", strconv.Itoa(len(text)))
@@ -1212,7 +1212,7 @@ func main() {
 			fetched := false
 			req, err := http.NewRequest("GET", srcURL.String()+r.URL.Path, nil)
 			if err == nil {
-				req.Host = "palv.org"
+				req.Host = "src.promo"
 				resp, err := internalHTTPClient(15 * time.Second).Do(req)
 				if err == nil {
 					b, rerr := io.ReadAll(io.LimitReader(resp.Body, (16<<20)+1))
@@ -1245,7 +1245,7 @@ func main() {
 	dealsPatterns := []string{"/{$}", "/search", "/visual-search", "/offer/", "/coupons", "/coupons/", "/deals", "/deals/", "/products", "/products/", "/stores", "/stores/", "/travel", "/travel/", "/flights", "/flights/", "/hotels", "/hotels/", "/cars", "/cars/", "/tours", "/tours/", "/disclosure", "/account"}
 	for _, pattern := range dealsPatterns {
 		mux.HandleFunc("GET "+pattern, dealsHandler)
-		for _, lang := range palvLangs {
+		for _, lang := range srcLangs {
 			if lang == "en" {
 				continue
 			}
@@ -1256,7 +1256,7 @@ func main() {
 			mux.HandleFunc("GET "+p, dealsHandler)
 		}
 	}
-	for _, lang := range palvLangs {
+	for _, lang := range srcLangs {
 		if lang == "en" {
 			continue
 		}
@@ -1373,7 +1373,7 @@ func main() {
 				if cached.Pages > 0 {
 					return cached
 				}
-				return offersMeta{Pages: 1, Lastmod: palvLastmod}
+				return offersMeta{Pages: 1, Lastmod: srcLastmod}
 			}
 			ch := make(chan struct{})
 			metaInflight = ch
@@ -1381,7 +1381,7 @@ func main() {
 			metaMu.Unlock()
 			req, err := http.NewRequest("GET", srcURL.String()+"/sitemaps/offers-meta", nil)
 			if err == nil {
-				req.Host = "palv.org"
+				req.Host = "src.promo"
 				resp, err := internalHTTPClient(10 * time.Second).Do(req)
 				if err == nil {
 					var m offersMeta
@@ -1389,7 +1389,7 @@ func main() {
 					resp.Body.Close()
 					if derr == nil && resp.StatusCode == 200 && m.Pages > 0 && m.Pages <= 2000 {
 						if !lastmodRe.MatchString(m.Lastmod) {
-							m.Lastmod = palvLastmod
+							m.Lastmod = srcLastmod
 						}
 						metaMu.Lock()
 						metaCache, metaAt = m, time.Now()
@@ -1405,7 +1405,7 @@ func main() {
 			if cached.Pages > 0 {
 				return cached
 			}
-			return offersMeta{Pages: 1, Lastmod: palvLastmod}
+			return offersMeta{Pages: 1, Lastmod: srcLastmod}
 		}
 	}
 	// robots.txt lists the sitemap index plus every child sitemap
@@ -1413,18 +1413,18 @@ func main() {
 	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, r *http.Request) {
 		meta := offersShardMeta()
 		var b strings.Builder
-		b.WriteString(palvRobots)
-		b.WriteString("Agentmap: https://palv.org/.well-known/ai-catalog.json\n")
-		b.WriteString("Sitemap: https://palv.org/sitemap.xml\n")
+		b.WriteString(srcRobots)
+		b.WriteString("Agentmap: https://src.promo/.well-known/ai-catalog.json\n")
+		b.WriteString("Sitemap: https://src.promo/sitemap.xml\n")
 		for _, sec := range []string{"deals", "products", "stores", "travel", "hotels", "tours", "cars", "coupons"} {
-			b.WriteString("Sitemap: https://palv.org/sitemaps/" + sec + ".xml.gz\n")
+			b.WriteString("Sitemap: https://src.promo/sitemaps/" + sec + ".xml.gz\n")
 		}
 		for i := 1; i <= meta.Pages; i++ {
-			b.WriteString(fmt.Sprintf("Sitemap: https://palv.org/offers.%04d.xml.gz\n", i))
+			b.WriteString(fmt.Sprintf("Sitemap: https://src.promo/offers.%04d.xml.gz\n", i))
 		}
-		b.WriteString("Sitemap: https://palv.org/sitemaps/i18n.xml.gz\n")
-		b.WriteString("Sitemap: https://palv.org/sitemaps/videos.xml.gz\n")
-		b.WriteString("Sitemap: https://palv.org/sitemaps/legal.xml.gz\n")
+		b.WriteString("Sitemap: https://src.promo/sitemaps/i18n.xml.gz\n")
+		b.WriteString("Sitemap: https://src.promo/sitemaps/videos.xml.gz\n")
+		b.WriteString("Sitemap: https://src.promo/sitemaps/legal.xml.gz\n")
 		writeCachedText(w, r, "text/plain; charset=utf-8", "public, max-age=3600", []byte(b.String()))
 	})
 	// Canonical multi-file sitemap groups live at the root as
@@ -1478,14 +1478,14 @@ func main() {
 		sections := []string{"deals", "products", "stores", "travel", "hotels", "tours", "cars", "coupons"}
 		body := `<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n"
 		for _, sec := range sections {
-			body += `<sitemap><loc>https://palv.org/sitemaps/` + sec + `.xml.gz</loc><lastmod>` + today + `</lastmod></sitemap>` + "\n"
+			body += `<sitemap><loc>https://src.promo/sitemaps/` + sec + `.xml.gz</loc><lastmod>` + today + `</lastmod></sitemap>` + "\n"
 		}
 		for i := 1; i <= meta.Pages; i++ {
-			body += fmt.Sprintf(`<sitemap><loc>https://palv.org/offers.%04d.xml.gz</loc><lastmod>%s</lastmod></sitemap>`+"\n", i, meta.Lastmod)
+			body += fmt.Sprintf(`<sitemap><loc>https://src.promo/offers.%04d.xml.gz</loc><lastmod>%s</lastmod></sitemap>`+"\n", i, meta.Lastmod)
 		}
-		body += `<sitemap><loc>https://palv.org/sitemaps/i18n.xml.gz</loc><lastmod>` + today + `</lastmod></sitemap>` + "\n"
-		body += `<sitemap><loc>https://palv.org/sitemaps/videos.xml.gz</loc><lastmod>` + today + `</lastmod></sitemap>` + "\n"
-		body += `<sitemap><loc>https://palv.org/sitemaps/legal.xml.gz</loc><lastmod>` + palvLastmod + `</lastmod></sitemap>` + "\n"
+		body += `<sitemap><loc>https://src.promo/sitemaps/i18n.xml.gz</loc><lastmod>` + today + `</lastmod></sitemap>` + "\n"
+		body += `<sitemap><loc>https://src.promo/sitemaps/videos.xml.gz</loc><lastmod>` + today + `</lastmod></sitemap>` + "\n"
+		body += `<sitemap><loc>https://src.promo/sitemaps/legal.xml.gz</loc><lastmod>` + srcLastmod + `</lastmod></sitemap>` + "\n"
 		body += `</sitemapindex>` + "\n"
 		writeXML(w, r, body, false)
 	})
@@ -1494,7 +1494,7 @@ func main() {
 			var b strings.Builder
 			b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
 			for _, slug := range []string{"about", "contact", "terms", "privacy", "cookies", "dmca", "advertising", "ad-choices", "privacy-choices", "sustainability", "accessibility", "security", "credits", "technologies", "trademarks", "returns", "shipping", "refunds", "warranty", "selected"} {
-				b.WriteString(`<url><loc>https://palv.org/` + slug + `</loc><lastmod>` + palvLastmod + `</lastmod></url>` + "\n")
+				b.WriteString(`<url><loc>https://src.promo/` + slug + `</loc><lastmod>` + srcLastmod + `</lastmod></url>` + "\n")
 			}
 			b.WriteString(`</urlset>` + "\n")
 			writeXML(w, r, b.String(), gz)
@@ -1506,12 +1506,12 @@ func main() {
 		return func(w http.ResponseWriter, r *http.Request) {
 			var b strings.Builder
 			b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
-			for _, slug := range palvPages {
-				loc := "https://palv.org/"
+			for _, slug := range srcPages {
+				loc := "https://src.promo/"
 				if slug != "" {
 					loc += slug
 				}
-				b.WriteString(`<url><loc>` + loc + `</loc><lastmod>` + palvLastmod + `</lastmod></url>` + "\n")
+				b.WriteString(`<url><loc>` + loc + `</loc><lastmod>` + srcLastmod + `</lastmod></url>` + "\n")
 			}
 			b.WriteString(`</urlset>` + "\n")
 			writeXML(w, r, b.String(), gz)
@@ -1524,21 +1524,21 @@ func main() {
 			var b strings.Builder
 			b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">` + "\n")
 			for _, clean := range []string{"/", "/travel", "/flights", "/hotels", "/cars", "/tours", "/coupons", "/deals/tech", "/deals/gaming", "/deals/home", "/deals/beauty", "/deals/sports", "/deals/audio", "/deals/watches", "/deals/cameras"} {
-				for _, lang := range palvLangs {
+				for _, lang := range srcLangs {
 					// English URLs already live in the landing sections;
 					// listing them here too would duplicate every loc.
 					// They stay as hreflang alternates below.
 					if lang == "en" {
 						continue
 					}
-					b.WriteString(`<url><loc>https://palv.org` + localizedPath(lang, clean) + `</loc><lastmod>` + palvLastmod + `</lastmod>`)
-					for _, alt := range palvLangs {
-						b.WriteString(`<xhtml:link rel="alternate" hreflang="` + alt + `" href="https://palv.org` + localizedPath(alt, clean) + `"/>`)
+					b.WriteString(`<url><loc>https://src.promo` + localizedPath(lang, clean) + `</loc><lastmod>` + srcLastmod + `</lastmod>`)
+					for _, alt := range srcLangs {
+						b.WriteString(`<xhtml:link rel="alternate" hreflang="` + alt + `" href="https://src.promo` + localizedPath(alt, clean) + `"/>`)
 						if alt == "pt" {
-							b.WriteString(`<xhtml:link rel="alternate" hreflang="pt-BR" href="https://palv.org` + localizedPath("pt", clean) + `"/>`)
+							b.WriteString(`<xhtml:link rel="alternate" hreflang="pt-BR" href="https://src.promo` + localizedPath("pt", clean) + `"/>`)
 						}
 					}
-					b.WriteString(`<xhtml:link rel="alternate" hreflang="x-default" href="https://palv.org` + clean + `"/></url>` + "\n")
+					b.WriteString(`<xhtml:link rel="alternate" hreflang="x-default" href="https://src.promo` + clean + `"/></url>` + "\n")
 				}
 			}
 			b.WriteString(`</urlset>` + "\n")
@@ -1555,7 +1555,7 @@ func main() {
 		_, _ = w.Write([]byte("ok"))
 	})
 	// Preference cookies are set server-side with HttpOnly: JS keeps its
-	// own copy in localStorage, PHP only needs palv-country. Values are
+	// own copy in localStorage, PHP only needs src-country. Values are
 	// strictly validated so this cannot plant arbitrary cookies.
 	mux.HandleFunc("GET /api/pref", func(w http.ResponseWriter, r *http.Request) {
 		if site := r.Header.Get("Sec-Fetch-Site"); site == "cross-site" {
@@ -1582,7 +1582,7 @@ func main() {
 			set("palv-currency-manual", "1", "", 31536000)
 		}
 		if l := q.Get("lang"); len(l) == 2 {
-			for _, allowed := range palvLangs {
+			for _, allowed := range srcLangs {
 				if l == allowed {
 					set("palv-lang", l, "", 31536000)
 					set("palv-lang-manual", "1", "", 31536000)
@@ -1635,19 +1635,19 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    64 << 10,
 	}
-	log.Printf("palv-lp listening on 127.0.0.1:%s", port)
+	log.Printf("src-promo listening on 127.0.0.1:%s", port)
 	log.Fatal(srv.ListenAndServe())
 }
 
 // canonicalSrcHost: the affiliate site lives only on src.promo
-// path+query; palv subdomains (mail, addon, tools, static...) and
+// path+query; SRC subdomains (mail, addon, tools, static...) and
 // email are untouched because this handler only sees apex hosts.
 func canonicalSrcHost(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := strings.ToLower(r.Host)
-		// Asia EdgeOne chain arrives with origin Host palv.org; redirecting
+		// Asia EdgeOne chain arrives with origin Host src.promo; redirecting
 		// it to src.promo loops through the Worker (ERR_TOO_MANY_REDIRECTS).
-		if r.Header.Get("x-palv-asia-edge") == "1" {
+		if r.Header.Get("x-src-asia-edge") == "1" {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -1664,10 +1664,10 @@ func canonicalSrcHost(next http.Handler) http.Handler {
 }
 
 // srcPromoRewrite: on the src.promo host,
-// apex palv.org URLs in documents/feeds (canonical, hreflang, sitemap,
+// apex src.promo URLs in documents/feeds (canonical, hreflang, sitemap,
 // robots, llms, schema, internal links) become src.promo, and the
 // migrated subs (fw/track) plus p.palv.org (ex-fly) follow. Subdomains
-// that stay on palv.org (static, tools, clerk, mail...) are untouched.
+// that stay on src.promo (static, tools, clerk, mail...) are untouched.
 type captureWriter struct {
 	http.ResponseWriter
 	status int
@@ -1741,9 +1741,9 @@ func srcPromoRewrite(next http.Handler) http.Handler {
 			text = strings.ReplaceAll(text, "fw.palv.org", "fw.src.promo")
 			text = strings.ReplaceAll(text, "track.palv.org", "track.src.promo")
 			if r.URL.Path == "/llms.txt" || r.URL.Path == "/llms-full.txt" {
-				text = strings.ReplaceAll(text, "# palv\n", "# src.promo\n")
-				text = strings.ReplaceAll(text, " palv is ", " src.promo is ")
-				text = strings.ReplaceAll(text, "earn palv ", "earn src.promo ")
+				text = strings.ReplaceAll(text, "# SRC\n", "# src.promo\n")
+				text = strings.ReplaceAll(text, " SRC is ", " src.promo is ")
+				text = strings.ReplaceAll(text, "earn SRC ", "earn src.promo ")
 				text = strings.ReplaceAll(text, "tools.palv.org", "")
 				if !strings.Contains(text, "## Legal and company") {
 					text = strings.TrimRight(text, "\n") + `
@@ -1831,8 +1831,8 @@ func srcPromoRewrite(next http.Handler) http.Handler {
 			cw.Header().Set("Content-Length", strconv.Itoa(len(body)))
 			addVary(cw.Header(), "Host")
 		}
-		if loc := cw.Header().Get("Location"); strings.HasPrefix(loc, "https://palv.org/") || loc == "https://palv.org" {
-			cw.Header().Set("Location", "https://src.promo"+strings.TrimPrefix(strings.TrimPrefix(loc, "https://palv.org"), ""))
+		if loc := cw.Header().Get("Location"); strings.HasPrefix(loc, "https://src.promo/") || loc == "https://src.promo" {
+			cw.Header().Set("Location", "https://src.promo"+strings.TrimPrefix(strings.TrimPrefix(loc, "https://src.promo"), ""))
 		}
 		if cw.status == 0 {
 			cw.status = http.StatusOK
@@ -1851,7 +1851,7 @@ func isOfferPagePath(path string) bool {
 	if strings.HasPrefix(path, "/offer/") {
 		return true
 	}
-	for _, lang := range palvLangs {
+	for _, lang := range srcLangs {
 		if lang != "en" && strings.HasPrefix(path, "/"+lang+"/offer/") {
 			return true
 		}

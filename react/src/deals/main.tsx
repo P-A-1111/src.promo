@@ -19,10 +19,10 @@ const render = () => {
     (window as unknown as { __srcLoaderDone?: () => void }).__srcLoaderDone?.();
   }));
 };
-if ((window as unknown as { __palvCss?: number }).__palvCss || !document.querySelector("link[data-async-css]")) render();
+if ((window as unknown as { __srcCss?: number }).__srcCss || !document.querySelector("link[data-async-css]")) render();
 else {
   const t = setInterval(() => {
-    if ((window as unknown as { __palvCss?: number }).__palvCss) { clearInterval(t); render(); }
+    if ((window as unknown as { __srcCss?: number }).__srcCss) { clearInterval(t); render(); }
   }, 30);
   setTimeout(() => { clearInterval(t); if (!document.querySelector("#root .wrap:not(.ssr)")) render(); }, 8000);
 }

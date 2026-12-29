@@ -32,7 +32,7 @@ function robots_allows(string $url, array &$cache): bool {
         $line = trim(preg_replace('/#.*$/', '', $line));
         if (preg_match('/^user-agent:\s*(.+)$/i', $line, $m)) { $agents = [strtolower(trim($m[1]))]; continue; }
         if (preg_match('/^disallow:\s*(\S*)$/i', $line, $m) && $m[1] !== ''
-            && (in_array('*', $agents, true) || in_array('palv.org', $agents, true)))
+            && (in_array('*', $agents, true) || in_array('src.promo', $agents, true)))
           $cache[$host][] = $m[1];
       }
     }

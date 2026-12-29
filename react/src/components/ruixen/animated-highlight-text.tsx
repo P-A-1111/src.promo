@@ -1,4 +1,4 @@
-// Ruixen UI style: Animated Highlight Text, adapted to palv dark tokens.
+// Ruixen UI style: Animated Highlight Text, adapted to SRC dark tokens.
 // Source library: https://21st.dev/@ruixen.ui/library/ruixen-ui
 import type { ReactNode } from "react";
 

@@ -8,7 +8,7 @@ import (
 func strptr(s string) *string { return &s }
 
 func TestProductSchemaAvailabilityAndRating(t *testing.T) {
-	base := ssrOffer{ID: 1, Title: "Widget", Merchant: "Store", Price: 10, Currency: "USD", URL: "https://palv.org/offer/1-widget"}
+	base := ssrOffer{ID: 1, Title: "Widget", Merchant: "Store", Price: 10, Currency: "USD", URL: "https://src.promo/offer/1-widget"}
 
 	// No feed-stated stock/rating: neither is invented.
 	s := productSchema(base, nil)

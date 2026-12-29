@@ -1,4 +1,4 @@
-module palv-lp
+module src-promo
 
 go 1.23
 

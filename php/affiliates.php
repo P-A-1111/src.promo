@@ -61,18 +61,18 @@ function aff_promoter_by_code(PDO $pdo, string $code): ?array {
   $st = $pdo->prepare("SELECT * FROM aff_promoters WHERE code=?"); $st->execute([$code]);
   $r = $st->fetch(); return $r ?: null;
 }
-/* ---- short link redirect: palv.org/r/{code}[/{offerId}] ---- */
+/* ---- short link redirect: src.promo/r/{code}[/{offerId}] ---- */
 function aff_handle_redirect(PDO $pdo, string $path): void {
   $aff = aff_db();
   if (!preg_match('#^/r/([a-z0-9][a-z0-9_-]{2,31})(?:/(\d+))?$#', $path, $m)) {
-    header('Location: https://palv.org/', true, 302); exit;
+    header('Location: https://src.promo/', true, 302); exit;
   }
   $p = aff_promoter_by_code($aff, $m[1]);
   $offerId = isset($m[2]) ? (int)$m[2] : 0;
-  $dest = 'https://palv.org/';
+  $dest = 'https://src.promo/';
   if ($offerId > 0) {
     $st = $pdo->prepare("SELECT id,title FROM offers WHERE id=? AND demo=0"); $st->execute([$offerId]);
-    if ($o = $st->fetch()) $dest = 'https://palv.org/offer/' . (int)$o['id'] . '-' . slug((string)$o['title']);
+    if ($o = $st->fetch()) $dest = 'https://src.promo/offer/' . (int)$o['id'] . '-' . slug((string)$o['title']);
     else $offerId = 0;
   }
   if ($p && $p['status'] === 'approved') {
@@ -82,11 +82,11 @@ function aff_handle_redirect(PDO $pdo, string $path): void {
         ->execute([(int)$p['id'], $offerId]);
     }
     // Persistent attribution only with analytics consent already given.
-    if (function_exists('palv_analytics_consent') && palv_analytics_consent()) {
+    if (function_exists('src_analytics_consent') && src_analytics_consent()) {
       if (function_exists('matomo_event') && function_exists('matomo_visitor_id')) {
         matomo_event(matomo_visitor_id(), 'ShortLink', 'click', (string)$p['code'] . ($offerId ? '/' . $offerId : ''), null, [106 => (string)$p['code']]);
       }
-      setcookie('palv-ref', (string)$p['code'], [
+      setcookie('src-ref', (string)$p['code'], [
         'expires' => time() + 30 * 86400, 'path' => '/', 'domain' => '.palv.org',
         'secure' => true, 'httponly' => true, 'samesite' => 'Lax',
       ]);
@@ -94,7 +94,7 @@ function aff_handle_redirect(PDO $pdo, string $path): void {
       // key (= promoter code) so a later network conversion can be
       // credited by click id. Fail-soft with a short timeout.
       $opClick = aff_op_click_id();
-      setcookie('palv-ref-click', $opClick, [
+      setcookie('src-ref-click', $opClick, [
         'expires' => time() + 30 * 86400, 'path' => '/', 'domain' => '.palv.org',
         'secure' => true, 'httponly' => true, 'samesite' => 'Lax',
       ]);
@@ -111,9 +111,9 @@ function aff_handle_redirect(PDO $pdo, string $path): void {
 }
 /* Promoter attributed to this visitor at /go time, or null. */
 function aff_attributed_promoter(PDO $pdo): ?array {
-  $code = (string)($_COOKIE['palv-ref'] ?? '');
+  $code = (string)($_COOKIE['src-ref'] ?? '');
   if ($code === '') return null;
-  if (!(function_exists('palv_analytics_consent') && palv_analytics_consent())) return null;
+  if (!(function_exists('src_analytics_consent') && src_analytics_consent())) return null;
   $p = aff_promoter_by_code(aff_db(), $code);
   return ($p && $p['status'] === 'approved') ? $p : null;
 }
@@ -162,7 +162,7 @@ function aff_ledger_sync(PDO $pdo, string $network, string $tid, string $clickId
         'clickId' => (string)$opClick, 'type' => 'network_commission',
         'value' => (float)$commission, 'currency' => $currency ?: 'USD',
         'externalEventId' => $ext,
-        'metadata' => ['network' => $network, 'palv_click_id' => $clickId, 'offer_id' => $offerId, 'network_status' => $status],
+        'metadata' => ['network' => $network, 'src_click_id' => $clickId, 'offer_id' => $offerId, 'network_status' => $status],
       ]);
     }
   }

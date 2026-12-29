@@ -41,12 +41,12 @@ function matomo_send(array $params): bool {
 }
 function matomo_event(string $visitorId, string $category, string $action, string $name = '', $value = null, array $dims = []): bool {
   if (!preg_match('/^[a-f0-9]{16}$/', $visitorId)) return false;
-  if (!(function_exists('palv_analytics_consent') && palv_analytics_consent())) return false;
+  if (!(function_exists('src_analytics_consent') && src_analytics_consent())) return false;
   $p = [
     '_id' => $visitorId,
     'e_c' => mb_substr($category, 0, 60),
     'e_a' => mb_substr($action, 0, 60),
-    'url' => 'https://palv.org' . mb_substr((string)($_SERVER['REQUEST_URI'] ?? '/'), 0, 200),
+    'url' => 'https://src.promo' . mb_substr((string)($_SERVER['REQUEST_URI'] ?? '/'), 0, 200),
   ];
   if ($name !== '') $p['e_n'] = mb_substr($name, 0, 120);
   if (is_numeric($value)) $p['e_v'] = (float)$value;
@@ -74,7 +74,7 @@ function matomo_purchase(string $visitorId, string $network, string $tid, $offer
   }
   return matomo_send([
     '_id' => $visitorId,
-    'url' => 'https://palv.org/offer/' . (int)$offerId,
+    'url' => 'https://src.promo/offer/' . (int)$offerId,
     'idgoal' => 0,
     'ec_id' => ($isTest ? 'test-' : '') . $network . '-' . $tid,
     'revenue' => $revenue,

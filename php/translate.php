@@ -3,10 +3,10 @@
 // for a translation: it reads the SQLite cache, queues what is missing, and
 // the offline worker (--translate in import.php, cron) translates in batches
 // with 1 worker.
-function palv_langs(): array { return ['en','pt','es','fr','de','it','ja','ko','zh','ar','hi','ru','tr','nl','pl']; }
+function src_langs(): array { return ['en','pt','es','fr','de','it','ja','ko','zh','ar','hi','ru','tr','nl','pl']; }
 function request_lang(): string {
   $l = strtolower(substr(preg_replace('/[^A-Za-z]/', '', (string)($_GET['lang'] ?? '')), 0, 2));
-  return in_array($l, palv_langs(), true) ? $l : 'en';
+  return in_array($l, src_langs(), true) ? $l : 'en';
 }
 function ensure_translation_cache(): void {
   static $done = false; if ($done) return; $done = true;
@@ -18,7 +18,7 @@ function ensure_translation_cache(): void {
 }
 function translation_enqueue(string $text, string $target, int $priority = 0): void {
   $text = trim($text);
-  if ($text === '' || $target === 'en' || !in_array($target, palv_langs(), true) || mb_strlen($text) > 1800) return;
+  if ($text === '' || $target === 'en' || !in_array($target, src_langs(), true) || mb_strlen($text) > 1800) return;
   static $perRequest = 0;
   if (php_sapi_name() !== 'cli' && ++$perRequest > 20) return;
   ensure_translation_cache();
@@ -39,7 +39,7 @@ function translation_enqueue(string $text, string $target, int $priority = 0): v
 function translate_cached(?string $text, ?string $target = null, int $priority = 0): string {
   $text = trim((string)$text);
   $target = $target ?: request_lang();
-  if ($text === '' || $target === 'en' || !in_array($target, palv_langs(), true)) return $text;
+  if ($text === '' || $target === 'en' || !in_array($target, src_langs(), true)) return $text;
   static $memo = [];
   $key = $target . '|' . hash('sha256', $text);
   if (isset($memo[$key])) return $memo[$key];
@@ -56,7 +56,7 @@ function translate_cached(?string $text, ?string $target = null, int $priority =
 }
 function translate_query_cached(string $q, string $lang): string {
   $q=trim(preg_replace('/[\x00-\x1f\x7f]/u',' ',$q));
-  if($q===''||$lang==='en'||mb_strlen($q)>120||!in_array($lang,array_merge(palv_langs(),['auto']),true))return $q;
+  if($q===''||$lang==='en'||mb_strlen($q)>120||!in_array($lang,array_merge(src_langs(),['auto']),true))return $q;
   ensure_translation_cache();
   try{ $st=db()->prepare("SELECT translated_text FROM translation_cache WHERE source_hash=? AND source_lang=? AND target_lang='en' AND status='done'");
     $st->execute([hash('sha256',$q),$lang]); $hit=$st->fetchColumn();
@@ -97,14 +97,14 @@ function libretranslate_batch_retry(array $texts, string $target, string $source
 function translate_queue(int $limit = 256): array {
   $limit = max(1, min(1000, $limit));
   ensure_translation_cache();
-  $lock = @fopen(palv_cache_dir() . '/palv-translate.lock', 'c');
+  $lock = @fopen(src_cache_dir() . '/src-translate.lock', 'c');
   if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) return ['translate', 'skipped (worker running)', 0];
   $pdo = db();
   // Rotation by language group: loading all 14 models in the same
   // round took the worker to 2.37 GiB. One group at a time keeps few
   // models resident and still serves every language over the cycle.
   $groups = [['de','fr','ru','tr'],['pt','es','it','nl'],['ja','ko','zh','ar'],['hi','pl','en']];
-  $stateFile = palv_cache_dir() . '/palv-translate-group.txt';
+  $stateFile = src_cache_dir() . '/src-translate-group.txt';
   $groupIdx = is_file($stateFile) ? ((int)file_get_contents($stateFile) % count($groups)) : 0;
   $group = $groups[$groupIdx];
   @file_put_contents($stateFile, (string)(($groupIdx + 1) % count($groups)));
@@ -166,7 +166,7 @@ function translate_seed(int $offers = 300): array {
   $n = 0;
   foreach ($rows as $r) {
     $title = trim((string)($r['short_title'] ?: $r['title']));
-    foreach (palv_langs() as $lang) {
+    foreach (src_langs() as $lang) {
       if ($lang === 'en') continue;
       translation_enqueue($title, $lang, 10);
       if (!empty($r['category'])) translation_enqueue((string)$r['category'], $lang, 5);
@@ -188,7 +188,7 @@ function translate_query_live(string $q, string $lang = ''): string {
   // cached and sent laptop searches to home goods (stage 2).
   $englishWords = ['laptop','notebook','smartphone','phone','headphones','earbuds','smartwatch','tablet','monitor','keyboard','mouse','camera','drone','speaker','console','controller','charger','cable','shoes','sneakers','backpack','watch','perfume','skincare','bicycle','scooter','vacuum','air fryer','coffee maker','hair dryer','sunglasses','jacket','dress','sofa','desk','chair','lamp','toy','game','gaming','wireless','bluetooth','usb','led','tv','fridge','washing machine'];
   if (in_array(strtolower($q), $englishWords, true)) return $q;
-  if (!in_array($lang, palv_langs(), true)) $lang = 'en';
+  if (!in_array($lang, src_langs(), true)) $lang = 'en';
   // Plain ASCII English (brand/model) never waits on translation.
   if ($lang === 'en' && !preg_match('/[^\x00-\x7F]/', $q)
       && !preg_match('/\b(pneu|celular|relogio|aspirador|tenis|oculos|mochila|cadeira|geladeira|fogao|panela|vestido|camisa|calca|sapato|maquiagem|brinquedo|bicicleta|carro|capacete|computador|teclado|carregador|bateria|lampada|ventilador|chuveiro|torneira|ferramenta|furadeira|garrafa|toalha|travesseiro|escova|secador|barbeador|janela|porta|neumatico|llanta|reifen|zapatos|chaussures|schuhe|scarpe|jouet|spielzeug|fahrrad|coche|voiture|ordenador|clavier|tastatur|pantalla|ecran|bildschirm|cargador|chargeur|montre|uhr|botella|bouteille|almohada|oreiller)\b/i', $q)) return $q;

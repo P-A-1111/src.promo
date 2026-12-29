@@ -14,7 +14,7 @@ function load_dotenv():void{
 load_dotenv();
 
 
-function palv_ip_in_cidr(string $ip,string $cidr):bool{
+function src_ip_in_cidr(string $ip,string $cidr):bool{
   [$net,$bits]=array_pad(explode('/',$cidr,2),2,'128');$bits=(int)$bits;
   $a=@inet_pton($ip);$b=@inet_pton($net);if($a===false||$b===false||strlen($a)!==strlen($b))return false;
   $full=intdiv($bits,8);$rem=$bits%8;
@@ -22,52 +22,52 @@ function palv_ip_in_cidr(string $ip,string $cidr):bool{
   if($rem===0)return true;$mask=(0xff<<(8-$rem))&0xff;
   return (ord($a[$full])&$mask)===(ord($b[$full])&$mask);
 }
-function palv_is_cloudflare_ip(string $ip):bool{
+function src_is_cloudflare_ip(string $ip):bool{
   static $ranges=['173.245.48.0/20','103.21.244.0/22','103.22.200.0/22','103.31.4.0/22','141.101.64.0/18','108.162.192.0/18','190.93.240.0/20','188.114.96.0/20','197.234.240.0/22','198.41.128.0/17','162.158.0.0/15','104.16.0.0/13','104.24.0.0/14','172.64.0.0/13','131.0.72.0/22',
    '2400:cb00::/32','2606:4700::/32','2803:f800::/32','2405:b500::/32','2405:8100::/32','2a06:98c0::/29','2c0f:f248::/32'];
-  foreach($ranges as $r)if(palv_ip_in_cidr($ip,$r))return true;return false;
+  foreach($ranges as $r)if(src_ip_in_cidr($ip,$r))return true;return false;
 }
-function palv_ip_is_private(string $ip):bool{
+function src_ip_is_private(string $ip):bool{
   if(str_starts_with(strtolower($ip),'::ffff:'))$ip=substr($ip,7);
   if(!filter_var($ip,FILTER_VALIDATE_IP))return true;
   foreach(['127.0.0.0/8','10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','169.254.0.0/16','100.64.0.0/10','0.0.0.0/8','192.0.0.0/24','192.0.2.0/24','198.51.100.0/24','203.0.113.0/24','198.18.0.0/15','224.0.0.0/4','240.0.0.0/4','::1/128','::/128','fe80::/10','fc00::/7','ff00::/8','2001:db8::/32'] as $r)
-    if(palv_ip_in_cidr($ip,$r))return true;
+    if(src_ip_in_cidr($ip,$r))return true;
   return false;
 }
 /* CF-Connecting-IP is only trusted when the immediate peer is loopback/
    private (our own Go/nginx proxy) or a real Cloudflare edge address.
    A direct public peer can forge the header, so it is ignored there. */
-function palv_client_ip():string{
+function src_client_ip():string{
   $remote=trim((string)($_SERVER['REMOTE_ADDR']??''));
   $cf=trim((string)($_SERVER['HTTP_CF_CONNECTING_IP']??''));
-  if($cf!==''&&filter_var($cf,FILTER_VALIDATE_IP)&&!palv_ip_is_private($cf)
-     &&(palv_ip_is_private($remote)||palv_is_cloudflare_ip($remote)||getenv('PALV_TRUST_CF_CONNECTING_IP')==='1'))return $cf;
+  if($cf!==''&&filter_var($cf,FILTER_VALIDATE_IP)&&!src_ip_is_private($cf)
+     &&(src_ip_is_private($remote)||src_is_cloudflare_ip($remote)||getenv('SRC_TRUST_CF_CONNECTING_IP')==='1'))return $cf;
   return filter_var($remote,FILTER_VALIDATE_IP)?$remote:'unknown';
 }
-function palv_trusted_cf_country():string{
+function src_trusted_cf_country():string{
   $remote=trim((string)($_SERVER['REMOTE_ADDR']??''));
-  if(!(palv_ip_is_private($remote)||palv_is_cloudflare_ip($remote)||getenv('PALV_TRUST_CF_CONNECTING_IP')==='1'))return '';
+  if(!(src_ip_is_private($remote)||src_is_cloudflare_ip($remote)||getenv('SRC_TRUST_CF_CONNECTING_IP')==='1'))return '';
   $c=strtoupper(trim((string)($_SERVER['HTTP_CF_IPCOUNTRY']??'')));
   return preg_match('/^[A-Z]{2}$/',$c)&&!in_array($c,['XX','T1','A1','A2'],true)?$c:'';
 }
-function palv_same_site_request():bool{
-  if(($_SERVER['HTTP_X_PALV_REQUEST']??'')==='1')return true;
+function src_same_site_request():bool{
+  if(($_SERVER['HTTP_X_SRC_REQUEST']??'')==='1')return true;
   $sfs=strtolower(trim((string)($_SERVER['HTTP_SEC_FETCH_SITE']??'')));
   if(in_array($sfs,['same-origin','same-site'],true))return true;
   foreach(['HTTP_ORIGIN','HTTP_REFERER'] as $k){
     $h=strtolower((string)parse_url((string)($_SERVER[$k]??''),PHP_URL_HOST));
-    if($h==='palv.org'||str_ends_with($h,'.palv.org'))return true;
+    if($h==='src.promo'||str_ends_with($h,'.palv.org'))return true;
   }
   return false;
 }
-function palv_cors_headers(bool $sensitive=false):void{
+function src_cors_headers(bool $sensitive=false):void{
   header('Vary: Origin');
   $origin=trim((string)($_SERVER['HTTP_ORIGIN']??''));
   $host=strtolower((string)parse_url($origin,PHP_URL_HOST));
-  $own=$host==='palv.org'||str_ends_with($host,'.palv.org');
+  $own=$host==='src.promo'||str_ends_with($host,'.palv.org');
   if($sensitive){
     if($own){header('Access-Control-Allow-Origin: '.$origin);header('Access-Control-Allow-Credentials: true');}
-    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Palv-Request');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-SRC-Request');
     header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
     header('Access-Control-Max-Age: 600');return;
   }
@@ -76,7 +76,7 @@ function palv_cors_headers(bool $sensitive=false):void{
   header('Access-Control-Allow-Methods: GET, OPTIONS');
   header('Access-Control-Max-Age: 600');
 }
-function palv_read_body(int $max=65536):?string{
+function src_read_body(int $max=65536):?string{
   static $cache=null;static $tooBig=false;
   if($tooBig)return null;
   if($cache===null){
@@ -88,13 +88,13 @@ function palv_read_body(int $max=65536):?string{
   }
   return strlen($cache)>$max?null:$cache;
 }
-function palv_json_body(int $max=65536):?array{
-  $raw=palv_read_body($max);if($raw===null)return null;
+function src_json_body(int $max=65536):?array{
+  $raw=src_read_body($max);if($raw===null)return null;
   $j=json_decode($raw===''?'{}':$raw,true);return is_array($j)?$j:null;
 }
-function palv_like_pattern(string $s):string{return '%'.addcslashes($s,'\\%_').'%';}
-function palv_offset($v,int $max=1000):int{return min($max,max(0,(int)$v));}
-function palv_safe_https_url($u):?string{
+function src_like_pattern(string $s):string{return '%'.addcslashes($s,'\\%_').'%';}
+function src_offset($v,int $max=1000):int{return min($max,max(0,(int)$v));}
+function src_safe_https_url($u):?string{
   $u=trim((string)$u);
   if($u===''||strlen($u)>2048||preg_match('/[\x00-\x20\x7f\\\\]/',$u))return null;
   $p=parse_url($u);if(!$p||strtolower((string)($p['scheme']??''))!=='https')return null;
@@ -102,22 +102,22 @@ function palv_safe_https_url($u):?string{
   if(isset($p['port'])&&(int)$p['port']!==443)return null;
   $host=strtolower(trim((string)($p['host']??''),'.'));
   if($host===''||$host==='localhost'||preg_match('/\.(local|internal|lan|home|corp|invalid|test|example)$/',$host))return null;
-  if(filter_var($host,FILTER_VALIDATE_IP)){if(palv_ip_is_private($host))return null;}
+  if(filter_var($host,FILTER_VALIDATE_IP)){if(src_ip_is_private($host))return null;}
   elseif(!preg_match('/^(?=.{1,253}$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/',$host))return null;
-  if(($host==='palv.org'||$host==='www.palv.org')&&str_starts_with((string)($p['path']??''),'/go/'))return null;
+  if(($host==='src.promo'||$host==='src.promo')&&str_starts_with((string)($p['path']??''),'/go/'))return null;
   return $u;
 }
-function palv_tsv_cell($v):string{
+function src_tsv_cell($v):string{
   $s=str_replace(["\t","\r","\n"],' ',(string)$v);
   if(preg_match('/^\s*[=+\-@|%]/',$s))$s="'".$s;
   return $s;
 }
-function palv_xml_date($v):string{
+function src_xml_date($v):string{
   $d=substr(trim((string)$v),0,10);
   if(preg_match('/^(\d{4})-(\d{2})-(\d{2})$/',$d,$m)&&checkdate((int)$m[2],(int)$m[3],(int)$m[1]))return $d;
   return gmdate('Y-m-d');
 }
-function palv_atomic_write(string $path,string $data,int $mode=0600):bool{
+function src_atomic_write(string $path,string $data,int $mode=0600):bool{
   $dir=dirname($path);if(!is_dir($dir))@mkdir($dir,0700,true);
   $tmp=$path.'.tmp'.getmypid().'.'.bin2hex(random_bytes(4));
   if(@file_put_contents($tmp,$data,LOCK_EX)===false)return false;
@@ -125,7 +125,7 @@ function palv_atomic_write(string $path,string $data,int $mode=0600):bool{
   if(!@rename($tmp,$path)){@unlink($tmp);return false;}
   @chmod($path,$mode);return true;
 }
-function palv_gzdecode_limited(string $body,int $max=67108864):?string{
+function src_gzdecode_limited(string $body,int $max=67108864):?string{
   if(!function_exists('inflate_init'))return strlen($body)>$max?null:@gzdecode($body);
   $ctx=@inflate_init(ZLIB_ENCODING_GZIP);if(!$ctx)return null;
   $out='';$len=strlen($body);
@@ -135,10 +135,10 @@ function palv_gzdecode_limited(string $body,int $max=67108864):?string{
   }
   return $out;
 }
-function palv_public_ips(string $host):array{
+function src_public_ips(string $host):array{
   $host=strtolower(trim($host,'.[]'));
   if($host===''||$host==='localhost'||preg_match('/\.(local|internal|lan|home|corp|invalid|test)$/',$host))return[];
-  if(filter_var($host,FILTER_VALIDATE_IP))return palv_ip_is_private($host)?[]:[$host];
+  if(filter_var($host,FILTER_VALIDATE_IP))return src_ip_is_private($host)?[]:[$host];
   $ips=[];
   foreach(@dns_get_record($host,DNS_A+DNS_AAAA)?:[] as $d){
     if(!empty($d['ip']))$ips[]=$d['ip'];if(!empty($d['ipv6']))$ips[]=$d['ipv6'];
@@ -146,11 +146,11 @@ function palv_public_ips(string $host):array{
   if(!$ips){$ip=gethostbyname($host);if($ip!==$host)$ips[]=$ip;}
   $ips=array_values(array_unique($ips));
   if(!$ips)return[];
-  foreach($ips as $ip)if(palv_ip_is_private($ip))return[]; // any private answer = rebinding attempt
+  foreach($ips as $ip)if(src_ip_is_private($ip))return[]; // any private answer = rebinding attempt
   usort($ips,fn($a,$b)=>(str_contains($a,':')<=>str_contains($b,':')));
   return $ips;
 }
-function palv_resolve_redirect(string $base,string $loc):?string{
+function src_resolve_redirect(string $base,string $loc):?string{
   $loc=trim($loc);if($loc===''||preg_match('/[\x00-\x20\x7f\\\\]/',$loc))return null;
   if(preg_match('#^https?://#i',$loc))return $loc;
   $p=parse_url($base);if(!$p||empty($p['host']))return null;
@@ -166,7 +166,7 @@ function palv_resolve_redirect(string $base,string $loc):?string{
 /* SSRF-safe fetch: every hop is DNS-validated and pinned to the checked
    IP (no rebinding between check and connect), redirects are manual,
    sensitive headers never cross to another host, body/time are capped. */
-function palv_safe_http_fetch(string $url,array $headers=[],int $timeout=25,int $maxBytes=33554432):?array{
+function src_safe_http_fetch(string $url,array $headers=[],int $timeout=25,int $maxBytes=33554432):?array{
   if(!function_exists('curl_init'))return null;
   $deadline=microtime(true)+max(1,$timeout);$cur=$url;$hdrs=$headers;
   for($hop=0;$hop<=5;$hop++){
@@ -176,7 +176,7 @@ function palv_safe_http_fetch(string $url,array $headers=[],int $timeout=25,int 
     $scheme=strtolower((string)$p['scheme']);$host=strtolower(trim((string)($p['host']??''),'[]'));
     $port=(int)($p['port']??($scheme==='https'?443:80));
     if(!in_array($port,[80,443],true))return null;
-    $ips=palv_public_ips($host);if(!$ips)return null;
+    $ips=src_public_ips($host);if(!$ips)return null;
     $left=$deadline-microtime(true);if($left<0.2)return null;
     $body='';$respHeaders=[];$tooBig=false;
     $ch=curl_init($cur);
@@ -199,7 +199,7 @@ function palv_safe_http_fetch(string $url,array $headers=[],int $timeout=25,int 
       if(stripos($h,'Content-Type:')===0)$ctype=trim(substr($h,13));
     }
     if($status>=300&&$status<400&&$location){
-      $next=palv_resolve_redirect($cur,$location);if($next===null)return null;
+      $next=src_resolve_redirect($cur,$location);if($next===null)return null;
       $np=parse_url($next);$nhost=strtolower(trim((string)($np['host']??''),'[]'));
       $nscheme=strtolower((string)($np['scheme']??''));
       if($nhost!==$host||($scheme==='https'&&$nscheme==='http')){
@@ -212,16 +212,16 @@ function palv_safe_http_fetch(string $url,array $headers=[],int $timeout=25,int 
   }
   return null;
 }
-function palv_image_bytes_ok(string $bytes,int $maxPixels=25000000):bool{
+function src_image_bytes_ok(string $bytes,int $maxPixels=25000000):bool{
   if($bytes===''||strlen($bytes)>16*1024*1024)return false;
   $info=@getimagesizefromstring($bytes);if(!$info)return false;
   if(!in_array($info['mime']??'',['image/jpeg','image/png','image/webp','image/gif'],true))return false;
   $w=(int)$info[0];$h=(int)$info[1];
   return $w>=1&&$h>=1&&$w<=10000&&$h<=10000&&$w*$h<=$maxPixels;
 }
-function palv_refresh_token():string{
-  $mat=(string)(getenv('PALV_CACHE_REFRESH_SECRET')?:getenv('PALV_API_KEY')?:getenv('FLY_SIGNING_SECRET')?:'');
-  return $mat===''?'':hash_hmac('sha256','palv-cache-refresh-v1',$mat);
+function src_refresh_token():string{
+  $mat=(string)(getenv('SRC_CACHE_REFRESH_SECRET')?:getenv('SRC_API_KEY')?:getenv('FLY_SIGNING_SECRET')?:'');
+  return $mat===''?'':hash_hmac('sha256','src-cache-refresh-v1',$mat);
 }
 
 function db(): PDO {
@@ -258,49 +258,49 @@ function db(): PDO {
    a loopback-only self request, cold misses compute once under a
    lock while twin requests wait for the file instead of stampeding
    the same ranking query on every worker. */
-function palv_memo(string $fn,string $key,callable $make){
-  if(!isset($GLOBALS['palv_memo']))$GLOBALS['palv_memo']=[];
+function src_memo(string $fn,string $key,callable $make){
+  if(!isset($GLOBALS['src_memo']))$GLOBALS['src_memo']=[];
   $k=$fn.'|'.$key;
-  if(array_key_exists($k,$GLOBALS['palv_memo']))return $GLOBALS['palv_memo'][$k];
-  return $GLOBALS['palv_memo'][$k]=$make();
+  if(array_key_exists($k,$GLOBALS['src_memo']))return $GLOBALS['src_memo'][$k];
+  return $GLOBALS['src_memo'][$k]=$make();
 }
-function palv_row_key(array $r,array $fields):string{
+function src_row_key(array $r,array $fields):string{
   $sub=[];foreach($fields as $f)$sub[$f]=$r[$f]??null;
   return md5(json_encode($sub,JSON_UNESCAPED_UNICODE)?:'');
 }
-function palv_cache_dir():string{
+function src_cache_dir():string{
   $db=getenv('SRC_DB')?:__DIR__.'/data/src.sqlite';
   $dir=dirname($db).'/cache-api';
   if(!is_dir($dir))@mkdir($dir,0700,true);@chmod($dir,0700);
   return $dir;
 }
-function palv_is_internal_refresh():bool{
-  if(($_SERVER['HTTP_X_PALV_CACHE_REFRESH']??'')!=='1')return false;
+function src_is_internal_refresh():bool{
+  if(($_SERVER['HTTP_X_SRC_CACHE_REFRESH']??'')!=='1')return false;
   if(!in_array($_SERVER['REMOTE_ADDR']??'',['127.0.0.1','::1'],true))return false;
   if(!empty($_SERVER['HTTP_CF_CONNECTING_IP'])||!empty($_SERVER['HTTP_X_FORWARDED_FOR']))return false;
-  $tok=palv_refresh_token();
-  return $tok===''||hash_equals($tok,(string)($_SERVER['HTTP_X_PALV_CACHE_REFRESH_TOKEN']??''));
+  $tok=src_refresh_token();
+  return $tok===''||hash_equals($tok,(string)($_SERVER['HTTP_X_SRC_CACHE_REFRESH_TOKEN']??''));
 }
-function palv_swr_json(string $key,int $ttl,int $stale,string $refreshPath,callable $producer):string{
-  $dir=palv_cache_dir();
+function src_swr_json(string $key,int $ttl,int $stale,string $refreshPath,callable $producer):string{
+  $dir=src_cache_dir();
   $file=$dir.'/'.hash('sha256',$key).'.json';
   $lockFile=$file.'.lock';
-  $refresh=palv_is_internal_refresh();
+  $refresh=src_is_internal_refresh();
   $age=is_file($file)?time()-(int)filemtime($file):PHP_INT_MAX;
   if(!$refresh&&$age<$ttl){
     $body=@file_get_contents($file);
-    if(is_string($body)&&$body!==''){header('X-Palv-Cache: HIT');return $body;}
+    if(is_string($body)&&$body!==''){header('X-SRC-Cache: HIT');return $body;}
   }
   if(!$refresh&&$age<$ttl+$stale){
     $body=@file_get_contents($file);
     if(is_string($body)&&$body!==''){
-      header('X-Palv-Cache: STALE');
+      header('X-SRC-Cache: STALE');
       // One background refresh per key: flock -n drops duplicates.
       if(function_exists('exec')&&preg_match('#^/api/[a-z0-9/_-]+(\?[a-zA-Z0-9_=&%+.,-]*)?$#',$refreshPath)){
-        $rtok=palv_refresh_token();
+        $rtok=src_refresh_token();
         $cmd='nohup flock -n '.escapeshellarg($lockFile)
-          .' curl -s --max-time 180 -H '.escapeshellarg('X-Palv-Cache-Refresh: 1')
-          .($rtok!==''?' -H '.escapeshellarg('X-Palv-Cache-Refresh-Token: '.$rtok):'')
+          .' curl -s --max-time 180 -H '.escapeshellarg('X-SRC-Cache-Refresh: 1')
+          .($rtok!==''?' -H '.escapeshellarg('X-SRC-Cache-Refresh-Token: '.$rtok):'')
           .' '.escapeshellarg('http://127.0.0.1:9471'.$refreshPath)
           .' >/dev/null 2>&1 &';
         @exec($cmd);
@@ -318,7 +318,7 @@ function palv_swr_json(string $key,int $ttl,int $stale,string $refreshPath,calla
       clearstatcache(true,$file);
       if(is_file($file)&&time()-(int)filemtime($file)<$ttl+$stale){
         $body=@file_get_contents($file);
-        if(is_string($body)&&$body!==''){header('X-Palv-Cache: HIT-WAIT');if($lock)fclose($lock);return $body;}
+        if(is_string($body)&&$body!==''){header('X-SRC-Cache: HIT-WAIT');if($lock)fclose($lock);return $body;}
       }
     }
     $haveLock=$lock&&flock($lock,LOCK_EX|LOCK_NB);
@@ -327,7 +327,7 @@ function palv_swr_json(string $key,int $ttl,int $stale,string $refreshPath,calla
     $body=$producer();
     if(is_string($body)&&$body!==''){
       $tmp=$file.'.tmp'.getmypid();
-      if(palv_atomic_write($file,$body,0600)){}
+      if(src_atomic_write($file,$body,0600)){}
       // Bound the cache: search variants are unbounded by nature.
       if(mt_rand(1,20)===1){
         $files=glob($dir.'/*.json')?:[];
@@ -338,7 +338,7 @@ function palv_swr_json(string $key,int $ttl,int $stale,string $refreshPath,calla
         }
       }
     }
-    header('X-Palv-Cache: '.($refresh?'REFRESH':'MISS'));
+    header('X-SRC-Cache: '.($refresh?'REFRESH':'MISS'));
     return is_string($body)?$body:'';
   }finally{
     if($lock){if($haveLock)flock($lock,LOCK_UN);fclose($lock);}
@@ -380,7 +380,7 @@ function affiliate_subid_url(string $url,string $source,string $clickId):string{
  $sep=str_contains($url,'?')?'&':'?';
  return $url.$sep.$param.'='.urlencode($clickId);
 }
-function palv_transactions_table(PDO $pdo):void{
+function src_transactions_table(PDO $pdo):void{
  $pdo->exec("CREATE TABLE IF NOT EXISTS affiliate_transactions(id INTEGER PRIMARY KEY,network TEXT,transaction_id TEXT,click_id TEXT,offer_id INTEGER,amount REAL,currency TEXT,commission REAL,status TEXT,is_test INTEGER DEFAULT 0,received_at TEXT,UNIQUE(network,transaction_id))");
 }
 /* ---- real stock / availability ----
@@ -441,7 +441,7 @@ function availability_where_sql(string $p=''):string{
    when the refresh is too thin to pass quality/cap gates: update
    only stock fields on the existing row, never erase its detail.
    Returns true when an existing row was demoted/updated. */
-function palv_db_locked_retry(callable $fn){
+function src_db_locked_retry(callable $fn){
   // Import rounds share SQLite with web writes + translate cron; a
   // transient 'database is locked' must not kill a whole feed round.
   for($i=0;;$i++){try{return $fn();}catch(PDOException $e){
@@ -450,7 +450,7 @@ function palv_db_locked_retry(callable $fn){
   }}
 }
 function mark_offer_availability(string $source,string $externalId,string $avail):bool{
-  return palv_db_locked_retry(fn()=>mark_offer_availability_inner($source,$externalId,$avail));
+  return src_db_locked_retry(fn()=>mark_offer_availability_inner($source,$externalId,$avail));
 }
 function mark_offer_availability_inner(string $source,string $externalId,string $avail):bool{
   if($externalId==='')return false;
@@ -465,7 +465,7 @@ function mark_offer_availability_inner(string $source,string $externalId,string 
   return true;
 }
 function upsert_offer(array $o):int{
-  return palv_db_locked_retry(fn()=>upsert_offer_inner($o));
+  return src_db_locked_retry(fn()=>upsert_offer_inner($o));
 }
 function upsert_offer_inner(array $o):int{
   if(preg_match('/alibaba/i',(string)($o['merchant']??'')))return 0;
@@ -475,7 +475,7 @@ function upsert_offer_inner(array $o):int{
   if(($o['type']??'product')==='product'&&excluded_category_reason((string)($o['title']??''),(string)($o['category']??''))!==null)return 0;
   $pdo=db();$now=gmdate('c');
   foreach(['title','brand','category','merchant','country','currency'] as $k)if(isset($o[$k]))$o[$k]=clean_utf8($o[$k]);
-  if(isset($o['url'])&&$o['url']!=='#'&&palv_safe_https_url((string)$o['url'])===null)$o['url']='#';
+  if(isset($o['url'])&&$o['url']!=='#'&&src_safe_https_url((string)$o['url'])===null)$o['url']='#';
   if(isset($o['image'])&&$o['image']!==''&&!valid_image_url($o['image']))$o['image']='';
   $explicitAvail=extract_availability($o);
   $o=array_merge(['source'=>'manual','external_id'=>md5(($o['title']??'').($o['url']??'')),'type'=>'product','title'=>'','brand'=>'','category'=>'general','price'=>null,'currency'=>'USD','old_price'=>null,'image'=>'','url'=>'#','merchant'=>'','country'=>'global','demo'=>0,'img_hash'=>'','description'=>'','images'=>'','specs'=>'','video'=>'','availability'=>'unknown','stock_checked_at'=>null],$o);
@@ -603,7 +603,7 @@ function canonical_signal_specs($node,string $context=''):array{
   return $out;
 }
 function feed_decimal_mark(string $source):?string{
-  $raw=(string)(getenv('PALV_FEED_DECIMAL_MARKS')?:'');
+  $raw=(string)(getenv('SRC_FEED_DECIMAL_MARKS')?:'');
   $map=$raw!==''?json_decode($raw,true):null;
   $mark=is_array($map)?($map[$source]??null):null;
   return in_array($mark,['.',','],true)?$mark:null;
@@ -702,13 +702,13 @@ function normalize(array $r,string $source):array{
    'country'=>$gs(['country','market'])?:'global','demo'=>(int)($r['demo']??0)];
 }
 function fetch_url(string $url,array $headers=[],int $timeout=25):?string{
-  $r=palv_safe_http_fetch($url,array_merge(['User-Agent: src.palv.org/1.0'],$headers),$timeout,33554432);
+  $r=src_safe_http_fetch($url,array_merge(['User-Agent: src.src.promo/1.0'],$headers),$timeout,33554432);
   if($r===null||$r['status']>=400)return null;
   return $r['body'];
 }
 function parse_feed(string $body):array{
   if(strlen($body)>134217728)return[];
-  if(str_starts_with($body,"\x1f\x8b")){$body=palv_gzdecode_limited($body,134217728);if($body===null)return[];}
+  if(str_starts_with($body,"\x1f\x8b")){$body=src_gzdecode_limited($body,134217728);if($body===null)return[];}
   $body=ltrim($body,"\xEF\xBB\xBF");if(!mb_check_encoding($body,'UTF-8'))$body=mb_convert_encoding($body,'UTF-8','Windows-1252');
   $j=json_decode($body,true);
   if(is_array($j)){foreach(['items','products','offers','results','data','hotels','cars'] as $k)if(isset($j[$k])&&is_array($j[$k]))return $j[$k];return array_is_list($j)?$j:[];}
@@ -769,7 +769,7 @@ function feed_availability(array $r):string{
   return offer_stock_state($r);
 }
 
-function valid_image_url($u):bool{if(!is_string($u))return false;$u=trim($u);if(palv_safe_https_url($u)===null)return false;if(preg_match('/fallback|placeholder|no[-_ ]?image|blank\.(png|jpg|gif)|picsum\.photos/i',$u))return false;return true;}
+function valid_image_url($u):bool{if(!is_string($u))return false;$u=trim($u);if(src_safe_https_url($u)===null)return false;if(preg_match('/fallback|placeholder|no[-_ ]?image|blank\.(png|jpg|gif)|picsum\.photos/i',$u))return false;return true;}
 function sitemap_video_media(array $o):array{
   $images=[];
   if(valid_image_url($o['image']??''))$images[]=(string)$o['image'];
@@ -836,7 +836,7 @@ function similar_relevance(array $src,array $cand,int $shared=0):?float{
  if($sameFeedCat&&$shared>=2)return 6.0;
  return null;
 }
-function offer_subcategory(array $r):string{return palv_memo('subcat',palv_row_key($r,['title','category']),fn()=>offer_subcategory_uncached($r));}
+function offer_subcategory(array $r):string{return src_memo('subcat',src_row_key($r,['title','category']),fn()=>offer_subcategory_uncached($r));}
 function offer_subcategory_uncached(array $r):string{$t=strtolower((string)($r['title']??''));
  foreach(['wig'=>'/\b(wig|lace front|human hair|hair weave|hair bundles?|closure|frontal)\b/','earbuds'=>'/\b(earbuds?|earphones?|in-ear)\b/','headphones'=>'/\b(headphones?|headset)\b/','speaker'=>'/\b(speaker|soundbar)\b/','smartwatch'=>'/\bsmart ?watch\b/','watch'=>'/\bwatch\b/','smartphone'=>'/\b(smartphone|iphone|galaxy)\b/','laptop'=>'/\b(laptop|notebook|macbook)\b/','tablet'=>'/\b(tablet|ipad)\b/','controller'=>'/\b(controller|gamepad)\b/','keyboard'=>'/\bkeyboard\b/','mouse'=>'/\bmouse\b/','monitor'=>'/\bmonitor\b/','camera'=>'/\bcamera\b/','drone'=>'/\bdrone\b/','vacuum'=>'/\bvacuum\b/','perfume'=>'/\b(perfume|fragrance)\b/','skincare'=>'/\b(skincare|serum|moisturizer)\b/','makeup'=>'/\b(makeup|lipstick|foundation)\b/','sneakers'=>'/\b(sneakers?|running shoes)\b/','bicycle'=>'/\b(bicycle|bike)\b/','chair'=>'/\bchair\b/','backpack'=>'/\bbackpack\b/','sunglasses'=>'/\bsunglasses\b/','dress'=>'/\bdress\b/','pants'=>'/\b(pants|trousers|jeans)\b/','shirt'=>'/\b(shirt|tee|t-shirt|blouse)\b/','shoes'=>'/\b(shoes|boots|sandals)\b/'] as $k=>$re)if(preg_match($re,$t))return $k;
  return inferred_showcase_category($r);}
@@ -986,7 +986,7 @@ function offer_is_placeholder_only(array $r):bool{
   $hay=(string)($r['image']??'').' '.(is_array($r['images']??null)?implode(' ',$r['images']):(string)($r['images']??''));
   return (bool)preg_match('/placeholder|no[-_ ]?image|fallback|picsum\.photos/i',$hay);
 }
-function quality_ok(string $title,$price,$old=null,float $min=15.0):bool{return palv_memo('quality_ok',md5($title.'|'.var_export($price,true).'|'.var_export($old,true).'|'.$min),fn()=>quality_ok_uncached($title,$price,$old,$min));}
+function quality_ok(string $title,$price,$old=null,float $min=15.0):bool{return src_memo('quality_ok',md5($title.'|'.var_export($price,true).'|'.var_export($old,true).'|'.$min),fn()=>quality_ok_uncached($title,$price,$old,$min));}
 function quality_ok_uncached(string $title,$price,$old=null,float $min=15.0):bool{
   if($price===null||(float)$price<$min)return false;
   if($old!==null&&(float)$old>0&&(float)$old>3*(float)$price)return false;
@@ -1006,7 +1006,7 @@ function price_usd_approx($price,$currency='USD'):float{
   return (float)$price*($rates[strtoupper((string)$currency)]??1.0);
 }
 function commercial_terms():array{return ['industrial','commercial use','commercial machine','business equipment','industrial & business','vacuum fryer','fryer machine','food processing machine','packaging machine','cnc machine','laser cutting machine','welding machine','sewing machine industrial','printing machine','production line','factory equipment','warehouse equipment','professional kitchen equipment','restaurant equipment','hotel equipment','medical equipment','dental equipment','laboratory equipment','agricultural machinery','construction machinery','excavator','forklift','generator set','air compressor industrial','water treatment plant','sewage','pallet','wholesale lot','bulk lot','minimum order','moq','b2b'];}
-function is_commercial_offer(array $r):bool{return palv_memo('commercial',palv_row_key($r,['title','category','specs']),fn()=>is_commercial_offer_uncached($r));}
+function is_commercial_offer(array $r):bool{return src_memo('commercial',src_row_key($r,['title','category','specs']),fn()=>is_commercial_offer_uncached($r));}
 function is_commercial_offer_uncached(array $r):bool{
   $specs=is_string($r['specs']??null)?$r['specs']:(is_array($r['specs']??null)?implode(' ',array_map(fn($v)=>is_scalar($v)?(string)$v:'',$r['specs'])):'');
   $hay=strtolower((string)($r['title']??'').' '.(string)($r['category']??'').' '.$specs);
@@ -1018,7 +1018,7 @@ function is_commercial_offer_uncached(array $r):bool{
   if(preg_match('/\b(industrial|commercial)\b.*\b(machine|equipment|fryer|oven|freezer|refrigerator|washer|dryer|mixer|grinder|sealer|printer)\b/',$hay))return true;
   return false;
 }
-function inferred_showcase_category(array $r):string{return palv_memo('inferred',palv_row_key($r,['title','category']),fn()=>inferred_showcase_category_uncached($r));}
+function inferred_showcase_category(array $r):string{return src_memo('inferred',src_row_key($r,['title','category']),fn()=>inferred_showcase_category_uncached($r));}
 function inferred_showcase_category_uncached(array $r):string{
   $t=strtolower((string)($r['title']??''));
   $map=[
@@ -1066,9 +1066,9 @@ function country_ok(array $r,string $ship):bool{
 /* ---------- visual-search country + product dedupe ---------- */
 /* Selected ship country for photo/link search, same source order as
    normal search: explicit ship_country from the client first, then
-   the palv-country cookie / detected country. Empty = no filter. */
+   the src-country cookie / detected country. Empty = no filter. */
 function visual_ship_country(array $input=[]):string{
- foreach([$input['ship_country']??null,$input['country_code']??null,$_GET['ship_country']??null,$_POST['ship_country']??null,$_COOKIE['palv-country']??null] as $v){
+ foreach([$input['ship_country']??null,$input['country_code']??null,$_GET['ship_country']??null,$_POST['ship_country']??null,$_COOKIE['src-country']??null] as $v){
   $c=strtoupper(substr(preg_replace('/[^A-Za-z]/','',(string)($v??'')),0,2));
   if(preg_match('/^[A-Z]{2}$/',$c))return $c;
  }
@@ -1218,7 +1218,7 @@ function showcase_big_merchant(array $r):bool{
   foreach(['aliexpress','amazon','shopee','shein','geekbuying','joom','spartoo','acer','g-star','gstar','chicme','kenwood','brinox','nadula','sunsky','banggood','dhgate','decathlon','nike','adidas','samsung','dyson','sephora','lenovo','mobly','terabyte','pcyes','shopinfo','gazin','angeloni','dyson','magalu','magazine luiza','casas bahia','americanas','walmart','allegro','mercado livre','mercadolivre','mercado libre','yesstyle','on running','lg ','lg-'] as $k)if(str_contains($m,$k))return true;
   return false;
 }
-function showcase_ok(array $r,?string $slug=null):bool{return palv_memo('showcase',($slug??'').'|'.palv_row_key($r,['type','image','images','title','price','old_price','category','specs','currency','availability']),fn()=>showcase_ok_uncached($r,$slug));}
+function showcase_ok(array $r,?string $slug=null):bool{return src_memo('showcase',($slug??'').'|'.src_row_key($r,['type','image','images','title','price','old_price','category','specs','currency','availability']),fn()=>showcase_ok_uncached($r,$slug));}
 function showcase_ok_uncached(array $r,?string $slug=null):bool{
   if(($r['type']??'product')!=='product')return true;
   if(offer_is_out_of_stock($r))return false;
@@ -1271,10 +1271,10 @@ function stream_feed_rows(string $url,int $maxScan=20000):array{
   // Admitad exports can be tens of MB (Google Atom <entry> or YML <offer>);
   // stream node by node and stop early instead of loading the whole file.
   $rows=[];libxml_use_internal_errors(true);
-  $resp=palv_safe_http_fetch($url,['User-Agent: Mozilla/5.0','Accept: application/xml,text/xml'],60,67108864);
+  $resp=src_safe_http_fetch($url,['User-Agent: Mozilla/5.0','Accept: application/xml,text/xml'],60,67108864);
   if($resp===null||$resp['status']>=400)return[];
   $xmlBody=$resp['body'];
-  if(str_starts_with($xmlBody,"\x1f\x8b")){$xmlBody=palv_gzdecode_limited($xmlBody,67108864);if($xmlBody===null)return[];}
+  if(str_starts_with($xmlBody,"\x1f\x8b")){$xmlBody=src_gzdecode_limited($xmlBody,67108864);if($xmlBody===null)return[];}
   if(preg_match('/<!DOCTYPE[^>]*\[|<!ENTITY/i',substr($xmlBody,0,65536)))return[];
   $reader=new XMLReader();if(!@$reader->XML($xmlBody,null,LIBXML_NONET|LIBXML_NOENT|LIBXML_COMPACT))return[];
   $scanned=0;$cur=null;$depth=0;$field=null;
@@ -1625,30 +1625,30 @@ function import_aliexpress_localized():array{
 function seed_hot_deals():void{
   $gyg='https://www.getyourguide.com';
   $deals=[
-   ['getyourguide','696609','service','Rome: Colosseum, Forum & Palatine Hill Entry + Audioguide','tours',27.60,49,'GetYourGuide',$gyg.'/colosseum-l2619/rome-colosseum-forum-palatine-hill-entry-w-audio-guide-t696609/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=palv','https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Colosseo_2020.jpg/960px-Colosseo_2020.jpg'],
-   ['getyourguide','889406','service','Eiffel Tower Ticket: Summit or 2nd Floor + Audioguide','tours',54.18,68,'GetYourGuide',$gyg.'/paris-l16/eiffel-tower-ticket-summit-or-2nd-floor-audioguide-t889406/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=palv','https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg/960px-Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg'],
-   ['getyourguide','67792','service','Dubai: Desert Safari, Quad Bike, Camel Ride & Al Khayma Camp','tours',30.29,40,'GetYourGuide',$gyg.'/dubai-l173/from-dubai-private-6-hour-desert-safari-dubai-w-bbq-t67792/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=palv','https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Dubai_Desert_Safari_Liwa.jpg/960px-Dubai_Desert_Safari_Liwa.jpg'],
-   ['getyourguide','387428','service','Dubai: Premium Safari, Camel Ride & Al Khayma Camp','tours',69,92,'GetYourGuide',$gyg.'/dubai-l173/dubai-premium-safari-camel-ride-al-khayma-camp-3-buffets-t387428/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=palv','https://thumb.wikimedia.org/wikipedia/en/thumb/c/c7/Burj_Khalifa_2021.jpg/960px-Burj_Khalifa_2021.jpg'],
-   ['getyourguide','826498','service','Foz do Iguaçu: Guided Canoeing and Waterfalls Expedition','tours',50.45,null,'GetYourGuide',$gyg.'/foz-do-iguacu-l497/foz-do-iguacu-guided-canoeing-and-waterfalls-expedition-t826498/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=palv','https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/00_1838_Iguazu_Falls_from_the_Brazilian_side.jpg/960px-00_1838_Iguazu_Falls_from_the_Brazilian_side.jpg'],
-   ['getyourguide','582848','service','São Paulo: Join a football game with a local fan','tours',115.13,null,'GetYourGuide',$gyg.'/sao-paulo-l384/sao-paulo-fc-game-at-morumbi-stadium-t582848/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=palv','https://upload.wikimedia.org/wikipedia/commons/b/b0/S%C3%A3o_Paulo_-_Morumbi_Stadium.jpg'],
+   ['getyourguide','696609','service','Rome: Colosseum, Forum & Palatine Hill Entry + Audioguide','tours',27.60,49,'GetYourGuide',$gyg.'/colosseum-l2619/rome-colosseum-forum-palatine-hill-entry-w-audio-guide-t696609/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=SRC','https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Colosseo_2020.jpg/960px-Colosseo_2020.jpg'],
+   ['getyourguide','889406','service','Eiffel Tower Ticket: Summit or 2nd Floor + Audioguide','tours',54.18,68,'GetYourGuide',$gyg.'/paris-l16/eiffel-tower-ticket-summit-or-2nd-floor-audioguide-t889406/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=SRC','https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg/960px-Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg'],
+   ['getyourguide','67792','service','Dubai: Desert Safari, Quad Bike, Camel Ride & Al Khayma Camp','tours',30.29,40,'GetYourGuide',$gyg.'/dubai-l173/from-dubai-private-6-hour-desert-safari-dubai-w-bbq-t67792/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=SRC','https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Dubai_Desert_Safari_Liwa.jpg/960px-Dubai_Desert_Safari_Liwa.jpg'],
+   ['getyourguide','387428','service','Dubai: Premium Safari, Camel Ride & Al Khayma Camp','tours',69,92,'GetYourGuide',$gyg.'/dubai-l173/dubai-premium-safari-camel-ride-al-khayma-camp-3-buffets-t387428/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=SRC','https://thumb.wikimedia.org/wikipedia/en/thumb/c/c7/Burj_Khalifa_2021.jpg/960px-Burj_Khalifa_2021.jpg'],
+   ['getyourguide','826498','service','Foz do Iguaçu: Guided Canoeing and Waterfalls Expedition','tours',50.45,null,'GetYourGuide',$gyg.'/foz-do-iguacu-l497/foz-do-iguacu-guided-canoeing-and-waterfalls-expedition-t826498/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=SRC','https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/00_1838_Iguazu_Falls_from_the_Brazilian_side.jpg/960px-00_1838_Iguazu_Falls_from_the_Brazilian_side.jpg'],
+   ['getyourguide','582848','service','São Paulo: Join a football game with a local fan','tours',115.13,null,'GetYourGuide',$gyg.'/sao-paulo-l384/sao-paulo-fc-game-at-morumbi-stadium-t582848/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=SRC','https://upload.wikimedia.org/wikipedia/commons/b/b0/S%C3%A3o_Paulo_-_Morumbi_Stadium.jpg'],
    ['travelpayouts','aviasales-hot','service','Hot flight deals worldwide on Aviasales','flights',null,null,'Aviasales','https://www.aviasales.com/','https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Cessna_172S_Skyhawk_%E2%80%98G-JMKE%E2%80%99_%2845077563364%29.jpg/960px-Cessna_172S_Skyhawk_%E2%80%98G-JMKE%E2%80%99_%2845077563364%29.jpg'],
-   ['travelpayouts','discovercars-hot','car','Car rental deals worldwide on DiscoverCars','cars',null,null,'DiscoverCars','https://www.discovercars.com/?a_aid=palves','https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Avis_car_rental_agency_at_Philadelphia_International_Airport.jpg/960px-Avis_car_rental_agency_at_Philadelphia_International_Airport.jpg'],
+   ['travelpayouts','discovercars-hot','car','Car rental deals worldwide on DiscoverCars','cars',null,null,'DiscoverCars','https://www.discovercars.com/?a_aid=','https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Avis_car_rental_agency_at_Philadelphia_International_Airport.jpg/960px-Avis_car_rental_agency_at_Philadelphia_International_Airport.jpg'],
   ];
   foreach($deals as $d)upsert_offer(['source'=>$d[0],'external_id'=>$d[1],'type'=>$d[2],'title'=>$d[3],'category'=>$d[4],'price'=>$d[5],'old_price'=>$d[6],'merchant'=>$d[7],'url'=>$d[8],'image'=>$d[9],'currency'=>'USD','demo'=>0]);
   db()->exec("DELETE FROM offers WHERE demo=1 OR source='demo'");
 }
 function import_hot():array{seed_hot_deals();return['hot','ok',(int)db()->query("SELECT COUNT(*) FROM offers WHERE demo=0")->fetchColumn()];}
-function import_catalog_varied():array{putenv('PALV_IMPORT_MODE=1');$subs=['wireless earbuds','headphones','bluetooth speaker','in-ear monitor','smartwatch','laptop','smartphone','tablet','monitor','mechanical keyboard','robot vacuum','air fryer','coffee maker','game controller','gaming headset','gaming keyboard','gaming mouse','gaming chair','handheld console','vr headset','perfume','skincare serum','makeup','hair dryer','electric toothbrush','sunscreen','sneakers','bicycle','dumbbell set','yoga mat','camping tent','fishing rod','massage gun','electric scooter','backpack','sunglasses','camera','drone','action camera'];foreach($subs as $s)realtime_search($s);putenv('PALV_IMPORT_MODE=0');return['catalog-varied','ok local catalog by store',count($subs)];}
+function import_catalog_varied():array{putenv('SRC_IMPORT_MODE=1');$subs=['wireless earbuds','headphones','bluetooth speaker','in-ear monitor','smartwatch','laptop','smartphone','tablet','monitor','mechanical keyboard','robot vacuum','air fryer','coffee maker','game controller','gaming headset','gaming keyboard','gaming mouse','gaming chair','handheld console','vr headset','perfume','skincare serum','makeup','hair dryer','electric toothbrush','sunscreen','sneakers','bicycle','dumbbell set','yoga mat','camping tent','fishing rod','massage gun','electric scooter','backpack','sunglasses','camera','drone','action camera'];foreach($subs as $s)realtime_search($s);putenv('SRC_IMPORT_MODE=0');return['catalog-varied','ok local catalog by store',count($subs)];}
 
 /* IndexNow: notify Bing/Yandex/etc. about new/updated URLs after import.
    Key file is served by the Go frontend at /<key>.txt (public by design).
    Google does not use IndexNow; sitemap + Search Console cover Google. */
 function indexnow_ping():array{
   $key='1522bb1512b43f7452a9767ca1588931';
-  $urls=['https://palv.org/','https://palv.org/sitemap.xml'];
-  try{foreach(db()->query("SELECT id,title FROM offers WHERE demo=0 ORDER BY updated_at DESC LIMIT 200") as $o)$urls[]='https://palv.org/offer/'.(int)$o['id'].'-'.slug($o['title']);}catch(Throwable $e){}
+  $urls=['https://src.promo/','https://src.promo/sitemap.xml'];
+  try{foreach(db()->query("SELECT id,title FROM offers WHERE demo=0 ORDER BY updated_at DESC LIMIT 200") as $o)$urls[]='https://src.promo/offer/'.(int)$o['id'].'-'.slug($o['title']);}catch(Throwable $e){}
   $urls=array_values(array_unique($urls));
-  $payload=json_encode(['host'=>'palv.org','key'=>$key,'keyLocation'=>'https://palv.org/'.$key.'.txt','urlList'=>$urls]);
+  $payload=json_encode(['host'=>'src.promo','key'=>$key,'keyLocation'=>'https://src.promo/'.$key.'.txt','urlList'=>$urls]);
   $ch=curl_init('https://api.indexnow.org/indexnow');
   curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$payload,CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>15,CURLOPT_HTTPHEADER=>['Content-Type: application/json; charset=utf-8']]);
   curl_exec($ch);$code=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
@@ -1656,7 +1656,7 @@ function indexnow_ping():array{
 }
 function lomadee_get(string $path):array{
  $key=getenv('LOMADEE_API_KEY')?:'';if($key==='')return[0,null];
- $ctx=stream_context_create(['http'=>['timeout'=>30,'ignore_errors'=>true,'follow_location'=>0,'max_redirects'=>0,'header'=>"x-api-key: $key\r\nAccept: application/json\r\nUser-Agent: palv.org/1.0"]]);
+ $ctx=stream_context_create(['http'=>['timeout'=>30,'ignore_errors'=>true,'follow_location'=>0,'max_redirects'=>0,'header'=>"x-api-key: $key\r\nAccept: application/json\r\nUser-Agent: src.promo/1.0"]]);
  $body=@file_get_contents('https://api.lomadee.com.br'.$path,false,$ctx,0,8388608);$status=0;
  foreach($http_response_header??[] as $h)if(preg_match('#^HTTP/\S+ (\d+)#',$h,$m))$status=(int)$m[1];
  return[$status,$body?json_decode($body,true):null];
@@ -1665,7 +1665,7 @@ function lomadee_pick(array $a,array $keys){foreach($keys as $k)if(isset($a[$k])
 function lomadee_short(string $org,string $url):?string{ // tracked lmdee.link under the affiliate account; deep-link by channel id 404s (channel inactive)
  $key=getenv('LOMADEE_API_KEY')?:'';if($key===''||$org==='')return null;
  $ctx=stream_context_create(['http'=>['method'=>'POST','timeout'=>30,'ignore_errors'=>true,'follow_location'=>0,'max_redirects'=>0,
-  'header'=>"x-api-key: $key\r\nContent-Type: application/json\r\nUser-Agent: palv.org/1.0",
+  'header'=>"x-api-key: $key\r\nContent-Type: application/json\r\nUser-Agent: src.promo/1.0",
   'content'=>json_encode(['organizationId'=>$org,'type'=>'Custom','url'=>$url])]]);
  $body=@file_get_contents('https://api.lomadee.com.br/affiliate/shortener/url',false,$ctx,0,8388608);
  $j=$body?json_decode($body,true):null;
@@ -1769,7 +1769,7 @@ function import_mercadolivre():array{
  foreach($sites as $site=>[$country,$cur,$merchant,$terms]){
   foreach($terms as $term){
    $url='https://api.mercadolibre.com/sites/'.$site.'/search?q='.urlencode($term).'&limit=20&condition=new&sort=relevance';
-   $hdr="Accept: application/json\r\nUser-Agent: palv.org deal comparison\r\n";
+   $hdr="Accept: application/json\r\nUser-Agent: src.promo deal comparison\r\n";
    if($token!=='')$hdr.="Authorization: Bearer ".$token."\r\n";
    $ctx=stream_context_create(['http'=>['timeout'=>30,'ignore_errors'=>true,'follow_location'=>0,'max_redirects'=>0,'header'=>$hdr]]);
    $body=@file_get_contents($url,false,$ctx,0,8388608);$st=0;
@@ -1836,7 +1836,7 @@ function import_rakuten():array{
   foreach($files as $file){
     if(!preg_match('#^(GLOBAL|ADDITIONAL)/[A-Za-z0-9._-]+_mp\.(txt|xml)\.gz$#',$file))continue;
     $gz=$ftpFetch($file,180,67108864);
-    $body=$gz?palv_gzdecode_limited($gz,134217728):null; if(!$body)continue;
+    $body=$gz?src_gzdecode_limited($gz,134217728):null; if(!$body)continue;
     $rows=str_contains($file,'.xml.')?parse_feed($body):null;
     if($rows===null){ // pipe/tab txt with header row
       $lines=preg_split('/\r?\n/',trim($body));$head=str_getcsv(array_shift($lines),str_contains($lines[0]??'','|')?'|':"\t");
@@ -1903,7 +1903,7 @@ function similar(array $offer,int $limit=8):array{
 }
 function hamming(string $a,string $b):int{$n=0;$len=min(strlen($a),strlen($b));for($i=0;$i<$len;$i++)if($a[$i]!==$b[$i])$n++;return $n;}
 function image_ahash(string $file):?string{
-  if(!function_exists('imagecreatefromstring'))return null;$bytes=@file_get_contents($file,false,null,0,16777216);if($bytes===false||!palv_image_bytes_ok($bytes))return null;$im=@imagecreatefromstring($bytes);if(!$im)return null;
+  if(!function_exists('imagecreatefromstring'))return null;$bytes=@file_get_contents($file,false,null,0,16777216);if($bytes===false||!src_image_bytes_ok($bytes))return null;$im=@imagecreatefromstring($bytes);if(!$im)return null;
   $small=imagecreatetruecolor(8,8);imagecopyresampled($small,$im,0,0,0,0,8,8,imagesx($im),imagesy($im));$vals=[];
   for($y=0;$y<8;$y++)for($x=0;$x<8;$x++){$c=imagecolorat($small,$x,$y);$vals[]=(($c>>16)&255)*.3+(($c>>8)&255)*.59+($c&255)*.11;}
   $avg=array_sum($vals)/64;$hash='';foreach($vals as $v)$hash.=$v>$avg?'1':'0';return $hash;
@@ -1930,7 +1930,7 @@ function reconcile_takeads_coupons(array $seen,bool $complete):bool{
 }
 function takeads_get(string $url):array{
  $key=getenv('TAKEADS_PUBLIC_KEY')?:'';if($key==='')return[0,null];
- $ctx=stream_context_create(['http'=>['timeout'=>30,'ignore_errors'=>true,'follow_location'=>0,'max_redirects'=>0,'header'=>"Authorization: Bearer $key\r\nAccept: application/json\r\nOrigin: https://palv.org\r\nReferer: https://palv.org/coupons\r\nUser-Agent: palv.org/1.0"]]);
+ $ctx=stream_context_create(['http'=>['timeout'=>30,'ignore_errors'=>true,'follow_location'=>0,'max_redirects'=>0,'header'=>"Authorization: Bearer $key\r\nAccept: application/json\r\nOrigin: https://src.promo\r\nReferer: https://src.promo/coupons\r\nUser-Agent: src.promo/1.0"]]);
  $body=@file_get_contents($url,false,$ctx,0,8388608);$status=0;
  foreach($http_response_header??[] as $h)if(preg_match('#^HTTP/\S+ (\d+)#',$h,$m))$status=(int)$m[1];
  return[$status,$body?json_decode($body,true):null];
@@ -1984,7 +1984,7 @@ function import_coupons():array{ensure_coupons();$n=0;$src=[];
    ->execute([$source,(string)($g(['id','offer_id','voucher_id'])?:md5($source.$code.$title)),$g(['merchant_name','advertiser_name','merchant','store'])?:ucfirst($source),$title?:'Partner coupon',$code,$g(['url','link','deep_link','aw_deep_link','tracking_url']),$g(['terms','conditions']),substr((string)$g(['expires_at','expiry_date','end_date','valid_to']),0,10),gmdate('c')]);$n++;}
  }
  return['coupons',$src?'ok '.implode(',',$src):('takeads '.$takeadsMsg),$n];}
-function realtime_search(string $q):void{if(getenv('PALV_IMPORT_MODE')!=='1')return; // local catalog: user search never calls an external store live; only scheduled imports fill the DB
+function realtime_search(string $q):void{if(getenv('SRC_IMPORT_MODE')!=='1')return; // local catalog: user search never calls an external store live; only scheduled imports fill the DB
 ensure_coupons();$q=trim($q);if(strlen($q)<2)return;
  $st=db()->prepare("SELECT checked_at FROM search_cache WHERE q=?");$st->execute(["v2:".strtolower($q)]);$last=(int)$st->fetchColumn();
  if($last>time()-600)return;db()->prepare("INSERT OR REPLACE INTO search_cache(q,checked_at) VALUES(?,?)")->execute(["v2:".strtolower($q),time()]);
@@ -2028,8 +2028,8 @@ function db_maintenance():array{$pdo=db();$out=[];
  try{$pdo->exec("PRAGMA incremental_vacuum(200)");$pdo->exec("PRAGMA optimize");}catch(Throwable $e){}
  try{$pdo->exec("INSERT INTO offers_fts(offers_fts) VALUES('rebuild')");}catch(Throwable $e){}
  return $out;}
-function api_rate_limit(int $limit=120,string $scope=''):bool{$key=getenv('PALV_API_KEY')?:'';$given=$_SERVER['HTTP_X_API_KEY']??'';if($scope===''&&$key!==''&&hash_equals($key,(string)$given))$limit*=10;
- $ip=palv_client_ip();$hash=hash('sha256',$scope.'|'.$ip);$bucket=(int)(time()/60);
+function api_rate_limit(int $limit=120,string $scope=''):bool{$key=getenv('SRC_API_KEY')?:'';$given=$_SERVER['HTTP_X_API_KEY']??'';if($scope===''&&$key!==''&&hash_equals($key,(string)$given))$limit*=10;
+ $ip=src_client_ip();$hash=hash('sha256',$scope.'|'.$ip);$bucket=(int)(time()/60);
  try{$pdo=db();$pdo->prepare("INSERT INTO api_rate(ip_hash,bucket,n) VALUES(?,?,1) ON CONFLICT(ip_hash,bucket) DO UPDATE SET n=n+1")->execute([$hash,$bucket]);
  $st=$pdo->prepare("SELECT n FROM api_rate WHERE ip_hash=? AND bucket=?");$st->execute([$hash,$bucket]);$n=(int)$st->fetchColumn();
  if($scope===''){header('X-RateLimit-Limit: '.$limit);header('X-RateLimit-Remaining: '.max(0,$limit-$n));}return $n<=$limit;}catch(Throwable $e){return true;}}

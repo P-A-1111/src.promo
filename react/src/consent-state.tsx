@@ -10,7 +10,7 @@
 //
 // in the EEA (EU + Norway, Iceland, Liechtenstein) and the UK. Geo is
 // resolved per visitor from the Cloudflare trace in the HTML head
-// (window.__palvConsentGeo), never from cached HTML. Outside that
+// (window.__srcConsentGeo), never from cached HTML. Outside that
 // zone there is no blocking banner: analytics/ads are functional by
 // default with opt-out (Privacy Choices / GPC / stored rejection)
 // always honored. Unknown geo stays fail-closed with the banner.
@@ -41,16 +41,16 @@ function categoriesFromCookie(): string[] | null {
 }
 function syncPurposes(cats: string[] | null) {
   tcfPurposes = purposesFromCategories(cats);
-  (window as unknown as { __palvTcfPurposes?: Purposes | null }).__palvTcfPurposes = tcfPurposes;
+  (window as unknown as { __srcTcfPurposes?: Purposes | null }).__srcTcfPurposes = tcfPurposes;
 }
 function tcfFromWindow(): Purposes | null {
-  const p = (window as unknown as { __palvTcfPurposes?: Purposes | null }).__palvTcfPurposes;
+  const p = (window as unknown as { __srcTcfPurposes?: Purposes | null }).__srcTcfPurposes;
   return p && typeof p === "object" ? p : null;
 }
 export type ConsentGeo = { country: string; required: boolean };
 let consentGeo: ConsentGeo | null =
   typeof window !== "undefined"
-    ? ((window as unknown as { __palvConsentGeo?: ConsentGeo | null }).__palvConsentGeo ?? null)
+    ? ((window as unknown as { __srcConsentGeo?: ConsentGeo | null }).__srcConsentGeo ?? null)
     : null;
 export const readConsentGeo = () => consentGeo;
 let geoPromise: Promise<ConsentGeo> | null = null;
@@ -59,7 +59,7 @@ function resolveGeo(): Promise<ConsentGeo> {
   if (geoPromise) return geoPromise;
   geoPromise = new Promise<ConsentGeo>((resolve) => {
     const done = (g: ConsentGeo) => { consentGeo = g; resolve(g); };
-    const fromWindow = (window as unknown as { __palvConsentGeo?: ConsentGeo | null }).__palvConsentGeo;
+    const fromWindow = (window as unknown as { __srcConsentGeo?: ConsentGeo | null }).__srcConsentGeo;
     if (fromWindow) { done(fromWindow); return; }
     const timer = setTimeout(() => done({ country: "XX", required: true }), 4000);
     document.addEventListener("palv-consent-geo", (e) => {
@@ -75,7 +75,7 @@ function resolveGeo(): Promise<ConsentGeo> {
 const localOptout = () => {
   try {
     if (localStorage.getItem("palv-optout") === "1") return true;
-    if (/(?:^|;\s*)palv-optout=1/.test(document.cookie)) {
+    if (/(?:^|;\s*)src-optout=1/.test(document.cookie)) {
       localStorage.setItem("palv-optout", "1");
       fetch("/api/pref?optout=1").catch(() => {});
       return true;
@@ -122,17 +122,17 @@ function markLoaded(name: string) { loadedThirdParty.add(name); }
 function revokeThirdParty(c: Consent | null) {
   const adsOff = !c || !c.ads || c.optout || gpc();
   const analyticsOff = !c || !c.analytics || gpc();
-  const headFlags = window as unknown as { __palvLkzLoaded?: boolean; __palvWhopLoaded?: boolean };
-  const revokeAds = adsOff && (headFlags.__palvLkzLoaded === true ||
+  const headFlags = window as unknown as { __srcLkzLoaded?: boolean; __srcWhopLoaded?: boolean };
+  const revokeAds = adsOff && (headFlags.__srcLkzLoaded === true ||
     ["gyg", "bramble", "adsense", "admiral"].some((n) => loadedThirdParty.has(n)));
-  const revokeAnalytics = analyticsOff && (headFlags.__palvWhopLoaded === true ||
+  const revokeAnalytics = analyticsOff && (headFlags.__srcWhopLoaded === true ||
     ["gtm", "yandex", "matomo"].some((n) => loadedThirdParty.has(n)));
   if (!revokeAds && !revokeAnalytics) return;
   const w = window as unknown as Record<string, unknown> & { dataLayer?: unknown[] };
   if (revokeAnalytics) {
     w[`disableYaCounter${YANDEX_METRIKA_ID}`] = true; // Yandex opt-out switch
     w.dataLayer = w.dataLayer || [];
-    w.dataLayer.push({ event: "palv_consent_revoked" });
+    w.dataLayer.push({ event: "src_consent_revoked" });
     w.dataLayer.push(["consent", "update", {
       ad_storage: "denied", ad_user_data: "denied",
       ad_personalization: "denied", analytics_storage: "denied",
@@ -258,7 +258,7 @@ function loadAdSense(c: Consent | null) {
   document.head.appendChild(s);
 }
 // Admiral adblock recovery (property A-6B061E610EA271912C3AEC90-2,
-// ~/workspace/palv-admiral-tag.html (both node --check clean), injected
+// ~/workspace/src-admiral-tag.html (both node --check clean), injected
 // verbatim as inline scripts only with advertisement consent, never
 // before a choice, on refusal, opt-out or GPC, and exactly once.
 const ADMIRAL_TAG_SCRIPTS = [
@@ -268,13 +268,13 @@ const ADMIRAL_TAG_SCRIPTS = [
 let admiralInjected = false;
 function loadAdmiral(c: Consent | null) {
   if (!c || !c.ads || c.optout || gpc() || admiralInjected) return;
-  if (document.querySelector('script[data-palv-admiral]')) { admiralInjected = true; return; }
+  if (document.querySelector('script[data-src-admiral]')) { admiralInjected = true; return; }
   admiralInjected = true;
   markLoaded("admiral");
   for (const code of ADMIRAL_TAG_SCRIPTS) {
     const s = document.createElement("script");
     s.type = "text/javascript";
-    s.dataset.palvAdmiral = "1";
+    s.dataset.srcAdmiral = "1";
     s.dataset.cfasync = "false";
     s.textContent = code;
     document.head.appendChild(s);

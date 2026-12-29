@@ -68,10 +68,10 @@ function merchant_api_multi(array $reqs):array{
 function merchant_register():array{
  $cfg=merchant_cfg();
  [$code,$j]=merchant_api('POST','https://merchantapi.googleapis.com/accounts/v1/accounts/'.$cfg['account'].'/developerRegistration:registerGcp',
-  ['developerEmail'=>'merchant@palves.iam.gserviceaccount.com']);
+  ['developerEmail'=>getenv('GOOGLE_MERCHANT_DEVELOPER_EMAIL')?:'']);
  return ['merchant-register','http '.$code,($code>=200&&$code<300)?1:0];
 }
-/* Honest targeting: palv is not the seller and partner feeds give no
+/* Honest targeting: SRC is not the seller and partner feeds give no
    per-item shipping cost, so we never invent one. We submit to
    countries where Google does not require shipping costs, only offers
    whose feed country and currency match that country, with a
@@ -94,8 +94,8 @@ function merchant_keep_countries():array{
     official/main language among the 15 translated, plus proven
     exceptions UA AE KZ US. Reconciles to 76 kept of 103 configured,
     27 removed, each with a per-country reason in
-    palv_country_decisions(). Never hand-edit a fixed list here. */
- return palv_kept_countries();
+    src_country_decisions(). Never hand-edit a fixed list here. */
+ return src_kept_countries();
 }
 function merchant_targets():array{
  /* Kept countries where Google does NOT require delivery costs
@@ -320,7 +320,7 @@ function merchant_apply_issue_fixes():array{
     if($cur['updated_at']&&strtotime((string)$cur['updated_at'])>time()-172800)continue;
     $off=(int)$cur['image_offset'];$excl=0;$resize=(int)$cur['resize'];
     if(in_array($code,['image_unwanted_overlays','low_image_quality','image_link_internal_error','image_link_crawling_not_allowed'],true)){
-     if(!preg_match('/^palv-(\d+)-/',$oid,$m))continue;
+     if(!preg_match('/^src-(\d+)-/',$oid,$m))continue;
      $st=db()->prepare("SELECT image,images FROM offers WHERE id=?");$st->execute([(int)$m[1]]);$row=$st->fetch();
      $imgs=$row?merchant_images((string)$row['image'],(string)($row['images']??'')):[];
      if($off+1<count($imgs))$off++;else $excl=1;
@@ -360,7 +360,7 @@ function merchant_target_language_ok(array $t):bool{
     Ukrainian). CY/el is kept in the account by tr, but the catalog
     has no Greek variant, so it receives nothing. */
  $base=strtolower(substr($t['language'],0,2));
- $langs=palv_country_languages()[$t['country']]??[];
+ $langs=src_country_languages()[$t['country']]??[];
  if(in_array($base,$langs,true))return true;
  return in_array($t['country'].'/'.$base,['AE/en','SA/en','KW/en','UA/uk'],true);
 }
@@ -386,7 +386,7 @@ function merchant_items():array{
    if(is_commercial_offer($r))continue;
    if(offer_is_out_of_stock($r))continue;
    if(function_exists('excluded_category_reason')&&excluded_category_reason((string)$r['title'],(string)$r['category'])!==null)continue;
-   $offerId='palv-'.(int)$r['id'].'-'.strtolower($t['country']);
+   $offerId='src-'.(int)$r['id'].'-'.strtolower($t['country']);
    $imgs=merchant_pick_images($r,$offerId,$fixes);
    if(!$imgs)continue;
    $img=$imgs[0];$scores[$offerId]=merchant_richness($r,$imgs);if($scores[$offerId]<5)continue;
@@ -499,7 +499,7 @@ function merchant_country_items(array $t,array $fixes):array{
   if(is_commercial_offer($r))continue;
   if(offer_is_out_of_stock($r))continue;
   if(function_exists('excluded_category_reason')&&excluded_category_reason((string)$r['title'],(string)$r['category'])!==null)continue;
-  $offerId='palv-'.(int)$r['id'].'-'.strtolower($t['country']);
+  $offerId='src-'.(int)$r['id'].'-'.strtolower($t['country']);
   $imgs=merchant_pick_images($r,$offerId,$fixes);if(!$imgs)continue;
   if(merchant_richness($r,$imgs)<5)continue;
   $title=mb_substr(display_title($r),0,150);if(mb_strlen($title)<8)continue;
@@ -638,7 +638,7 @@ function merchant_audit_counts():array{
  foreach($items as $it){
   $k=$it['feedLabel'].'/'.$it['contentLanguage'].'/'.$it['productAttributes']['price']['currencyCode'];
   $by[$k]=($by[$k]??0)+1;
-  if(preg_match('/palv-(\d+)-/',$it['offerId'],$m))$uniq[$m[1]]=1;
+  if(preg_match('/src-(\d+)-/',$it['offerId'],$m))$uniq[$m[1]]=1;
  }
  ksort($by);
  [$dc,$ds]=merchant_api('GET','https://merchantapi.googleapis.com/datasources/v1/accounts/'.$cfg['account'].'/dataSources/'.$cfg['data_source']);

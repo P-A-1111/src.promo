@@ -53,7 +53,7 @@ export function safeLinkUrl(value: unknown, fallback = "#"): string {
 
 // Feed image: public https, or a same-origin relative path. The fly
 // proxy form (https://fly.palv.org/...?url=<encoded>) stays as-is;
-// unwrapping ?url= is only allowed from a palv.org host (below).
+// unwrapping ?url= is only allowed from a src.promo host (below).
 export function safeImageUrl(value: unknown): string {
   if (typeof value !== "string" || !value) return "";
   const v = value.trim();
@@ -82,14 +82,14 @@ export function webpSrcSet(value: unknown, widths: number[]): string {
 }
 
 // Fallback when the proxy image fails: only unwrap ?url= when the outer
-// URL is on palv.org (our own proxy) and the inner one is public https.
+// URL is on src.promo (our own proxy) and the inner one is public https.
 // An arbitrary feed host must not be able to bounce the browser to an
 // attacker-chosen URL through this parameter.
 export function unwrapProxyImageUrl(value: string): string {
   try {
     const outer = new URL(value);
     const host = outer.hostname.toLowerCase();
-    if (outer.protocol !== "https:" || (host !== "palv.org" && !host.endsWith(".palv.org"))) return "";
+    if (outer.protocol !== "https:" || (host !== "src.promo" && !host.endsWith(".src.promo") && !host.endsWith(".palv.org"))) return "";
     const inner = outer.searchParams.get("url");
     return inner ? safeHttpsUrl(inner) : "";
   } catch { return ""; }

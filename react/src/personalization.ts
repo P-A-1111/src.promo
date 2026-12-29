@@ -36,17 +36,17 @@ export function anonymousId(create = false): string {
 // Personalization identifiers travel in headers, never in the URL:
 // query strings land in access logs, proxies and Referer headers.
 // Backend coordination: /api/hot and /api/recommendations should read
-// X-Palv-Uid / X-Palv-Cats / X-Palv-Seen (falling back to the old query
+// X-SRC-Uid / X-SRC-Cats / X-SRC-Seen (falling back to the old query
 // params server-side during transition is fine; the client no longer
 // sends them). Until then these requests simply rank unpersonalized.
 export function personalizationHeaders(): Record<string, string> {
   const uid = anonymousId(false);
   if (!uid) return {};
-  const headers: Record<string, string> = { "X-Palv-Uid": uid };
+  const headers: Record<string, string> = { "X-SRC-Uid": uid };
   const cats = interestCats();
-  if (cats.length) headers["X-Palv-Cats"] = cats.join(",");
+  if (cats.length) headers["X-SRC-Cats"] = cats.join(",");
   const seen = seenHotIds();
-  if (seen.length) headers["X-Palv-Seen"] = seen.join(",");
+  if (seen.length) headers["X-SRC-Seen"] = seen.join(",");
   return headers;
 }
 
@@ -129,7 +129,7 @@ export function initPersonalization() {
   window.addEventListener("palv-consent", forgetIfConsentWithdrawn);
   document.addEventListener("palv-tcf-consent", () => setTimeout(forgetIfConsentWithdrawn, 80));
   // Affiliate clicks are the strongest taste signal. Capture only the
-  // offer id from palv's own /go?id={id} redirect (legacy /go/{id} too); no page history, no
+  // offer id from SRC's own /go?id={id} redirect (legacy /go/{id} too); no page history, no
   // referrer, no fingerprint.
   captureOrigin();
   document.addEventListener("click", (event) => {
@@ -187,8 +187,8 @@ export function rememberHotIds(ids: number[]) {
 // analytics consent is on; refusal/GPC/opt-out stores nothing and no
 // click_id is created. dataLayer events are clean ecommerce-shaped
 // payloads ready for a future pixel; purchase is never fired here
-// (palv has no checkout - purchase only exists via network postback).
-const ORIGIN_KEY = "palv-origin";
+// (SRC has no checkout - purchase only exists via network postback).
+const ORIGIN_KEY = "src-origin";
 type Origin = { utm_source?: string; utm_medium?: string; utm_campaign?: string; referrer_host?: string; landing?: string };
 export function captureOrigin() {
   if (!analyticsAllowed()) { try { sessionStorage.removeItem(ORIGIN_KEY); } catch {} return; }
@@ -219,5 +219,5 @@ export function dataLayerEvent(event: string, data: Record<string, unknown> = {}
 function newClickId(): string {
   const bytes = new Uint8Array(12);
   crypto.getRandomValues(bytes);
-  return "palv" + [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return "SRC" + [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }

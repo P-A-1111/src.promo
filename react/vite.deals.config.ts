@@ -22,7 +22,7 @@ export default defineConfig({
     name: "async-css",
     transformIndexHtml(html: string) {
       return html.replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/g,
-        '<link rel="preload" as="style" crossorigin href="$1" data-async-css onload="this.onload=null;this.rel=\'stylesheet\';window.__palvCss=1"><noscript><link rel="stylesheet" crossorigin href="$1"></noscript>');
+        '<link rel="preload" as="style" crossorigin href="$1" data-async-css onload="this.onload=null;this.rel=\'stylesheet\';window.__srcCss=1"><noscript><link rel="stylesheet" crossorigin href="$1"></noscript>');
     },
   }],
   esbuild: { drop: ["debugger"], legalComments: "none" },
