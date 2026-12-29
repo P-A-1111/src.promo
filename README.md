@@ -1,0 +1,18 @@
+# src.promo
+
+Price-comparison and deals site: Go server (SSR, SEO, WebSocket live
+sections, MCP endpoint) plus a React/Vite front end (HeroUI, React Aria,
+Untitled UI components, MapLibre, ONNX Runtime Web visual search).
+
+## Layout
+- `go/` — Go server, embedded dist, CSP, sitemaps, schema, WebSocket.
+- `react/` — Vite apps: institutional site and deals app (`src/deals/`).
+
+## Run locally
+1. Copy `.env.example` to `.env` and fill your own values. No real
+   secrets, feed URLs with tokens, or credentials are in this repo.
+2. Front end: `cd react && npm install && npm run build:deals`
+3. Server: `cd go && go run .` (listens on `PORT`, default 9450).
+
+Affiliate feeds, checkout, auth and analytics are optional integrations
+configured only through environment variables.
