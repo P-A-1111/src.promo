@@ -39,3 +39,11 @@ every other check on the pull request is green; if a check fails, the
 pull request stays open. The default branch is protected by a ruleset
 (pull request with one approval, no force pushes or deletion), with a
 bypass for repository admins so maintainers can still push directly.
+
+## Trademark
+
+The AGPL-3.0 license covers the code only and grants no trademark rights.
+SRC, src.promo, the SRC logo and the service's visual identity are the
+exclusive property of the owner and may not be used commercially, or as
+the name or branding of any fork or deployment, without the owner's prior
+written authorization. Forks must rebrand. See `TRADEMARK.md`.
