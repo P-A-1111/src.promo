@@ -503,11 +503,11 @@ function Carousel({ title, sub, href, offers, error, auto = false, freshIds }: {
         <div className="sec-actions">
           <Button isIconOnly variant="ghost" className="arrow-btn" aria-label="Scroll back" onPress={() => scroll(-1)}><IconChevronLeft size={18} /></Button>
           <Button isIconOnly variant="ghost" className="arrow-btn" aria-label="Scroll forward" onPress={() => scroll(1)}><IconChevronRight size={18} /></Button>
-          <UntitledButton href={lp(href)} color="link-color" size="sm" aria-label={`Show all ${title}`}>Show all</UntitledButton>
+          <UntitledButton href={lp(href)} color="tertiary" size="sm" className="show-all-btn" aria-label={`Show all ${title}`}>Show all</UntitledButton>
         </div>
       </div>
       </BlurFade>
-      {sub && <p className="sec-sub">{sub}</p>}
+      
       {error && <p className="empty">Could not load offers right now. Try again in a minute.</p>}
       {!offers && !error && <div className="carousel" aria-busy="true">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skel car-skel"><Skeleton className="skel-img" /><Skeleton className="skel-line" /><Skeleton className="skel-line short" /><Skeleton className="skel-line price-line" /></div>)}</div>}
       
@@ -1192,7 +1192,6 @@ function Home() {
       {displayCats.map((c) => (
         <Carousel key={c.slug} title={c.label} href={c.href} offers={c.offers} error={false} freshIds={freshIds} />
       ))}
-      {srcStore.length > 0 && <Carousel title={srcStoreLabel()} href="/stores/src" offers={srcStore} error={false} freshIds={freshIds} />}
       {readyForMore && (
         <MoreOffers country={country} seed={visitSeed} personal={hotPersonal} excludeIds={used} />
       )}
