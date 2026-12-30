@@ -131,5 +131,21 @@ function tp_flights(string $origin,string $destination,string $departure,string 
   if(str_starts_with($resp,"\x1f\x8b")){$resp=src_gzdecode_limited($resp,8388608);if($resp===null)return[[],'api_error'];}
   $j=json_decode($resp,true);
   if(!is_array($j)||empty($j['success']))return[[],'api_error'];
-  return[$j['data']??[],null];
+  $data=$j['data']??[];
+  // Month fallback: exact-date prices are sparse on routes like
+  // FOR->MIA, so an empty exact date retries the whole month and
+  // keeps fares on/after the requested departure.
+  if(!$data&&$return===''&&preg_match('/^(\d{4}-\d{2})-\d{2}$/',$departure,$mm)){
+    $q['departure_at']=$mm[1];
+    $resp2=@file_get_contents('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?'.http_build_query($q),false,$ctx,0,8388608);
+    if($resp2!==false){
+      if(str_starts_with($resp2,"\x1f\x8b"))$resp2=src_gzdecode_limited($resp2,8388608);
+      $j2=$resp2?json_decode($resp2,true):null;
+      if(is_array($j2)&&!empty($j2['success'])){
+        $data=array_values(array_filter($j2['data']??[],fn($r)=>substr((string)($r['departure_at']??''),0,10)>=$departure));
+        if(!$data)$data=$j2['data']??[];
+      }
+    }
+  }
+  return[$data,null];
 }
