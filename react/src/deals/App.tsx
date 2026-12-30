@@ -794,11 +794,11 @@ function SearchBar({ initial = "", big = false, keywords }: { initial?: string; 
     </form>
     <div className="search-under">
       <ShimmerButton className="search-photo-under" href={lp("/visual-search")}><IconCamera size={15} /> {tr("photo")}</ShimmerButton>
-      <div className="cat-marquee" {...marqueeDragProps(1)} aria-label={keywords?.length ? "Trending searches" : "Categories"}>
+      <div className="cat-marquee" aria-label={keywords?.length ? "Trending searches" : "Categories"}>
         <Marquee repeat={3} duration={72} pauseOnHover>
           {keywords?.length
             ? keywords.map((kw) => <Link key={kw} href={lp(`/search?q=${encodeURIComponent(kw)}`)}>{kw}</Link>)
-            : CATS.map((c) => <Link key={c} href={lp(`/deals/${c}`)}>{c}</Link>)}
+            : CATS.map((c) => <Link key={c} href={lp(`/deals/${c}`)}>{shortCat(c)}</Link>)}
         </Marquee>
       </div>
     </div>
