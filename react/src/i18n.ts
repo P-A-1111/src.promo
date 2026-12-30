@@ -1,19 +1,5 @@
 import { lookupOwn } from "./lib/security";
 import en from "./locales/en.json";
-import pt from "./locales/pt.json";
-import es from "./locales/es.json";
-import fr from "./locales/fr.json";
-import de from "./locales/de.json";
-import it from "./locales/it.json";
-import ja from "./locales/ja.json";
-import ko from "./locales/ko.json";
-import zh from "./locales/zh.json";
-import ar from "./locales/ar.json";
-import hi from "./locales/hi.json";
-import ru from "./locales/ru.json";
-import tr from "./locales/tr.json";
-import nl from "./locales/nl.json";
-import pl from "./locales/pl.json";
 
 // UI translations live in ./locales/<lang>.json — one JSON file per
 // language, same keys everywhere. To add or fix a translation, edit the
@@ -49,7 +35,21 @@ export function currentLangPath(path: string): string {
 export type MsgKey = keyof typeof en;
 type Dict = Record<MsgKey, string>;
 
-export const DICTS: Record<Lang, Dict> = { en, pt, es, fr, de, it, ja, ko, zh, ar, hi, ru, tr, nl, pl };
+export const DICTS: Partial<Record<Lang, Dict>> = { en };
+const loaders: Record<string, () => Promise<{ default: Dict }>> = {
+  pt: () => import("./locales/pt.json"), es: () => import("./locales/es.json"),
+  fr: () => import("./locales/fr.json"), de: () => import("./locales/de.json"),
+  it: () => import("./locales/it.json"), ja: () => import("./locales/ja.json"),
+  ko: () => import("./locales/ko.json"), zh: () => import("./locales/zh.json"),
+  ar: () => import("./locales/ar.json"), hi: () => import("./locales/hi.json"),
+  ru: () => import("./locales/ru.json"), tr: () => import("./locales/tr.json"),
+  nl: () => import("./locales/nl.json"), pl: () => import("./locales/pl.json"),
+};
+export async function loadDict(lang: Lang): Promise<void> {
+  if (DICTS[lang] || !loaders[lang]) return;
+  try { DICTS[lang] = (await loaders[lang]()).default; } catch {}
+}
+if (typeof location !== "undefined") { void loadDict(langFromPath()); }
 export function t(lang: Lang, key: MsgKey): string {
   return lookupOwn(DICTS, lang)?.[key] || en[key];
 }
