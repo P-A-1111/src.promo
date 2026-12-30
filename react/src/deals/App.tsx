@@ -2372,7 +2372,7 @@ function OfferPage({ id }: { id: string }) {
           )}
         </div>
         <div>
-          <SrcCrumbs items={[{ label: "SRC", href: lp("/") }, ...(offer.category ? [{ label: shortCat(offer.category, offer.title), href: lp(`/deals/${storeSlug(shortCat(offer.category, offer.title))}`) }] : []), { label: offer.merchant }]} /><div className="offer-sub"><Link className="offer-store-link" href={lp(`/stores/${storeSlug(offer.merchant)}`)} aria-label={`${offer.merchant} deals on src.promo`}><StoreLogo merchant={offer.merchant} big full /></Link>{isSrcStore(offer) && <Badge color="warning" variant="soft" className="src-store-badge inline selected-badge"><AuroraText colors={["#d4af37", "#f5d67b", "#1677ff", "#d4af37"]} speed={0.5}>{selectedLabel()}</AuroraText></Badge>}{offer.category ? <> · <Link className="offer-cat-link" href={lp(`/deals/${storeSlug(shortCat(offer.category, offer.title))}`)}>{shortCat(offer.category, offer.title)}</Link></> : null}</div>
+          <SrcCrumbs items={[...(offer.category ? [{ label: shortCat(offer.category, offer.title), href: lp(`/deals/${storeSlug(shortCat(offer.category, offer.title))}`) }] : []), { label: offer.merchant }]} /><div className="offer-sub"><Link className="offer-store-link" href={lp(`/stores/${storeSlug(offer.merchant)}`)} aria-label={`${offer.merchant} deals on src.promo`}><StoreLogo merchant={offer.merchant} big full /></Link>{isSrcStore(offer) && <Badge color="warning" variant="soft" className="src-store-badge inline selected-badge">{selectedLabel()}</Badge>}{offer.category ? <> · <Link className="offer-cat-link" href={lp(`/deals/${storeSlug(shortCat(offer.category, offer.title))}`)}>{shortCat(offer.category, offer.title)}</Link></> : null}</div>
           <h1 className="offer-h1">{offer.title}</h1>
           {(offer.price_signal?.label || offer.discount_percent > 0) && (
             <div className="offer-off-line">
@@ -2389,7 +2389,7 @@ function OfferPage({ id }: { id: string }) {
             <>
               <UntitledButton color="primary" size="lg" className={`buy-btn${sameProduct.every((x) => usdApprox(offer) <= usdApprox(x)) ? " best-deal" : ""}`} aria-expanded={sameOpen} aria-controls="deal-options" onPress={() => setSameOpen(!sameOpen)}>
                 <span className="buy-main">{isSrcStore(offer) ? (LANG === "pt" ? "Comprar na SRC" : "Buy at SRC") : tr("viewDeal")}</span>
-                <span className="buy-price">{money(offer)}</span>
+                
                 <IconChevronRight size={18} className={sameOpen ? "rot90" : ""} />
               </UntitledButton>
               {sameOpen && (
@@ -2412,7 +2412,7 @@ function OfferPage({ id }: { id: string }) {
           ) : (
             <RainbowButton className="buy-btn best-deal" href={isSrcStore(offer) ? "#src-checkout" : safeLinkUrl(offer.go_url)} rel={isSrcStore(offer) ? "noopener" : "sponsored nofollow noopener"} onClick={() => { whopTrack("initiate_checkout", { value: offer.price ?? undefined, currency: offer.currency, event_id: "buy-" + offer.id + "-" + Date.now() }); whopTrack("outbound_click", { offer_id: offer.id, merchant: offer.merchant }); if (isSrcStore(offer)) setBuySignal((n) => n + 1); }}>
               <span className="buy-main">{isSrcStore(offer) ? (LANG === "pt" ? "Comprar na SRC" : "Buy at SRC") : tr("viewDeal")}</span>
-              <span className="buy-price">{money(offer)}</span>
+              
             </RainbowButton>
           )}
           <ul className="offer-facts">
@@ -2570,7 +2570,7 @@ function DisclosurePage() {
   return (
     <main>
       <section className="hero compact"><h1>Affiliate disclosure</h1></section>
-      <SrcCrumbs items={[{ label: "SRC", href: lp("/") }, { label: "Affiliate disclosure" }]} /><Card variant="secondary" className="guide-body">
+      <SrcCrumbs items={[{ label: "Affiliate disclosure" }]} /><Card variant="secondary" className="guide-body">
         <p>src.promo is a deals, price-comparison, coupon and travel search service. Offer, coupon and travel links are affiliate links: src.promo may earn a commission when you click, book or buy through them, at no extra cost to you. Current affiliate partners are Awin, AliExpress, Travelpayouts (including partner brands such as Aviasales and Booking.com), GetYourGuide and DiscoverCars, plus merchants reached through those networks.</p>
         <p>src.promo is not the seller or travel provider. Prices, discounts, coupon codes, stock and availability are partner-provided, can change or expire; the merchant or brand price and terms before payment control.</p>
         <p>Targeted-advertising and affiliate widgets load only with consent in the cookie banner; sale or sharing for cross-context behavioral advertising only with sale/share consent, never after opt-out or Global Privacy Control. See <Link href={lp("/privacy")}>Privacy</Link>, <Link href={lp("/cookies")}>Cookies</Link> and <Link href={lp("/privacy-choices")}>Your Privacy Choices</Link>.</p>
