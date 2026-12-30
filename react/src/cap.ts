@@ -136,14 +136,11 @@ export async function encryptSessionGate(): Promise<string> {
     <div class="src-gate-lock"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="#fff" stroke="none"/></svg></div>
     <h2>Encrypting your session</h2>
     <p id="src-gate-status">Securing your connection before checkout opens.</p>
-    <div class="src-gate-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-    <div class="src-gate-bar"><i></i></div>
     <div class="src-gate-cap" id="src-gate-cap"></div>
-    <div class="src-gate-steps"><b>Encrypt</b><span>Verify</span><span>Checkout</span></div>
   </div>`;
   document.body.appendChild(overlay);
   const status = overlay.querySelector("#src-gate-status") as HTMLElement;
-  const steps = overlay.querySelectorAll(".src-gate-steps > *");
+  const steps: any[] = [];
   const started = Date.now();
   let token = "";
   try {
@@ -151,7 +148,7 @@ export async function encryptSessionGate(): Promise<string> {
       status.textContent = "Verification service is busy — securing your session…";
       await wait(1600);
     } else {
-      steps[0].removeAttribute("style"); steps[1].innerHTML = "<b>Verify</b>";
+      
       status.textContent = "One quick human check, then your checkout opens.";
       await loadScript();
       // Cap visible on screen while it solves on its own; if it fails, the
@@ -160,6 +157,7 @@ export async function encryptSessionGate(): Promise<string> {
       box.setAttribute("data-cap-theme", "dark");
       box.setAttribute("data-cap-api-endpoint", ENDPOINT);
       overlay.querySelector("#src-gate-cap")?.appendChild(box);
+      setTimeout(() => { try { (box as any).click?.(); box.shadowRoot?.querySelector("button,input,[role=checkbox]")?.dispatchEvent(new MouseEvent("click", { bubbles: true })); } catch {} }, 400);
       token = await new Promise<string>((resolve) => {
         let done = false; const finish = (t: string) => { if (!done) { done = true; resolve(t); } };
         box.addEventListener("solve", (e: any) => finish(e.detail?.token || ""));
@@ -176,7 +174,7 @@ export async function encryptSessionGate(): Promise<string> {
   const elapsed = Date.now() - started;
   if (elapsed < 2600) await wait(2600 - elapsed);
   overlay.classList.add("done");
-  steps[2].innerHTML = "<b>Checkout</b>";
+  
   status.textContent = "Session secured. Opening checkout…";
   const lock = overlay.querySelector(".src-gate-lock") as HTMLElement;
   lock.innerHTML = `<svg class="src-gate-check" width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg>`;
