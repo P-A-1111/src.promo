@@ -519,6 +519,14 @@ User-agent: Webzio-Extended
 User-agent: Timpibot
 Crawl-delay: 1
 Disallow: /
+Allow: /offer/
+Allow: /stores/
+Allow: /api/
+Allow: /mcp
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /deals/
+Allow: /coupons
 Allow: /$
 Allow: /pt$
 Allow: /pt/$
