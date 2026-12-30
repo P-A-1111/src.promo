@@ -2449,3 +2449,5 @@ body,h1,h2,h3,.price,.sec-head h2,.hero h1,button,input,select{font-family:"Inte
 .trending-badge,.icon-badge.trending-badge{background:#26262b!important;color:#f5f5f7!important}
 .signal-badge,.price-signal{display:inline-flex;align-items:center;gap:8px}
 .signal-badge::before,.price-signal::before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e;flex:none;position:static}
+
+.selected-badge{background:#f5c542!important;color:#111!important;font-weight:800}
