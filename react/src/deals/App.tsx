@@ -289,7 +289,8 @@ function StoreLogo({ merchant, big = false, full = false, cube = false }: { merc
   if ((merchant || "").trim().toUpperCase() === "SRC")
     return <span className={`${big ? "store-logo big full" : "store-logo full"} src-store-logo`} aria-label="SRC"><img className="src-logo-img" src="https://static.palv.org/shop/src-logo.svg?v=2" alt="SRC" width="86" height="20" loading="lazy" decoding="async" /></span>;
   const key = STORE_KEYS.find(([re]) => re.test(merchant || ""))?.[1];
-  const src = key ? lookupOwn(STORE_ICONS, key) : undefined;
+  const rawSrc = key ? lookupOwn(STORE_ICONS, key) : undefined;
+  const src = rawSrc && !rawSrc.endsWith(".svg") && !rawSrc.endsWith(".webp") ? webpImageUrl(rawSrc, 360, 120) : rawSrc;
   const [failed, setFailed] = useState(false);
   // Full real logo replaces the store name; no logo on static = name fallback, never invented.
   const bgClass = key && STORE_BG_BLACK.has(key) ? " logo-on-black" : " logo-on-white";
