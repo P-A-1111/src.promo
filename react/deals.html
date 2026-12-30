@@ -34,13 +34,12 @@
 <meta property="og:title" content="SRC — Hot deals, coupons & price comparison | src.promo">
 <meta property="og:description" content="Hot deals, products, travel and coupons from partner stores, ranked by real discount. Prices confirmed at the store.">
 <meta property="og:url" content="https://src.promo/">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="6a97888e-site-verification" content="3fbab0258047e2b72af1cf9ba8d590b5">
 <meta name="mitgo-verification" content="d2b99a4e-8556-4dcc-bf74-5a2360c081d7">
 <meta name="lomadee" content="2324685">
 <meta name="google-adsense-account" content="">
 <meta name="msvalidate.01" content="68CE5E52DFEB8C7E1479D2963E3EF97B">
-<meta name="yandex-verification" content="0354c9aeaefb6a5b">
 <meta name="netpub_de3097181e9cb2301e3f1dd17a824009" content="de3097181e9cb2301e3f1dd17a824009_0cc1b42f7b1cf49046f81dcaf15a8b01" />
 <meta name='impact-site-verification' value='b3878f16-bd73-4169-8395-fa8686fac997'>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -87,13 +86,6 @@
 .skip-link:focus{position:fixed;left:12px;top:12px;width:auto;height:auto;padding:10px 16px;margin:0;overflow:visible;clip:auto;clip-path:none;z-index:999;background:#fff;color:#000;border-radius:999px;font-weight:700}
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
 
-#src-loader{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#0f0f12;transition:opacity .3s ease}
-#src-loader.done{opacity:0;pointer-events:none}
-#src-loader .src-loader-box{width:76px;height:76px;border-radius:22px;background:#17171d;border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-#src-loader .src-loader-ring{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.16);border-top-color:#fff;animation:src-loader-spin .8s linear infinite}
-@keyframes src-loader-spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){#src-loader{transition:none}#src-loader .src-loader-ring{animation:none}}
-</style>
 <noscript><style>#root{opacity:1}</style></noscript>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"src.promo","url":"https://src.promo","logo":"https://src.promo/src-logo.svg"}</script>
 <meta name="p:domain_verify" content="5cb25019b738248ee0bf5337f3680ef7"/>
@@ -103,9 +95,6 @@
 <meta name="agent:endpoint" content="https://src.promo/.well-known/search?q={query}"><meta name="agent:instructions" content="Search deals with GET /.well-known/search?q={query} (markdown) or /api/search?q={query} (JSON). MCP at https://src.promo/mcp."><meta name="agent:method" content="GET"><meta name="agent:documentation" content="https://src.promo/llms.txt"><link rel="ai-catalog" href="https://src.promo/.well-known/ai-catalog.json"><script>(function(){var mc=document.modelContext||navigator.modelContext;if(!mc||!mc.registerTool)return;function tool(name,description,props,run){try{mc.registerTool({name:name,description:description,inputSchema:{type:"object",properties:props},execute:run})}catch(e){}}tool("search_offers","Search src.promo deals by keyword",{q:{type:"string"}},function(a){return fetch("/api/search?q="+encodeURIComponent(a.q||"")).then(function(r){return r.json()})});tool("hot_deals","Current hot deals on src.promo",{},function(){return fetch("/api/hot").then(function(r){return r.json()})});})();</script></head>
 <body>
 <a class="skip-link" href="#root">Skip to content</a>
-<div id="src-loader" role="status" aria-label="Loading"><div class="src-loader-box"><div class="src-loader-ring" aria-hidden="true"></div></div></div>
-<script data-cfasync="false">!function(){var el=document.getElementById("src-loader");if(!el)return;var hidden=false;function done(){if(hidden)return;hidden=true;el.classList.add("done");setTimeout(function(){el.style.display="none"},380)}function show(){hidden=false;el.style.display="grid";requestAnimationFrame(function(){el.classList.remove("done")})}window.__srcLoaderDone=done;setTimeout(done,6000);addEventListener("pageshow",function(e){if(e.persisted)done()});document.addEventListener("click",function(e){try{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target==="_blank"||a.hasAttribute("download"))return;var u=new URL(a.href,location.href);if(u.origin!==location.origin)return;if(u.pathname===location.pathname&&u.search===location.search)return;if(/^\/(go|api)(\/|$)/.test(u.pathname))return;setTimeout(show,160)}catch(_){}},true)}();</script>
 <div id="root"></div>
 <script type="module" src="/src/deals/main.tsx"></script>
-<noscript><style>#src-loader{display:none}</style><p style="padding:16px;text-align:center">JavaScript is off: browse <a href="/deals">deals</a>, <a href="/stores">stores</a> and <a href="/coupons">coupons</a> with the links above.</p></noscript></body>
-</html>
+<noscript><p style="padding:16px;text-align:center">JavaScript is off: browse <a href="/deals">deals</a>, <a href="/stores">stores</a> and <a href="/coupons">coupons</a>.</p></noscript></body></html>
