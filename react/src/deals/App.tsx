@@ -647,7 +647,9 @@ function Grid({ offers, error, exhausted = false }: { offers: Offer[] | null; er
     </div>
   );
   if (!offers.length) return <p className="empty">No offers found.</p>;
-  const cells: React.ReactNode[] = offers.map((o, i) => (
+  const seenImg = new Set<string>(); const seenTitle = new Set<string>();
+  const uniqOffers = offers.filter((o) => { const img = (o.image || "").split("?")[0]; const t = o.title.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 60); if ((img && seenImg.has(img)) || (t && seenTitle.has(t))) return false; if (img) seenImg.add(img); if (t) seenTitle.add(t); return true; });
+  const cells: React.ReactNode[] = uniqOffers.map((o, i) => (
     <OfferCard key={o.id} o={o} eager={i < 4} topDiscount={o.discount_percent > 0 && o.discount_percent === Math.max(...offers.map((x) => x.discount_percent || 0))} />
   ));
   if (exhausted) {
