@@ -363,6 +363,52 @@ func money(v float64, cur string) string {
 	return fmt.Sprintf("%.2f %s", v, cur)
 }
 
+// langCurrency is the display currency of each language edition, so
+// SSR cards show one consistent currency per page instead of mixing
+// raw feed currencies (USD next to JPY 4666) in the same grid.
+var langCurrency = map[string]string{
+	"en": "USD", "pt": "BRL", "es": "EUR", "fr": "EUR", "de": "EUR",
+	"it": "EUR", "ja": "JPY", "ko": "KRW", "zh": "CNY", "ar": "AED",
+	"hi": "INR", "ru": "RUB", "tr": "TRY", "nl": "EUR", "pl": "PLN",
+}
+
+// ssrFXRates reads the same real ECB/Frankfurter rates the React app
+// uses from /api/locale (cached by ssrFetch). Nil when unavailable:
+// cards then keep the original feed currency, never an invented rate.
+func ssrFXRates(upstream string) map[string]float64 {
+	body := ssrFetch(upstream, "/api/locale")
+	if body == nil {
+		return nil
+	}
+	var d struct {
+		FX struct {
+			Rates map[string]float64 `json:"rates"`
+		} `json:"fx"`
+	}
+	if json.Unmarshal(body, &d) != nil || len(d.FX.Rates) == 0 {
+		return nil
+	}
+	return d.FX.Rates
+}
+
+func moneyConverted(upstream, lang string, v float64, cur string) string {
+	cur = safeCurrency(cur)
+	target := langCurrency[lang]
+	if target == "" {
+		target = "USD"
+	}
+	if cur == target {
+		return money(v, cur)
+	}
+	rates := ssrFXRates(upstream)
+	srcRate, srcOK := rates[cur]
+	tgtRate, tgtOK := rates[target]
+	if !srcOK || !tgtOK || srcRate <= 0 || tgtRate <= 0 {
+		return money(v, cur)
+	}
+	return money(v*tgtRate/srcRate, target)
+}
+
 func webpURL(u string, w int) string {
 	if u == "" || strings.HasPrefix(u, "/") || strings.Contains(u, ".svg") {
 		return u
@@ -391,8 +437,8 @@ func webpSrcSet(u string, widths ...int) string {
 	return strings.Join(parts, ", ")
 }
 
-func offerCard(o ssrOffer) string { return offerCardEager(o, false) }
-func offerCardEager(o ssrOffer, eager bool) string {
+func offerCard(upstream, lang string, o ssrOffer) string { return offerCardEager(upstream, lang, o, false) }
+func offerCardEager(upstream, lang string, o ssrOffer, eager bool) string {
 	var b strings.Builder
 	b.WriteString(`<article><a href="`)
 	b.WriteString(html.EscapeString(safeHref(o.URL, "/")))
@@ -419,25 +465,25 @@ func offerCardEager(o ssrOffer, eager bool) string {
 		b.WriteString(" · " + html.EscapeString(truncateRunes(o.Category, 200)))
 	}
 	b.WriteString(`</p><p><strong>`)
-	b.WriteString(money(o.Price, o.Currency))
+	b.WriteString(moneyConverted(upstream, lang, o.Price, o.Currency))
 	b.WriteString(`</strong>`)
 	if o.OldPrice > o.Price && o.DiscountPercent > 0 {
-		b.WriteString(" <s>" + money(o.OldPrice, o.Currency) + "</s> " + strconv.Itoa(o.DiscountPercent) + "% off (store list price)")
+		b.WriteString(" <s>" + moneyConverted(upstream, lang, o.OldPrice, o.Currency) + "</s> " + strconv.Itoa(o.DiscountPercent) + "% off (store list price)")
 	}
 	if o.PriceSignal != nil && o.PriceSignal.Label != "" {
-		b.WriteString(" · " + html.EscapeString(truncateRunes(strings.ReplaceAll(o.PriceSignal.Label, " (SRC history)", ""), 200)))
+		b.WriteString(" · " + html.EscapeString(truncateRunes(strings.NewReplacer(" (SRC history)", "", " (palv history)", "").Replace(o.PriceSignal.Label), 200)))
 	}
 	b.WriteString(`</p></article>`)
 	return b.String()
 }
 
-func offerList(offers []ssrOffer, limit int) string {
+func offerList(upstream, lang string, offers []ssrOffer, limit int) string {
 	var b strings.Builder
 	for i, o := range offers {
 		if i >= limit {
 			break
 		}
-		b.WriteString(offerCardEager(o, i < 2))
+		b.WriteString(offerCardEager(upstream, lang, o, i < 2))
 	}
 	return b.String()
 }
@@ -1108,7 +1154,7 @@ func setHead(page, title, desc, canonical, image string) string {
 		}
 	}
 	page = regexp.MustCompile(`<meta name="twitter:card" content="[^"]*">`).ReplaceAllString(page, "")
-	extra := `<meta name="author" content="src.promo"><meta name="publisher" content="src.promo"><meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">` +
+	extra := `<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">` +
 		`<meta property="og:locale" content="en_US"><meta name="twitter:title" content="` + esc(title) + `">` +
 		`<meta name="twitter:description" content="` + esc(desc) + `">` +
 		`<link rel="alternate" hreflang="en" href="` + esc(canonical) + `"><link rel="alternate" hreflang="x-default" href="` + esc(canonical) + `">`
@@ -1276,8 +1322,8 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 		switch {
 		case path == "/":
 			hot := ssrOffers(upstream, apiLangPath("/api/hot?limit=24", lang))
-			content = `<main><h1>` + html.EscapeString(tGo(lang, "heroTitle")) + `</h1><p>` + html.EscapeString(tGo(lang, "heroText")) + `</p><form role="search" action="` + localizedPath(lang, "/search") + `" method="get" accept-charset="UTF-8">` + charsetMarkerField(lang) + `<label for="site-search">` + html.EscapeString(tGo(lang, "searchDeals")) + `</label><input id="site-search" type="search" name="q" placeholder="` + html.EscapeString(tGo(lang, "searchDeals")) + `"><button type="submit">` + html.EscapeString(tGo(lang, "searchDeals")) + `</button></form><section><h2>How src.promo compares deals</h2><p>src.promo collects offers from partner stores and marketplaces, normalizes titles, prices, currencies, shipping signals and availability, and ranks the same product by the real price a shopper can verify at the store. Discounts are checked against price history when history exists, so an inflated list price does not automatically win the ranking. Each offer page shows the store, current price, previous price when the feed provides one, rating and order signals when available, and links to the same product in other stores so the cheapest option is visible before checkout.</p><p>The catalog covers electronics, home, fashion, beauty, sports, travel, hotels, cars, tours and coupons across multiple countries and languages. Prices can change or expire at the merchant, and shipping, taxes and final terms are always confirmed on the store page before payment. src.promo is not the seller for affiliate offers; when a product is sold directly by the SRC Store, that is labeled on the offer. Affiliate links may earn src.promo a commission at no extra cost to the shopper, and ranking is based on price, discount quality, availability and feed signals rather than commission alone.</p><p>Use search to find a product, open an offer to compare stores, and check the price history and specifications before buying. Store pages group current offers and coupons by merchant, category pages group the strongest current discounts, and travel pages compare partner fares and stays. Editorial and legal pages explain ranking, advertising, privacy, cookies, returns and contact options, and the support team can be reached from the contact page.</p></section><nav aria-label="Popular categories"><h2>Browse by category</h2><a href="/deals/tech">Tech deals</a> <a href="/deals/gaming">Gaming deals</a> <a href="/deals/home">Home deals</a> <a href="/deals/beauty">Beauty deals</a> <a href="/deals/sports">Sports deals</a> <a href="/deals/audio">Audio deals</a> <a href="/stores">All stores</a> <a href="/coupons">Coupons</a></nav><section><h2>` + html.EscapeString(tGo(lang, "hot")) + `</h2>` + offerList(hot, 24) + `</section></main>`
-			schema = itemListSchema(hot, 24) + siteNavigationSchema(lang) + `<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"src.promo","alternateName":"SRC","url":"https://src.promo/","inLanguage":""+lang+"","publisher":{"@type":"Organization","name":"src.promo","url":"https://src.promo","logo":{"@type":"ImageObject","url":"https://src.promo/src-logo.svg"},"contactPoint":{"@type":"ContactPoint","email":"support@palv.org","contactType":"customer support","url":"https://src.promo/contact"}},"potentialAction":{"@type":"SearchAction","target":"https://src.promo/search?q={search_term_string}","query-input":"required name=search_term_string"}}</script>`
+			content = `<main><h1>` + html.EscapeString(tGo(lang, "heroTitle")) + `</h1><p>` + html.EscapeString(tGo(lang, "heroText")) + `</p><form role="search" action="` + localizedPath(lang, "/search") + `" method="get" accept-charset="UTF-8">` + charsetMarkerField(lang) + `<label for="site-search">` + html.EscapeString(tGo(lang, "searchDeals")) + `</label><input id="site-search" type="search" name="q" placeholder="` + html.EscapeString(tGo(lang, "searchDeals")) + `"><button type="submit">` + html.EscapeString(tGo(lang, "searchDeals")) + `</button></form><section><h2>How src.promo compares deals</h2><p>src.promo collects offers from partner stores and marketplaces, normalizes titles, prices, currencies, shipping signals and availability, and ranks the same product by the real price a shopper can verify at the store. Discounts are checked against price history when history exists, so an inflated list price does not automatically win the ranking. Each offer page shows the store, current price, previous price when the feed provides one, rating and order signals when available, and links to the same product in other stores so the cheapest option is visible before checkout.</p><p>The catalog covers electronics, home, fashion, beauty, sports, travel, hotels, cars, tours and coupons across multiple countries and languages. Prices can change or expire at the merchant, and shipping, taxes and final terms are always confirmed on the store page before payment. src.promo is not the seller for affiliate offers; when a product is sold directly by the SRC Store, that is labeled on the offer. Affiliate links may earn src.promo a commission at no extra cost to the shopper, and ranking is based on price, discount quality, availability and feed signals rather than commission alone.</p><p>Use search to find a product, open an offer to compare stores, and check the price history and specifications before buying. Store pages group current offers and coupons by merchant, category pages group the strongest current discounts, and travel pages compare partner fares and stays. Editorial and legal pages explain ranking, advertising, privacy, cookies, returns and contact options, and the support team can be reached from the contact page.</p></section><nav aria-label="Popular categories"><h2>Browse by category</h2><a href="/deals/tech">Tech deals</a> <a href="/deals/gaming">Gaming deals</a> <a href="/deals/home">Home deals</a> <a href="/deals/beauty">Beauty deals</a> <a href="/deals/sports">Sports deals</a> <a href="/deals/audio">Audio deals</a> <a href="/stores">All stores</a> <a href="/coupons">Coupons</a></nav><section><h2>` + html.EscapeString(tGo(lang, "hot")) + `</h2>` + offerList(upstream, lang, hot, 24) + `</section></main>`
+			schema = itemListSchema(hot, 24) + siteNavigationSchema(lang) + `<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"src.promo","alternateName":"SRC","url":"https://src.promo/","inLanguage":"` + lang + `","publisher":{"@type":"Organization","name":"src.promo","url":"https://src.promo","logo":{"@type":"ImageObject","url":"https://src.promo/src-logo.svg"},"contactPoint":{"@type":"ContactPoint","email":"support@palv.org","contactType":"customer support","url":"https://src.promo/contact"}},"potentialAction":{"@type":"SearchAction","target":"https://src.promo/search?q={search_term_string}","query-input":"required name=search_term_string"}}</script>`
 			page = setHead(page, "src.promo — "+tGo(lang, "hot"), tGo(lang, "heroText"), canonicalURL(lang, "/", ""), "")
 		case strings.HasPrefix(path, "/offer/"):
 			rest := strings.TrimPrefix(path, "/offer/")
@@ -1376,7 +1422,7 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 				}
 				b.WriteString(`</p><p><strong>` + money(o.Price, o.Currency) + `</strong>`)
 				if o.OldPrice > o.Price && o.DiscountPercent > 0 {
-					b.WriteString(" <s>" + money(o.OldPrice, o.Currency) + "</s> " + strconv.Itoa(o.DiscountPercent) + "% off (store list price)")
+					b.WriteString(" <s>" + moneyConverted(upstream, lang, o.OldPrice, o.Currency) + "</s> " + strconv.Itoa(o.DiscountPercent) + "% off (store list price)")
 				}
 				b.WriteString(`</p>`)
 				// Visible partner-provided signals, matching the schema:
@@ -1448,7 +1494,7 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 					b.WriteString(`</tbody></table></section>`)
 				}
 				if len(similar) > 0 {
-					b.WriteString(`<section><h2>` + html.EscapeString(tGo(lang, "similar")) + `</h2>` + offerList(similar, 12) + `</section>`)
+					b.WriteString(`<section><h2>` + html.EscapeString(tGo(lang, "similar")) + `</h2>` + offerList(upstream, lang, similar, 12) + `</section>`)
 				}
 				b.WriteString(`</main>`)
 				content = b.String()
@@ -1482,7 +1528,7 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 				return
 			}
 			hot := ssrOffers(upstream, apiLangPath("/api/hot?limit=50", lang))
-			content = `<main><h1>Hot deals on SRC</h1><p>Current offers from partner stores on src.promo, ranked by real price drops, feed orders and discount. Prices and availability are confirmed at the store.</p><nav aria-label="Deal categories"><a href="/deals/tech">Tech deals</a> <a href="/deals/gaming">Gaming deals</a> <a href="/deals/home">Home deals</a> <a href="/deals/fashion">Fashion deals</a> <a href="/stores">All stores</a></nav><section><h2>Hot right now</h2>` + offerList(hot, 50) + `</section></main>`
+			content = `<main><h1>Hot deals on SRC</h1><p>Current offers from partner stores on src.promo, ranked by real price drops, feed orders and discount. Prices and availability are confirmed at the store.</p><nav aria-label="Deal categories"><a href="/deals/tech">Tech deals</a> <a href="/deals/gaming">Gaming deals</a> <a href="/deals/home">Home deals</a> <a href="/deals/fashion">Fashion deals</a> <a href="/stores">All stores</a></nav><section><h2>Hot right now</h2>` + offerList(upstream, lang, hot, 50) + `</section></main>`
 			schema = collectionSchema("Hot deals on SRC", "Current hot deals from partner stores on src.promo, ranked by real price drops and discount.", canonicalURL(lang, "/deals", ""), hot) + breadcrumbSchema([][2]string{{"Home", canonicalURL(lang, "/", "")}, {"Deals", canonicalURL(lang, "/deals", "")}})
 			page = setHead(page, "Hot deals & best offers | SRC src.promo", "Today's hot deals from partner stores, ranked by real price drops, orders and discount. Prices confirmed at the store.", canonicalURL(lang, "/deals", ""), "")
 		case path == "/stores":
@@ -1602,13 +1648,13 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 				b.WriteString(`</section>`)
 			}
 			if len(d.Best) > 0 {
-				b.WriteString(`<section><h2>Best ` + html.EscapeString(name) + ` deals right now</h2>` + offerList(d.Best, 12) + `</section>`)
+				b.WriteString(`<section><h2>Best ` + html.EscapeString(name) + ` deals right now</h2>` + offerList(upstream, lang, d.Best, 12) + `</section>`)
 			}
 			if len(d.BiggestDiscounts) > 0 {
-				b.WriteString(`<section><h2>Biggest discounts</h2>` + offerList(d.BiggestDiscounts, 12) + `</section>`)
+				b.WriteString(`<section><h2>Biggest discounts</h2>` + offerList(upstream, lang, d.BiggestDiscounts, 12) + `</section>`)
 			}
 			if len(d.TrendingOffers) > 0 {
-				b.WriteString(`<section><h2>Trending at this store</h2>` + offerList(d.TrendingOffers, 12) + `</section>`)
+				b.WriteString(`<section><h2>Trending at this store</h2>` + offerList(upstream, lang, d.TrendingOffers, 12) + `</section>`)
 			}
 			b.WriteString(`</main>`)
 			content = b.String()
@@ -1618,6 +1664,22 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 			}
 			schema = collectionSchema(name+" deals", desc, canonicalURL(lang, path, ""), d.Best) + breadcrumbSchema([][2]string{{"Home", canonicalURL(lang, "/", "")}, {name + " deals", canonicalURL(lang, path, "")}})
 			page = setHead(page, name+" deals, coupons & best offers | src.promo", desc, canonicalURL(lang, path, ""), "")
+		case path == "/deals" || path == "/deals/hot" || path == "/deals/recommended":
+			// Full section listing behind the home "Show all" links.
+			// Same ranking as the home carousel, paged in React; SSR
+			// ships the first block. Noindex: it duplicates the home
+			// ranking, the offer pages are the indexable surface.
+			noindex = true
+			api := "/api/hot?limit=50"
+			name := "Hot deals"
+			if path == "/deals/recommended" {
+				api = "/api/recommendations?limit=50"
+				name = "Recommended deals"
+			}
+			offers := ssrOffers(upstream, apiLangPath(api, lang))
+			content = `<main><h1>` + name + `</h1><p>Current offers from partner stores, biggest real discount first. Prices confirmed at the store.</p>` + offerList(upstream, lang, offers, 50) + `</main>`
+			schema = itemListSchema(offers, 50)
+			page = setHead(page, name+" | src.promo", name+" from partner stores on src.promo, biggest real discount first. Prices confirmed at the store.", canonicalURL(lang, path, ""), "")
 		case strings.HasPrefix(path, "/deals/") || strings.HasPrefix(path, "/products/"):
 			topic := truncateRunes(strings.Trim(strings.TrimPrefix(strings.TrimPrefix(path, "/deals/"), "/products/"), "/"), 100)
 			q := strings.ReplaceAll(topic, "-", " ")
@@ -1630,7 +1692,7 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 			if strings.HasPrefix(path, "/stores/") {
 				kindLabel = "store deals"
 			}
-			content = `<main><h1>` + html.EscapeString(name) + ` ` + kindLabel + `</h1><p>Best offers for ` + html.EscapeString(name) + ` from partner stores, biggest real discount first. Prices confirmed at the store.</p>` + offerList(offers, 50) + `</main>`
+			content = `<main><h1>` + html.EscapeString(name) + ` ` + kindLabel + `</h1><p>Best offers for ` + html.EscapeString(name) + ` from partner stores, biggest real discount first. Prices confirmed at the store.</p>` + offerList(upstream, lang, offers, 50) + `</main>`
 			schema = collectionSchema(name+" "+kindLabel+" on SRC", "Best "+name+" offers, prices and discounts from partner stores on src.promo.", canonicalURL(lang, path, ""), offers) + breadcrumbSchema([][2]string{{"Home", canonicalURL(lang, "/", "")}, {name, canonicalURL(lang, path, "")}})
 			page = setHead(page, name+" "+kindLabel+" & best offers | SRC src.promo", "Best "+name+" offers today: prices and discounts from partner stores, biggest real discount first. Prices confirmed at the store.", canonicalURL(lang, path, ""), "")
 		case path == "/search":
@@ -1638,7 +1700,7 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 			q := truncateRunes(strings.TrimSpace(fixSearchCharset(r)), 200)
 			if q != "" {
 				offers := ssrOffers(upstream, apiLangPath("/api/search?q="+url.QueryEscape(q)+"&limit=50", lang))
-				content = `<main><h1>Results for ` + html.EscapeString(q) + `</h1>` + offerList(offers, 50) + `</main>`
+				content = `<main><h1>Results for ` + html.EscapeString(q) + `</h1>` + offerList(upstream, lang, offers, 50) + `</main>`
 				schema = itemListSchema(offers, 50)
 				page = setHead(page, q+" deals & best offers | SRC src.promo", "Best offers for "+q+" from partner stores on SRC, ranked by real discount.", canonicalURL(lang, "/search", q), "")
 			} else {
@@ -1675,7 +1737,7 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 					b.WriteString(`<article><h2>` + html.EscapeString(truncateRunes(c.Title, 300)) + `</h2><p>Code: <code>` + html.EscapeString(truncateRunes(c.Code, 100)) + `</code></p></article>`)
 				}
 				if len(sd.Best) > 0 {
-					b.WriteString(`<section><h2>Best ` + html.EscapeString(name) + ` deals</h2>` + offerList(sd.Best, 12) + `</section>`)
+					b.WriteString(`<section><h2>Best ` + html.EscapeString(name) + ` deals</h2>` + offerList(upstream, lang, sd.Best, 12) + `</section>`)
 				}
 				b.WriteString(`</main>`)
 				content = b.String()
@@ -1683,7 +1745,7 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 				page = setHead(page, name+" coupons and promotions | src.promo", "Current "+name+" coupons, promotions and best deals on src.promo. Prices confirmed at the store.", canonicalURL(lang, path, ""), "")
 			} else {
 				hot := ssrOffers(upstream, apiLangPath("/api/hot?limit=8", lang))
-				content = `<main><h1>Coupons and promotions</h1><p>Current promotions and discounted offers from partner stores.</p>` + offerList(hot, 8) + `</main>`
+				content = `<main><h1>Coupons and promotions</h1><p>Current promotions and discounted offers from partner stores.</p>` + offerList(upstream, lang, hot, 8) + `</main>`
 				schema = itemListSchema(hot, 8)
 				page = setHead(page, "Coupons and promotions | src.promo", "Coupons, promotions and discounted offers from partner stores on src.promo.", "https://src.promo/coupons", "")
 			}
@@ -1742,7 +1804,7 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 				}
 				secDesc = tGo(lang, "heroText")
 			}
-			content = `<main><h1>` + html.EscapeString(name) + `</h1><p>` + html.EscapeString(secDesc) + `</p>` + offerList(offers, 12) + `</main>`
+			content = `<main><h1>` + html.EscapeString(name) + `</h1><p>` + html.EscapeString(secDesc) + `</p>` + offerList(upstream, lang, offers, 12) + `</main>`
 			schema = itemListSchema(offers, 12)
 			page = setHead(page, secTitle, secDesc, canonicalURL(lang, path, ""), "")
 		}
