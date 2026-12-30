@@ -2451,3 +2451,8 @@ body,h1,h2,h3,.price,.sec-head h2,.hero h1,button,input,select{font-family:"Inte
 .signal-badge::before,.price-signal::before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e;flex:none;position:static}
 
 .selected-badge{background:#f5c542!important;color:#111!important;font-weight:800}
+
+.store-logo img{max-height:18px!important;max-width:90px!important;width:auto!important;height:auto!important;object-fit:contain!important}
+.store-circle-logo img{max-height:34px!important;max-width:78%!important;width:auto!important;height:auto!important;object-fit:contain!important}
+.offer-media img,.offer-hero img{transform:none!important;scale:1!important}
+.offer-card:hover .offer-media img{transform:none!important}
