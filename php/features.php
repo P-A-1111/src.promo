@@ -55,7 +55,7 @@ function price_signal(array $r): ?array {
     if ($drop >= 5) {
       $days = min(30, $spanDays);
       return $cache[$id] = $base + ['kind' => 'drop',
-        'label' => 'Down ' . (int)round($drop) . '% in the last ' . $days . ($days === 1 ? ' day' : ' days') . ' (SRC history)',
+        'label' => 'Down ' . (int)round($drop) . '% in the last ' . $days . ($days === 1 ? ' day' : ' days'),
         'drop_percent' => (int)round($drop), 'reference_price' => $ref];
     }
   }
@@ -457,7 +457,7 @@ function photo_search(string $bytes, string $ship = ''): array {
   // how an earphone photo returned an air pump.
   $offers = [];
   foreach ($scored as $x) {
-    if ($x[1]['visual_score'] < 72) continue;
+    if ($x[1]['visual_score'] < 55) continue;
     $offers[] = $x[1];
   }
   // One card per product/model, however many locales list it.
@@ -1162,7 +1162,7 @@ function home_categories(array $f = []): array {
     $buckets = [];
     foreach ($d['subs'] as $sub) {
       realtime_search($sub);
-      $found = search_offers(['q' => $sub, 'limit' => 24, 'ship_country' => $f['ship_country'] ?? '']);
+      $found = search_offers(['q' => $sub, 'limit' => 48, 'ship_country' => $f['ship_country'] ?? '']);
       $bucket = [];
       foreach ($found['offers'] ?? [] as $row) {
         $raw = $row;
@@ -1177,6 +1177,29 @@ function home_categories(array $f = []): array {
         if ($sub === 'makeup' && preg_match('/\b(spray bottle|fridge|stand)\b/i', $raw['title'])) continue;
         $row['_sub'] = $sub;
         $bucket[] = $row;
+      }
+      // Global fallback: a category must not vanish for one country
+      // just because local rows filled the search page and failed
+      // showcase filters. Retry unfiltered and keep only global or
+      // same-country rows, never another country's local offers.
+      if (count($bucket) < 4 && !empty($f['ship_country'])) {
+        $have = [];
+        foreach ($bucket as $r0) $have[(int)$r0['id']] = 1;
+        $found2 = search_offers(['q' => $sub, 'limit' => 48, 'ship_country' => '']);
+        foreach ($found2['offers'] ?? [] as $row) {
+          if (isset($have[(int)$row['id']])) continue;
+          $cc = strtolower((string)($row['country'] ?? 'global'));
+          $sc = strtoupper((string)($row['ship_country'] ?? ''));
+          if ($cc !== 'global' && $cc !== '' && strtoupper($cc) !== strtoupper((string)$f['ship_country']) && $sc !== strtoupper((string)$f['ship_country'])) continue;
+          $raw = $row;
+          $raw['title'] = (string)($row['original_title'] ?? $row['title'] ?? '');
+          if (!showcase_ok($raw, $d['slug']) || !showcase_big_merchant($row)) continue;
+          if (!preg_match($subPatterns[$sub] ?? '/./', strtolower($raw['title']))) continue;
+          if ($sub !== 'yoga mat' && preg_match($accessory, $raw['title'])
+            && !preg_match('/\b(robot vacuum|air fryer|coffee maker|espresso machine|smartphone|laptop|tablet|action camera|digital camera)\b/i', $raw['title'])) continue;
+          $row['_sub'] = $sub;
+          $bucket[] = $row;
+        }
       }
       if ($bucket) $buckets[] = $bucket;
     }
@@ -1241,17 +1264,17 @@ function recommendations(array $f): array {
   // simply went missing from Recommended. Fill the rest from the
   // deterministic trending ranking, deduped by id/title.
   $topUp = function (array $primary) use ($f): array {
-    $limit = min(24, max(1, (int)($f['limit'] ?? 12)));
+    $limit = min(60, max(1, (int)($f['limit'] ?? 12)));
     $offset = src_offset($f['offset'] ?? 0, 1000);
     if (count($primary['offers'] ?? []) >= $limit) return $primary;
     $fb = $f; $fb['uid'] = ''; $fb['cats'] = ''; $fb['offset'] = $offset;
-    $fb['limit'] = min(24, $limit + 13); $fb['_no_topup'] = 1;
+    $fb['limit'] = min(60, $limit + 13); $fb['_no_topup'] = 1;
     $fallback = recommendations($fb);
     return recommendation_merge_page($primary,$fallback,$offset,$limit);
   };
   $gorse = function_exists('gorse_recommendations') ? gorse_recommendations($f) : null;
   if ($gorse !== null) return !empty($f['_no_topup'])?$gorse:$topUp($gorse);
-  $limit = min(24, max(1, (int)($f['limit'] ?? 12)));
+  $limit = min(60, max(1, (int)($f['limit'] ?? 12)));
   $offset = src_offset($f['offset'] ?? 0, 1000);
   $collect = min(120, $offset + $limit + 24);
   $cats = array_values(array_filter(array_map(
