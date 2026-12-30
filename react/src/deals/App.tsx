@@ -1006,7 +1006,7 @@ function StoreCircles({ country }: { country: string }) {
         const famous = ["aliexpress", "geekbuying", "acer", "joom", "spartoo", "g-star", "gstar", "chicme", "kenwood", "brinox", "nadula", "colorway"];
         const rank = (name: string) => { const i = famous.findIndex((f) => name.toLowerCase().includes(f)); return i < 0 ? 99 : i; };
         const seen = new Set<string>();
-        setStores((d.stores || []).filter((st) => st.name.trim().toUpperCase() !== "SRC" && st.slug !== "src").filter((st) => !seen.has(st.slug) && seen.add(st.slug)).slice().sort((a, b) => ((b.local ? 1 : 0) - (a.local ? 1 : 0)) || (rank(a.name) - rank(b.name)) || (b.offers - a.offers)));
+        setStores((d.stores || []).filter((st) => st.name.trim().toUpperCase() !== "SRC" && st.slug !== "src").filter((st) => { const base = st.name.toLowerCase().replace(/\b(international|nl|fr|pl|ua|es|it|pt|us|ca|de|uk|br|global|worldwide)\b/g, "").replace(/[^a-z0-9]/g, ""); return !seen.has(base) && seen.add(base); }).slice().sort((a, b) => ((b.local ? 1 : 0) - (a.local ? 1 : 0)) || (rank(a.name) - rank(b.name)) || (b.offers - a.offers)));
       }).catch(() => {}).finally(() => { if (live) setStoresLoaded(true); });
     return () => { live = false; };
   }, [country]);
@@ -1653,14 +1653,14 @@ function VisualSearchPage() {
     <main>
       <section className="hero compact">
         <h1>Search by photo or link</h1>
-        <p>Upload a product photo and SRC finds similar offers. Or paste a product link. Your photo stays on your device; only a visual embedding and category are sent.</p>
+        
       </section>
       <div className="visual-tools">
         <label className="visual-upload" onPointerEnter={prefetchVisualModels} onFocus={prefetchVisualModels}>
           <IconCamera size={22} />
           <span>{busy ? "Searching…" : "Upload a product photo"}</span>
-          <small>JPG, PNG or WebP, up to 8 MB</small>
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden
+          <small>Up to 100 MB</small>
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp,image/tiff,image/svg+xml,.jpg,.jpeg,.png,.webp,.gif,.avif,.bmp,.tif,.tiff,.heic,.heif" hidden
             onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return;
               setPreview(URL.createObjectURL(f));
               let blob: Blob = f;
@@ -1682,7 +1682,7 @@ function VisualSearchPage() {
               const embedding = clip && clip.score >= 0.17 ? await embedPhotoDino(blob, setProgress) : null;
               const ocr = await ocrPromise;
               setBusy(false); setProgress(null);
-              if (!clip || clip.score < 0.17) { setResult({ offers: [], note: "Could not recognize the product in that photo. Try a clearer photo." }); return; }
+              if (!clip || clip.score < 0.17) { setResult({ offers: [], note: "No match found. Try another photo." }); return; }
               const margin = clip.top[0].score - (clip.top[1]?.score ?? 0);
               if (clip.score < 0.24 || margin < 0.03) {
                 // Split confidence: let the person choose, do not guess one.
@@ -1695,7 +1695,7 @@ function VisualSearchPage() {
         <form className="visual-link" onSubmit={(e) => { e.preventDefault(); if (link.trim()) runLink(link.trim()); }}>
           <label htmlFor="visual-url"><IconLink size={16} /> Product link</label>
           <Input id="visual-url" type="url" placeholder="https://store.example/product" value={link} onChange={(e) => setLink(e.target.value)} required />
-          <Button type="submit" variant="primary" isDisabled={busy}>{busy ? "Searching…" : "Find similar"}</Button>
+          <Button type="submit" variant="primary" className="find-similar-btn" isDisabled={busy}>{busy ? "Searching…" : "Find similar"}</Button>
         </form>
       </div>
       {busy && progress
@@ -1723,7 +1723,7 @@ function VisualSearchPage() {
       {result?.offers && result.offers.length > 0 && (
         <section><div className="sec-head"><h2>{tr("similar")}</h2></div><Grid offers={result.offers} error={false} /></section>
       )}
-      {result?.offers && !result.offers.length && <p className="empty">No similar offers in the catalog yet. Try a clearer product photo or the product name in search.</p>}
+      {result?.offers && !result.offers.length && <p className="empty">No similar offers found.</p>}
     </main>
   );
 }
@@ -2420,12 +2420,12 @@ function OfferPage({ id }: { id: string }) {
           {isSrcStore(offer) && <div id="src-checkout"><SrcCheckoutEmbed offer={offer} openSignal={buySignal} /></div>}
           {offer.description && (
             <section className="offer-desc">
-              <SrcAccordion items={[{ id: "about", title: tr("aboutProduct"), body: <div className="desc-body">{offer.description.split(/\n+/).filter(Boolean).slice(0, 4).map((para, i) => <p key={i}>{para}</p>)}</div> }]} />
+              <SrcAccordion items={[{ id: "about", title: tr("aboutProduct"), body: <div className="desc-body">{offer.description.replace(/SKU ID: [0-9]+,?/g, "").replace(/App price: [A-Z]{3} [0-9.]+,?/g, "").replace(/Discount: [0-9]+%,?/g, "").split(/\n+/).filter(Boolean).slice(0, 4).map((para, i) => <p key={i}>{para}</p>)}</div> }]} />
             </section>
           )}
           {specs.length > 0 && (
             <section className="offer-specs">
-              <SrcAccordion items={[{ id: "specs", title: tr("specifications"), body: <dl>{specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl> }]} />
+              <SrcAccordion items={[{ id: "specs", title: tr("specifications"), body: <dl>{specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{/seller store/i.test(k) ? <Link href={safeLinkUrl(offer.go_url)} rel="sponsored nofollow noopener">{v}</Link> : /subcategory/i.test(k) ? <Link href={lp(`/deals/${storeSlug(v)}`)}>{v}</Link> : v}</dd></div>)}</dl> }]} />
             </section>
           )}
         </div>
@@ -2433,7 +2433,7 @@ function OfferPage({ id }: { id: string }) {
       {(
         <section className="similar-sec"><div className="sec-head"><h2>{tr("similar")}</h2></div>
           <Grid offers={similar.length ? similar : null} error={false} />
-          <div className="load-more"><div ref={sim.sentinelRef} aria-hidden="true" /><div ref={similarSentinelRef} aria-hidden="true" />
+          <div className="home-ad"><AdBlock offer={offer} /></div><div className="load-more"><div ref={sim.sentinelRef} aria-hidden="true" /><div ref={similarSentinelRef} aria-hidden="true" />
             <Button variant="secondary" size="lg" isDisabled={sim.loadingMore || extraBusy} onPress={() => sim.hasMore ? sim.loadMore() : loadExtraSimilar(12)}>
               {sim.loadingMore || extraBusy ? tr("loading") : tr("loadMoreOffers")}
             </Button></div>
