@@ -75,7 +75,8 @@ type Offer = {
 };
 
 type LocaleState = { country: string; currency: string; rates: Record<string, number>; fxDate: string | null; setCountry: (c: string) => void; setCurrency: (c: string) => void };
-const LocaleCtx = createContext<LocaleState>({ country: "US", currency: "USD", rates: { USD: 1 }, fxDate: null, setCountry: () => {}, setCurrency: () => {} });
+const FX_FALLBACK: Record<string, number> = { USD: 1, BRL: 5.67, EUR: 0.94, GBP: 0.78, CAD: 1.44, AUD: 1.54, CHF: 0.86, CNY: 6.69, JPY: 162.6, KRW: 1338.6, INR: 93.5, MXN: 19.9, PLN: 4.16, TRY: 51.7, AED: 3.67, SAR: 3.75, ZAR: 17.8, ARS: 1630, CLP: 1015, COP: 3408, PEN: 3.5, UYU: 41.5, SEK: 10.5, NOK: 9.9, DKK: 7.0, NZD: 1.86, SGD: 1.3, HKD: 7.84, THB: 34.0, IDR: 18462, PHP: 64.4, MYR: 4.17, VND: 25974, RUB: 82.1, UAH: 45.0, CZK: 23.0, HUF: 342.6, RON: 5.0, ILS: 3.32, TWD: 33.1 };
+const LocaleCtx = createContext<LocaleState>({ country: "US", currency: "USD", rates: FX_FALLBACK, fxDate: null, setCountry: () => {}, setCurrency: () => {} });
 const useLocale = () => useContext(LocaleCtx);
 function useReducedMotion() {
   const [reduce, setReduce] = useState(() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -83,9 +84,9 @@ function useReducedMotion() {
   return reduce;
 }
 
-// scrubs the CSS animation's currentTime via WAAPI; on release, play()
-// resumes the normal loop from where it stopped. loopFraction = fraction
-// of the track width one cycle travels (keywords 4 copies = 1/4, stores 2 = 1/2).
+// scrubba o currentTime da animacao CSS via WAAPI; ao soltar, play()
+// retoma o loop normal de onde parou. loopFraction = fracao da largura
+// do track que um ciclo percorre (keywords 4 copias = 1/4, lojas 2 = 1/2).
 type MarqueeDrag = { pointerId: number; startX: number; anim: Animation | null; startTime: number; duration: number; loopPx: number; moved: boolean };
 const marqueeDrags = new WeakMap<HTMLElement, MarqueeDrag>();
 function marqueeDragProps(loopFraction: number) {
@@ -95,7 +96,7 @@ function marqueeDragProps(loopFraction: number) {
     if (!st || st.pointerId !== e.pointerId) return;
     marqueeDrags.delete(viewport);
     if (st.moved) {
-      // Dragged: the click that comes on release must not open the link.
+      // Arrastou: o clique que vem no soltar nao pode abrir o link.
       const suppress = (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); };
       viewport.addEventListener("click", suppress, { capture: true, once: true });
       setTimeout(() => viewport.removeEventListener("click", suppress, true), 350);
@@ -198,8 +199,8 @@ const shortCat = (c?: string, title = "") => {
   if (!c) return "";
   const mapped = lookupOwn(SHORT_CAT, c);
   if (mapped) return mapped;
-  // Long feed category ("Home & Garden, Furniture / Home Storage /
-  // Kitchen Storage"): show only the short final segment, never clipped.
+  // Categoria longa de feed ("Home & Garden, Furniture / Home Storage /
+  // Kitchen Storage"): mostra so o segmento final curto, nunca cortado.
   const parts = c.split("/").map((x) => x.trim()).filter(Boolean);
   const last = parts[parts.length - 1] || c;
   return lookupOwn(SHORT_CAT, last) || last.replace(/\s+(Storage|Accessories|Supplies)$/i, "");
@@ -237,11 +238,11 @@ function useOffers(url: string) {
 }
 
 const STORE_ICONS: Record<string,string> = { aliexpress:"https://static.palv.org/stores/aliexpress-full.svg", alibaba:"https://static.palv.org/stores/alibaba.svg", canon:"https://static.palv.org/stores/canon.svg", huawei:"https://static.palv.org/stores/huawei.svg", diesel:"https://static.palv.org/stores/diesel.svg", gshopper:"https://static.palv.org/stores/gshopper.svg", booking:"https://static.palv.org/stores/booking.svg", travelpayouts:"https://static.palv.org/stores/travelpayouts.png", geekbuying:"https://static.palv.org/stores/geekbuying.png", chicme:"https://static.palv.org/stores/chicme.png", nadula:"https://static.palv.org/stores/nadula.svg", acer:"https://static.palv.org/stores/acer.svg", colorway:"https://static.palv.org/stores/colorway.svg", gstar:"https://static.palv.org/stores/gstar-raw.svg", joom:"https://static.palv.org/stores/joom.svg", spartoo:"https://static.palv.org/stores/spartoo.svg", harfington:"https://static.palv.org/stores/harfington.svg", italojewelry:"https://static.palv.org/stores/italojewelry.png", justfashionnow:"https://static.palv.org/stores/justfashionnow.png", noracora:"https://static.palv.org/stores/noracora.png", stylewe:"https://static.palv.org/stores/stylewe.png", woodestic:"https://static.palv.org/stores/woodestic.png", brinox:"https://static.palv.org/stores/brinox.svg", gamesporium:"https://static.palv.org/stores/gamesporium.png", kenwood:"https://static.palv.org/stores/kenwood.svg", sunsky:"https://static.palv.org/stores/sunsky.png", allpowers:"https://static.palv.org/stores/allpowers.png", yesstyle:"https://static.palv.org/stores/yesstyle-v2.webp" };
-// Each logo's background decided by analyzing the real file's color
-// spectrum (mean luminance, % white/black, its own background):
-// "black" = a light logo goes on black; the rest (dark/colored) on white.
-// YesStyle off black: the old PNG had its own black background with
-// the brand's original white background, dark text on the white chip.
+// Fundo de cada logo decidido pela analise do espectro de cor do
+// arquivo real (luminancia media, % branco/preto, fundo proprio):
+// "black" = logo clara vai no preto; resto (escura/colorida) no branco.
+// YesStyle fora do preto: o PNG antigo tinha fundo preto proprio com
+// o fundo branco original da marca, texto escuro no chip branco.
 const STORE_BG_BLACK = new Set(["diesel","geekbuying","nadula","colorway","kenwood","spartoo","gamesporium","amoedo","candide","casasbahia","catran","funko","littleduck","lojaodosesportes","malwee","sofanacaixa","americanas","allegrak","doctorslon","icases","intertop","nazih","promofarma","aviasales"]);
 const STORE_KEYS: [RegExp,string][] = [[/aliexpress/i,"aliexpress"],[/alibaba/i,"alibaba"],[/canon/i,"canon"],[/huawei/i,"huawei"],[/diesel/i,"diesel"],[/gshopper/i,"gshopper"],[/booking/i,"booking"],[/aviasales/i,"aviasales"],[/travelpayouts/i,"travelpayouts"],[/box\.co/i,"box"],[/very/i,"very"],[/wayfair/i,"wayfair"],[/ecovacs/i,"ecovacs"],[/zygo/i,"zygo"],[/discover ?cars/i,"discovercars"],[/geekbuying/i,"geekbuying"],[/chic ?me/i,"chicme"],[/nadula/i,"nadula"],[/\bacer\b/i,"acer"],[/colorway/i,"colorway"],[/g-?star/i,"gstar"],[/\bjoom\b/i,"joom"],[/spartoo/i,"spartoo"],[/harfington/i,"harfington"],[/italo/i,"italojewelry"],[/just ?fashion ?now/i,"justfashionnow"],[/noracora/i,"noracora"],[/stylewe/i,"stylewe"],[/woodestic/i,"woodestic"],[/brinox/i,"brinox"],[/gamesporium/i,"gamesporium"],[/kenwood/i,"kenwood"],[/sunsky/i,"sunsky"],[/allpowers/i,"allpowers"],[/yesstyle/i,"yesstyle"]];
 const faviconLogo = (key: string) => `https://static.palv.org/stores/${key}.webp`;
@@ -334,8 +335,8 @@ function rememberInterest(o: Offer) {
 function imageKey(u: string): string {
   try {
     const url = new URL(u);
-    // p.palv.org converter: the real photo goes in ?url=; keying by the
-    // "/" path collapsed the whole gallery into a single photo (1/1).
+    // Conversor p.palv.org: a foto real vai no ?url=; chavear pelo
+    // path "/" colapsava a galeria inteira numa foto so (1/1).
     if (url.hostname === "p.palv.org" || url.hostname === "fly.palv.org") {
       const inner = url.searchParams.get("url");
       if (inner) return imageKey(inner);
@@ -464,7 +465,7 @@ function OfferCard({ o: orig, topDiscount = false, eager = false }: { o: Offer; 
     : card;
 }
 
-// Short seasonal keywords for the marquee (not a product name).
+// Keywords sazonais curtas pro marquee (não nome de produto).
 function seasonalKeywords(): string[] {
   const m = new Date().getMonth() + 1;
   if (m === 12) return ["christmas gift", "gift ideas", "secret santa", "stocking stuffer", "christmas decor", "gift for him", "gift for her", "gift for kids", "holiday deals", "new year party"];
@@ -478,6 +479,7 @@ function seasonalKeywords(): string[] {
   return ["gift ideas", "hot deals", "new arrivals", "best sellers", "under $25", "trending now"];
 }
 function Carousel({ title, sub, href, offers, error, auto = false, freshIds }: { title: string; sub?: string; href: string; offers: Offer[] | null; error: boolean; auto?: boolean; freshIds?: Set<number> }) {
+  if (offers && !offers.length && !error) return null;
   const ref = useRef<HTMLDivElement>(null);
   const paused = useRef(false);
   const reduce = useReducedMotion();
@@ -501,14 +503,14 @@ function Carousel({ title, sub, href, offers, error, auto = false, freshIds }: {
         <div className="sec-actions">
           <Button isIconOnly variant="ghost" className="arrow-btn" aria-label="Scroll back" onPress={() => scroll(-1)}><IconChevronLeft size={18} /></Button>
           <Button isIconOnly variant="ghost" className="arrow-btn" aria-label="Scroll forward" onPress={() => scroll(1)}><IconChevronRight size={18} /></Button>
-          <Link href={lp(href)} aria-label={`Show all ${title}`}><AnimatedGradientText>Show all</AnimatedGradientText></Link>
+          <UntitledButton href={lp(href)} color="link-color" size="sm" aria-label={`Show all ${title}`}>Show all</UntitledButton>
         </div>
       </div>
       </BlurFade>
       {sub && <p className="sec-sub">{sub}</p>}
       {error && <p className="empty">Could not load offers right now. Try again in a minute.</p>}
       {!offers && !error && <div className="carousel" aria-busy="true">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skel car-skel"><Skeleton className="skel-img" /><Skeleton className="skel-line" /><Skeleton className="skel-line short" /><Skeleton className="skel-line price-line" /></div>)}</div>}
-      {offers && !offers.length && <p className="empty">No real offers here yet. Nothing invented — check back as partner feeds refresh.</p>}
+      
       {offers && offers.length > 0 && (
         <ScrollShadow orientation="horizontal" className="carousel" ref={ref} onPointerDown={() => { paused.current = true; }} onPointerUp={() => { paused.current = false; }} onPointerLeave={() => { paused.current = false; }} onMouseEnter={() => { paused.current = true; }} onMouseLeave={() => { paused.current = false; }} onFocus={() => { paused.current = true; }} onBlur={() => { paused.current = false; }}>{offers.map((o, i) => <div className={freshIds?.has(o.id) ? "car-item live-fresh" : "car-item"} key={o.id}><OfferCard o={o} eager={i < 4} topDiscount={o.discount_percent > 0 && o.discount_percent === Math.max(...offers.map((x) => x.discount_percent || 0))} /></div>)}{Array.from({ length: Math.max(0, 4 - offers.length) }).map((_, i) => <div className="car-item" key={"ph" + i} aria-hidden="true"><Card variant="secondary" className="offer-card placeholder-card"><div className="placeholder-media"><img src="https://static.palv.org/shop/src-logo.svg?v=2" alt="" width="86" height="20" loading="lazy" /></div><div className="offer-body placeholder-body"><Skeleton className="skel-line" /><Skeleton className="skel-line short" /><p>{LANG === "pt" ? "Novos selecionados em breve" : "New Selected drops soon"}</p></div></Card></div>)}</ScrollShadow>
       )}
@@ -521,7 +523,7 @@ function Carousel({ title, sub, href, offers, error, auto = false, freshIds }: {
 // without consent this stays a labeled placeholder and no request is made.
 // after advertisement consent. data-keywords/data-sub are filled automatically
 // from the page (path, search query, category/merchant of the house offer).
-const ADS_PAUSED = true;
+const ADS_PAUSED = true; // Exo/VAST paused for AdSense review (2026-12-20)
 const EXO_SRC = "https://a.magsrv.com/ad-provider.js";
 const EXO_ZONE = "6143540";
 function adContext(offer?: Offer) {
@@ -643,7 +645,7 @@ function Grid({ offers, error, exhausted = false }: { offers: Offer[] | null; er
       ))}
     </div>
   );
-  if (!offers.length) return <p className="empty">No real offers here yet. Nothing invented — check back as partner feeds refresh.</p>;
+  if (!offers.length) return <p className="empty">No offers found.</p>;
   const cells: React.ReactNode[] = offers.map((o, i) => (
     <OfferCard key={o.id} o={o} eager={i < 4} topDiscount={o.discount_percent > 0 && o.discount_percent === Math.max(...offers.map((x) => x.discount_percent || 0))} />
   ));
@@ -987,7 +989,7 @@ function StoreCircles({ country }: { country: string }) {
     const tick = (now: number) => {
       const dt = Math.min(50, now - last); last = now;
       if (now > pausedUntil && el.scrollWidth > el.clientWidth + 4) {
-        el.scrollLeft += dir * dt * 0.03; // ~30px/s, slowly
+        el.scrollLeft += dir * dt * 0.03; // ~30px/s, devagar
         if (el.scrollLeft >= el.scrollWidth - el.clientWidth - 1) dir = -1;
         if (el.scrollLeft <= 0) dir = 1;
       }
@@ -1139,10 +1141,10 @@ function Home() {
   }, [country, homePage, wsFallback]);
   const [homeCats, setHomeCats] = useState<{ slug: string; label: string; href: string; offers: Offer[] }[] | null>(null);
   useEffect(() => {
-    if (homePage > 1 || !wsFallback) return;
+    if (homePage > 1) return;
     getJSON<{ categories: typeof homeCats }>(`/api/home-categories?ship_country=${country}`)
       .then((d) => setHomeCats((d.categories || []).filter((c) => c && c.offers && c.offers.length >= 4))).catch(() => setHomeCats([]));
-  }, [country, homePage, wsFallback]);
+  }, [country, homePage]);
   const [recoPool, setRecoPool] = useState<Offer[] | null>(null);
   const [recoError, setRecoError] = useState(false);
   useEffect(() => {
@@ -1166,11 +1168,12 @@ function Home() {
   const srcStore = (live?.selected?.offers || srcStoreHttp).filter(isSrcStore);
   const hotOffers = live?.hot?.offers?.length ? live.hot.offers : rotatePick(hotPool, visitSeed, 24, new Set());
   const used = new Set((hotOffers || []).map((o) => o.id));
-  const reco = live?.recommended?.offers ?? rotatePick(recoPool, visitSeed + 17, 12, used);
+  const liveReco = (live?.recommended?.offers || []).filter((o) => !used.has(o.id) && !srcStore.some((x) => x.id === o.id));
+  const reco = liveReco.length >= 4 ? liveReco : (rotatePick(recoPool, visitSeed + 17, 12, used) ?? (liveReco.length ? liveReco : null));
   (reco || []).forEach((o) => used.add(o.id));
   const liveCats = live ? Object.entries(live).filter(([k]) => k.startsWith("category:")).map(([k, v]) => ({ slug: k.slice(9), label: v.label || k.slice(9), href: v.href || "/deals", offers: v.offers })).filter((c) => c.offers.length >= 4) : null;
   const rotatedCats = homeCats ? [...homeCats.slice(Math.abs(visitSeed) % Math.max(1, homeCats.length)), ...homeCats.slice(0, Math.abs(visitSeed) % Math.max(1, homeCats.length))] : null;
-  const displayCats = liveCats ?? (rotatedCats || []).slice(0, 3).map((c, i) => {
+  const displayCats = (liveCats && liveCats.length >= 3 ? liveCats : null) ?? (rotatedCats || []).slice(0, 3).map((c, i) => {
     const offers = rotatePick(c.offers, visitSeed + 31 + i * 13, 12, used) || [];
     offers.forEach((o) => used.add(o.id));
     return { ...c, offers };
@@ -1184,13 +1187,12 @@ function Home() {
         <SearchBar big keywords={seasonalKeywords()} />
       </section>
       <StoreCircles country={country} />
-      {srcStore.length === 0 && !live && !wsFallback && <Carousel title={srcStoreLabel()} sub={LANG === "pt" ? "Comprado direto na SRC. Lojas parceiras entram na comparação." : "Bought direct from SRC. Partner stores stay in the comparison."} href="/stores/src" offers={null} error={false} />}
-      {srcStore.length > 0 && <Carousel title={srcStoreLabel()} sub={LANG === "pt" ? "Comprado direto na SRC. Lojas parceiras entram na comparação." : "Bought direct from SRC. Partner stores stay in the comparison."} href="/stores/src" offers={srcStore} error={false} freshIds={freshIds} />}
-      <Carousel title={tr("hot")} href="/" offers={hotOffers} error={hotError && !live} freshIds={freshIds} />
-      <Carousel title={tr("recommended")} href="/" offers={reco} error={recoError && !live} freshIds={freshIds} />
+      <Carousel title={tr("hot")} href="/deals/hot" offers={hotOffers} error={hotError && !live} freshIds={freshIds} />
+      <Carousel title={tr("recommended")} href="/deals/recommended" offers={reco} error={recoError && !live} freshIds={freshIds} />
       {displayCats.map((c) => (
         <Carousel key={c.slug} title={c.label} href={c.href} offers={c.offers} error={false} freshIds={freshIds} />
       ))}
+      {srcStore.length > 0 && <Carousel title={srcStoreLabel()} href="/stores/src" offers={srcStore} error={false} freshIds={freshIds} />}
       {readyForMore && (
         <MoreOffers country={country} seed={visitSeed} personal={hotPersonal} excludeIds={used} />
       )}
@@ -1553,7 +1555,7 @@ function cleanVisualOffers(offers: Offer[] | undefined, country: string): Offer[
 function VisualLoading({ preview, progress, countryName }: { preview: string; progress: VisualProgress; countryName: string }) {
   const reduce = useReducedMotion();
   const stages: { key: VisualStage; label: string; sub?: string }[] = [
-    { key: "download", label: "Preparing on-device AI", sub: progress.totalMB > 0.5 ? `${progress.loadedMB.toFixed(1)} of ${progress.totalMB.toFixed(1)} MB · one-time download, cached on your device` : "One-time download, cached on your device after that" },
+    { key: "download", label: "Preparing on-device AI", sub: progress.totalMB > 0.5 ? `${progress.loadedMB.toFixed(1)} of ${progress.totalMB.toFixed(1)} MB · one-time download, saved on your device` : "One-time download, saved on your device after that" },
     { key: "classify", label: "Recognizing the product" },
     { key: "match", label: "Matching similar photos" },
     { key: "search", label: `Finding offers for ${countryName}` },
@@ -1747,7 +1749,7 @@ function StorePage({ slug }: { slug: string }) {
     <main>
       <section className="hero compact store-hero">
         <h1><StoreLogo merchant={name} big full /> deals</h1>
-        <p>Best {name} offers right now, ranked by real price drops, feed orders and discount. Prices confirmed at the store.</p>
+        
         {d.store && <div className="chips store-stats">
           <Chip variant="soft" size="lg"><Chip.Label>{d.store.offers} offers</Chip.Label></Chip>
           {d.store.max_discount_percent > 0 && <Chip variant="soft" color="success" size="lg"><Chip.Label>up to -{d.store.max_discount_percent}% vs store list</Chip.Label></Chip>}
@@ -1774,14 +1776,31 @@ function StorePage({ slug }: { slug: string }) {
               {c.url && safeLinkUrl(c.url, "") && <UntitledButton color="primary" size="md" className="btn btn-primary" href={safeLinkUrl(c.url)} target="_blank" rel="sponsored nofollow noopener">Use coupon</UntitledButton>}
             </Card.Content></Card>))}
         </div></section>}
-      {best.length > 0 && <Carousel title={`Best ${name} deals right now`} sub="Ranked by real price-history drops, feed orders, clicks and discount." href={`/stores/${slug}`} offers={best} error={false} />}
-      {discounts.length > 0 && <Carousel title="Biggest discounts" sub="Versus the store list price in the feed — final price confirmed at the store." href={`/stores/${slug}`} offers={discounts} error={false} />}
-      {trending.length > 0 && <Carousel title="Trending at this store" sub="1,000+ orders in the store feed." href={`/stores/${slug}`} offers={trending} error={false} />}
+      {best.length > 0 && <Carousel title={`Best ${name} deals right now`} href={`/stores/${slug}`} offers={best} error={false} />}
+      {discounts.length > 0 && <Carousel title="Biggest discounts" href={`/stores/${slug}`} offers={discounts} error={false} />}
+      {trending.length > 0 && <Carousel title="Trending at this store" href={`/stores/${slug}`} offers={trending} error={false} />}
       <section><div className="sec-head"><h2>All {name} offers</h2></div>
         <Grid offers={offers} error={false} exhausted={!!offers?.length && !hasMore && !loadingMore} />
-        {offers && !offers.length && <p className="empty">No {name} offers for your country in the catalog yet. Nothing invented — check back as partner feeds refresh.</p>}
+        
         <LoadMore hasMore={hasMore} loading={loadingMore} onClick={loadMore} sentinelRef={sentinelRef} label={`Load more ${name} offers`} />
       </section>
+    </main>
+  );
+}
+
+function SectionListPage({ section }: { section: "hot" | "recommended" }) {
+  const { country } = useLocale();
+  const api = section === "hot" ? `/api/hot?ship_country=${country}` : `/api/recommendations?ship_country=${country}`;
+  const { offers, error, hasMore, loadingMore, loadMore, sentinelRef } =
+    usePagedOffers(apiLang(api));
+  return (
+    <main>
+      <section className="hero compact">
+        <h1>{section === "hot" ? tr("hot") : tr("recommended")}</h1>
+        <SearchBar initial="" />
+      </section>
+      <Grid offers={offers} error={error && !offers} exhausted={!!offers?.length && !hasMore && !loadingMore} />
+      <LoadMore hasMore={hasMore} loading={loadingMore} onClick={loadMore} sentinelRef={sentinelRef} />
     </main>
   );
 }
@@ -1813,11 +1832,11 @@ function CouponsPage() {
   const has = !!coupons?.length;
   return (
     <main>
-      <section className="hero compact"><h1>Coupons{coupons && !has && <> <Badge variant="soft">Soon</Badge></>}</h1>
-        <p>{has ? `${coupons!.length} live coupon codes from partner stores. Copy the code, then shop through the store link so the discount applies at checkout.` : "Coupon codes are soon: no partner coupon feed is live yet, so no codes are shown rather than invented ones. Partner promos below are real offers."}</p>
+      <section className="hero compact"><h1>Coupons</h1>
+
         <Input className="coupon-search" type="search" placeholder="Search store, code or product promo" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search coupons" />
       </section>
-      {coupons && !has && <p className="empty">Coupon codes: <Badge variant="soft">Soon</Badge> — waiting on partner coupon feeds.</p>}
+      
       {has && !shown.length && <p className="empty">No coupon matches “{q}”.</p>}
       <div className="grid">
         {shown.map((c, i) => (
@@ -1834,43 +1853,47 @@ function CouponsPage() {
             </Card.Content></Card>
         ))}
       </div>
-      <section><div className="sec-head"><h2>{q.trim() ? `Promos for “${q.trim()}”` : "Partner promos"}</h2></div>{promos.offers && !promos.offers.length ? <p className="empty">No real promo matches “{q}” in the catalog yet.</p> : <Grid offers={promos.offers} error={promos.error} />}</section>
+      {promos.offers && promos.offers.length > 0 && <section><div className="sec-head"><h2>{q.trim() ? `Promos for “${q.trim()}”` : "Partner promos"}</h2></div><Grid offers={promos.offers} error={promos.error} /></section>}
     </main>
   );
 }
 
 const TRAVEL_META: Record<string, { name: string; desc: string; icon: React.ReactNode }> = {
-  flights: { name: "Flights", desc: "Compare flight prices by route and date. Final price confirmed before payment.", icon: <IconPlane size={22} /> },
-  hotels: { name: "Hotels", desc: "Search hotels and stays worldwide. Final price, taxes and cancellation terms shown before payment.", icon: <IconBed size={22} /> },
-  cars: { name: "Car Rent", desc: "Search car rentals by pickup city. Compare insurance, mileage, deposit and fuel policy before booking.", icon: <IconCar size={22} /> },
-  tours: { name: "Tours", desc: "Search tours, tickets and activities. Check meeting point, duration and cancellation terms before booking.", icon: <IconTicket size={22} /> },
+  flights: { name: "Flights", desc: "", icon: <IconPlane size={22} /> },
+  hotels: { name: "Hotels", desc: "", icon: <IconBed size={22} /> },
+  cars: { name: "Car Rent", desc: "", icon: <IconCar size={22} /> },
+  tours: { name: "Tours", desc: "", icon: <IconTicket size={22} /> },
 };
 
 const AIRPORTS:[string,string,string,number,number][]=[["FOR","Fortaleza","Pinto Martins",-3.78,-38.53],["GRU","São Paulo","Guarulhos",-23.44,-46.47],["CGH","São Paulo","Congonhas",-23.63,-46.66],["GIG","Rio de Janeiro","Galeão",-22.81,-43.25],["SDU","Rio de Janeiro","Santos Dumont",-22.91,-43.16],["BSB","Brasília","JK",-15.87,-47.92],["SSA","Salvador","Deputado Luís Eduardo",-12.91,-38.33],["REC","Recife","Guararapes",-8.13,-34.92],["POA","Porto Alegre","Salgado Filho",-29.99,-51.17],["CWB","Curitiba","Afonso Pena",-25.53,-49.17],["BEL","Belém","Val de Cans",-1.38,-48.48],["MAO","Manaus","Eduardo Gomes",-3.04,-60.05],["VCP","Campinas","Viracopos",-23.01,-47.13],["CNF","Belo Horizonte","Confins",-19.62,-43.97],["LIS","Lisbon","Humberto Delgado",38.77,-9.13],["OPO","Porto","Francisco Sá Carneiro",41.25,-8.68],["MAD","Madrid","Barajas",40.5,-3.57],["BCN","Barcelona","El Prat",41.3,2.08],["CDG","Paris","Charles de Gaulle",49.01,2.55],["LHR","London","Heathrow",51.47,-0.45],["AMS","Amsterdam","Schiphol",52.31,4.76],["FRA","Frankfurt","Main",50.03,8.56],["FCO","Rome","Fiumicino",41.8,12.25],["MXP","Milan","Malpensa",45.63,8.72],["JFK","New York","JFK",40.64,-73.78],["LGA","New York","LaGuardia",40.78,-73.87],["EWR","Newark","Liberty",40.69,-74.17],["MIA","Miami","Miami Intl",25.79,-80.29],["MCO","Orlando","Orlando Intl",28.55,-81.31],["LAX","Los Angeles","LAX",33.94,-118.41],["SFO","San Francisco","SFO",37.62,-122.38],["ORD","Chicago","O'Hare",41.97,-87.91],["ATL","Atlanta","Hartsfield",33.64,-84.43],["DFW","Dallas","Fort Worth",32.9,-97.04],["YYZ","Toronto","Pearson",43.68,-79.63],["YVR","Vancouver","Vancouver Intl",49.19,-123.18],["MEX","Mexico City","Benito Juárez",19.44,-99.07],["CUN","Cancún","Cancún Intl",21.04,-86.87],["BOG","Bogotá","El Dorado",4.7,-74.14],["LIM","Lima","Jorge Chávez",-12.02,-77.11],["SCL","Santiago","Arturo Merino",-33.39,-70.79],["EZE","Buenos Aires","Ezeiza",-34.82,-58.54],["MVD","Montevideo","Carrasco",-34.84,-56.03],["DXB","Dubai","Dubai Intl",25.25,55.36],["DOH","Doha","Hamad",25.27,51.61],["IST","Istanbul","Istanbul",41.28,28.75],["NRT","Tokyo","Narita",35.77,140.39],["HND","Tokyo","Haneda",35.55,139.78],["ICN","Seoul","Incheon",37.46,126.44],["SIN","Singapore","Changi",1.36,103.99],["BKK","Bangkok","Suvarnabhumi",13.69,100.75],["HKG","Hong Kong","Hong Kong Intl",22.31,113.91],["SYD","Sydney","Kingsford Smith",-33.95,151.18],["MEL","Melbourne","Melbourne",-37.67,144.84],["AKL","Auckland","Auckland",-37.01,174.79],["JNB","Johannesburg","OR Tambo",-26.14,28.24],["CAI","Cairo","Cairo Intl",30.12,31.41],["DEL","Delhi","Indira Gandhi",28.57,77.1],["BOM","Mumbai","Chhatrapati Shivaji",19.09,72.87]];
 const POPULAR_DEST=["JFK","MIA","LAX","LIS","CDG","LHR","BOG","GRU"];
+const COUNTRY_AIRPORT: Record<string,string> = { BR:"GRU", US:"JFK", GB:"LHR", PT:"LIS", ES:"MAD", FR:"CDG", DE:"FRA", IT:"FCO", NL:"AMS", CA:"YYZ", MX:"MEX", AR:"EZE", CL:"SCL", CO:"BOG", PE:"LIM", AE:"DXB", TR:"IST", JP:"NRT", KR:"ICN", CN:"HKG", IN:"DEL", AU:"SYD", ZA:"JNB", EG:"CAI", TH:"BKK", SG:"SIN" };
 function ExploreFlights(){
- const qp=new URLSearchParams(location.search);const origin=(qp.get("origin")||"FOR").toUpperCase();const dep=qp.get("departure")||new Date(Date.now()+7*864e5).toISOString().slice(0,10);
+ const { country, currency } = useLocale();
+ const qp=new URLSearchParams(location.search);const origin=(qp.get("origin")||COUNTRY_AIRPORT[country]||"JFK").toUpperCase();const dep=qp.get("departure")||new Date(Date.now()+7*864e5).toISOString().slice(0,10);
  const [prices,setPrices]=useState<Record<string,number>>({});
- useEffect(()=>{let dead=false;POPULAR_DEST.filter(d=>d!==origin).slice(0,6).forEach(d=>{getJSON<{flights:FlightResult[]}>(`/api/flights/search?origin=${origin}&destination=${d}&departure=${dep}&currency=USD`).then(r=>{if(!dead&&r.flights?.length)setPrices(p=>({...p,[d]:Math.min(...r.flights.map(f=>f.price))}))}).catch(()=>{})});return()=>{dead=true}},[origin,dep]);
- return <section><div className="sec-head"><h2>Explore from {origin}</h2><Badge variant="soft">Cached prices</Badge></div>
- <Suspense fallback={<div className="explore-map" aria-busy="true"/>}><ExploreMap origin={(()=>{const a=AIRPORTS.find(x=>x[0]===origin);return a?{code:a[0],city:a[1],lat:a[3],lng:a[4],label:a[0],href:""}:null})()} pins={POPULAR_DEST.filter(d=>d!==origin).map(d=>{const a=AIRPORTS.find(x=>x[0]===d)!;return{code:d,city:a[1],lat:a[3],lng:a[4],label:prices[d]?fmtCur(prices[d],"USD"):d,href:lp(`/flights?origin=${origin}&destination=${d}&departure=${dep}`)}})}/></Suspense>
- <div className="chips">{POPULAR_DEST.filter(d=>d!==origin).map(d=>{const a=AIRPORTS.find(x=>x[0]===d)!;return <Link key={d} className="chip" href={lp(`/flights?origin=${origin}&destination=${d}&departure=${dep}`)}><Chip variant="soft" size="lg"><Chip.Label>{a[1]} {prices[d]?fmtCur(prices[d],"USD"):"· Soon"}</Chip.Label></Chip></Link>})}</div>
- <p className="fine">Pins show the cheapest cached fare found for that route and date. No pin price means no cached fare yet — nothing is invented.</p></section>;
+ useEffect(()=>{let dead=false;POPULAR_DEST.filter(d=>d!==origin).slice(0,6).forEach(d=>{getJSON<{flights:FlightResult[]}>(`/api/flights/search?origin=${origin}&destination=${d}&departure=${dep}&currency=${currency}`).then(r=>{if(!dead&&r.flights?.length)setPrices(p=>({...p,[d]:Math.min(...r.flights.map(f=>f.price))}))}).catch(()=>{})});return()=>{dead=true}},[origin,dep]);
+ return <section><div className="sec-head"><h2>Explore from {origin}</h2></div>
+ <Suspense fallback={<div className="explore-map" aria-busy="true"/>}><ExploreMap origin={(()=>{const a=AIRPORTS.find(x=>x[0]===origin);return a?{code:a[0],city:a[1],lat:a[3],lng:a[4],label:a[0],href:""}:null})()} pins={POPULAR_DEST.filter(d=>d!==origin).map(d=>{const a=AIRPORTS.find(x=>x[0]===d)!;return{code:d,city:a[1],lat:a[3],lng:a[4],label:prices[d]?fmtCur(prices[d],currency):d,href:lp(`/flights?origin=${origin}&destination=${d}&departure=${dep}`)}})}/></Suspense>
+ <div className="chips">{POPULAR_DEST.filter(d=>d!==origin).map(d=>{const a=AIRPORTS.find(x=>x[0]===d)!;return <Link key={d} className="chip" href={lp(`/flights?origin=${origin}&destination=${d}&departure=${dep}`)}><Chip variant="soft" size="lg"><Chip.Label>{a[1]}{prices[d]?" · "+fmtCur(prices[d],currency):""}</Chip.Label></Chip></Link>})}</div>
+ </section>;
 }
 function PriceDrops(){
  const [saved,setSaved]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("src-price-watch")||"[]")}catch{return[]}});
  const qp=new URLSearchParams(location.search);const route=qp.get("origin")&&qp.get("destination")?`${qp.get("origin")} → ${qp.get("destination")}`:"";
  const toggle=()=>{if(!route)return;const next=saved.includes(route)?saved.filter(r=>r!==route):[...saved,route];setSaved(next);try{localStorage.setItem("src-price-watch",JSON.stringify(next))}catch{}};
- return <section><div className="sec-head"><h2>Price drops</h2><Badge variant="soft">Soon</Badge></div><div className="travel-soon"><strong>Watch a route</strong><p>Drop alerts need fare history, which is still building. Save routes here and check back — no fake drops are shown.</p>{route&&<UntitledButton color="primary" size="md" className="btn btn-primary" onPress={toggle}>{saved.includes(route)?"Watching":"Watch"} {route}</UntitledButton>}{!!saved.length&&<p>Watching: {saved.join(" · ")}</p>}</div></section>;
+ if (!route && !saved.length) return null;
+ return <section><div className="sec-head"><h2>Price drops</h2></div><div className="travel-soon">{route&&<UntitledButton color="primary" size="md" className="btn btn-primary" onPress={toggle}>{saved.includes(route)?"Watching":"Watch"} {route}</UntitledButton>}{!!saved.length&&<p>Watching: {saved.join(" · ")}</p>}</div></section>;
 }
 function TravelForm({ type, city = "" }: { type: string; city?: string }) {
+  const { country } = useLocale();
   const qp = new URLSearchParams(location.search);
   const plus = (d: number) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
   const today = plus(0);
   const field = "travel-field";
   if (type === "flights") return (
     <form className="travel-form" method="get" action={lp("/flights")}>
-      <AirportCombo name="origin" label="From" initial={qp.get("origin") || "FOR"} airports={AIRPORTS} popular={POPULAR_DEST} geo />
+      <AirportCombo name="origin" label="From" initial={qp.get("origin") || COUNTRY_AIRPORT[country] || "JFK"} airports={AIRPORTS} popular={POPULAR_DEST} geo />
       <AirportCombo name="destination" label="To" initial={qp.get("destination") || ""} airports={AIRPORTS} popular={POPULAR_DEST} />
       <TravelSelect name="trip" label="Trip" initial={qp.get("return")?"round":"oneway"} options={[["oneway","One way"],["round","Round trip"]]} />
       <Suspense fallback={<span className={field}>Dates<span className="src-cal-btn">Loading…</span></span>}><TravelCalendar startName="departure" endName="return" startLabel="Departure" endLabel="Return" initialStart={qp.get("departure") || plus(7)} initialEnd={qp.get("return")} flexName="flex" /></Suspense>
@@ -1886,7 +1909,6 @@ function TravelForm({ type, city = "" }: { type: string; city?: string }) {
       <TravelNumber name="rooms" label="Rooms" initial={Number(qp.get("rooms") || 1)} min={1} max={30} />
       <TravelSelect name="stars" label="Min. stars" initial={qp.get("stars") || ""} options={[["","Any"],["3","3★ and up"],["4","4★ and up"],["5","5★ only"]]} />
       <Button type="submit" variant="primary" size="lg"><IconBed size={17} /> Search hotels</Button>
-      <p className="fine"><StoreLogo merchant="Booking.com" /> Search stays on SRC; live hotel inventory is <Badge variant="soft">Soon</Badge>, so prices and star classes are confirmed on Booking.com, never invented here.</p>
     </form>
   );
   if (type === "cars") return (
@@ -1894,14 +1916,13 @@ function TravelForm({ type, city = "" }: { type: string; city?: string }) {
       <TravelText name="city" label={<><IconMapPin size={15} /> Pickup city</>} initial={qp.get("city") || city} placeholder="Milan" />
       <Suspense fallback={<span className={field}>Dates<span className="src-cal-btn">Loading…</span></span>}><TravelCalendar startName="pickup" endName="dropoff" startLabel="Pickup" endLabel="Drop-off" initialStart={qp.get("pickup") || plus(7)} initialEnd={qp.get("dropoff") || plus(14)} /></Suspense>
       <Button type="submit" variant="primary" size="lg"><IconCar size={17} /> Search cars</Button>
-      <p className="fine"><StoreLogo merchant="DiscoverCars" /> Results stay on SRC. DiscoverCars live API is Soon pending partner access; booking finishes there.</p>
     </form>
   );
   return (
     <form className="travel-form" method="get" action={lp("/tours")}>
       <TravelText name="city" label={<><IconMapPin size={15} /> City or activity</>} initial={qp.get("city") || city} placeholder="Rome" />
       <Button type="submit" variant="primary" size="lg"><IconTicket size={17} /> Search tours</Button>
-      <p className="fine">Tours load on SRC through the GetYourGuide widget after advertising consent.</p>
+      
     </form>
   );
 }
@@ -1934,7 +1955,7 @@ function GygWidget({ city }: { city: string }) {
     sc.dataset.gygPartnerId = import.meta.env.VITE_GETYOURGUIDE_PARTNER_ID || "";
     ref.current.appendChild(sc);
   }, [consented, city]);
-  if (!consented) return <div className="travel-soon"><strong>Tours on SRC</strong><p>The GetYourGuide widget loads here after advertising consent. Partner picks below stay visible without it.</p><Button variant="primary" className="cky-banner-element" onPress={openConsent}>Cookie preferences</Button></div>;
+  if (!consented) return <div className="travel-soon"><Button variant="primary" className="cky-banner-element" onPress={openConsent}>Cookie preferences</Button></div>;
   return <section><div className="sec-head"><h2>Tours in {city}</h2></div><div ref={ref} className="gyg-widget" /></section>;
 }
 function TravelResults({ type, city }: { type: string; city: string }) {
@@ -1964,17 +1985,14 @@ function TravelResults({ type, city }: { type: string; city: string }) {
     const sorted = flights ? [...filtered].sort((a, b) => sort === "price" ? a.price - b.price : sort === "duration" ? (tripMinutes(a)||Infinity)-(tripMinutes(b)||Infinity) : score(a)-score(b)) : null;
     const cheapest = flights?.length ? Math.min(...flights.map((f) => f.price)) : null;
     const fastest = flights?.length ? Math.min(...flights.map(tripMinutes).filter((m) => m > 0)) : null;
-    return <section><div className="sec-head"><h2>{origin} → {destination}</h2><span className="soon-badge">Cached prices</span></div>
-      {flights === null && <p className="empty" aria-busy="true">Searching cached flight prices…</p>}
+    return <section><div className="sec-head"><h2>{origin} → {destination}</h2></div>
+      {flights === null && <p className="empty" aria-busy="true">Searching flight prices…</p>}
       {flights !== null && !flights.length && <div className="travel-soon">
-        <strong>{flightStatus === "invalid" ? "Check the route and dates" : flightStatus === "soon" ? <>Flight prices <Badge variant="soft">Soon</Badge></> : "No cached prices for this route and date"}</strong>
-        <p>{flightStatus === "invalid" ? "Use two different 3-letter airport or city codes, and a return date on or after departure."
-          : flightStatus === "soon" ? "The Aviasales price feed is not answering right now, so no fares are shown or invented here. The same search continues on Aviasales."
-          : "Aviasales users have not found fares for this exact route and date in the last 48 hours. Try nearby dates, or continue the same search on Aviasales."}</p>
+        <strong>{flightStatus === "invalid" ? "Check the route and dates" : "No prices for this route and date"}</strong>
         {flightStatus !== "invalid" && <UntitledButton color="primary" size="md" className="btn btn-primary" href={go} rel="sponsored nofollow noopener">Continue on Aviasales</UntitledButton>}</div>}
       {!!sorted?.length && <>
         <div className="flight-sort" role="group" aria-label="Sort flights">
-          <span>{sorted.length} cached fare{sorted.length > 1 ? "s" : ""} · {qp.get("return") ? "round trip" : "one way"} · {qp.get("adults") || 1} adult{Number(qp.get("adults") || 1) > 1 ? "s" : ""}</span>
+          <span>{sorted.length} fare{sorted.length > 1 ? "s" : ""} · {qp.get("return") ? "round trip" : "one way"} · {qp.get("adults") || 1} adult{Number(qp.get("adults") || 1) > 1 ? "s" : ""}</span>
           <ToggleButtonGroup selectionMode="single" selectedKeys={[sort]} onSelectionChange={(k) => { const v = [...k][0]; if (v) setSort(v as any); }} aria-label="Sort flights">
             <ToggleButton id="best">Best</ToggleButton><ToggleButton id="price">Cheapest</ToggleButton><ToggleButton id="duration">Fastest</ToggleButton>
           </ToggleButtonGroup>
@@ -1989,11 +2007,11 @@ function TravelResults({ type, city }: { type: string; city: string }) {
             {(f.price === cheapest || (fastest != null && isFinite(fastest) && mins === fastest)) && <span className="flight-tags">{f.price === cheapest && <em>Cheapest</em>}{fastest != null && isFinite(fastest) && mins === fastest && <em>Fastest</em>}</span>}
             <p>{f.departure_at?.replace("T", " ").slice(0, 16)}{f.return_at ? ` · return ${f.return_at.replace("T", " ").slice(0, 16)}` : ""}</p>
             <p>{[[airlineName(f.airline), f.flight_number].filter(Boolean).join(" "), fmtStops(f.transfers), f.return_at && f.return_transfers != null ? `return ${fmtStops(f.return_transfers).toLowerCase()}` : "", fmtDuration(f.duration_to) ? `${fmtDuration(f.duration_to)} out` : "", f.return_at && fmtDuration(f.duration_back) ? `${fmtDuration(f.duration_back)} back` : (!f.duration_to && fmtDuration(f.duration) ? fmtDuration(f.duration) : "")].filter(Boolean).join(" · ") || "Details at booking"}</p>
-          </div><div className="flight-buy"><b>{fmtCur(f.price, f.currency || "USD")}</b><span className="flight-cached">cached fare</span><Button variant="secondary" onPress={()=>setDetail(f)}>Trip details</Button><Button variant="primary" onPress={()=>setConfirmBook(f)}>Book direct</Button></div></Card>;
+          </div><div className="flight-buy"><b>{fmtCur(f.price, f.currency || "USD")}</b><Button variant="secondary" onPress={()=>setDetail(f)}>Trip details</Button><Button variant="primary" onPress={()=>setConfirmBook(f)}>Book direct</Button></div></Card>;
         })}</div></>}
       {detail&&<SrcModal open onClose={()=>setDetail(null)} label="Trip details" className="trip-box"><Button isIconOnly variant="ghost" aria-label="Close" onPress={()=>setDetail(null)}>×</Button><h3>{detail.origin_airport||detail.origin} → {detail.destination_airport||detail.destination}</h3><p>{detail.departure_at?.replace("T"," ").slice(0,16)}{detail.return_at?` · return ${detail.return_at.replace("T"," ").slice(0,16)}`:""}</p><p>{[airlineName(detail.airline),detail.flight_number,fmtStops(detail.transfers),fmtDuration(detail.duration_to)].filter(Boolean).join(" · ")||"Segment details confirmed at booking"}</p><b>{fmtCur(detail.price,detail.currency||"USD")}</b><Button variant="primary" onPress={()=>{setConfirmBook(detail);setDetail(null)}}>Book direct</Button></SrcModal>}
       {confirmBook&&<SrcModal open onClose={()=>setConfirmBook(null)} label="Book direct with the partner" className="trip-box"><h3>Book direct with the partner</h3><p>We will redirect you to Aviasales to buy this fare. Final price is confirmed there before payment.</p><Button variant="secondary" onPress={()=>setConfirmBook(null)}>Cancel</Button> <UntitledButton color="primary" size="md" className="btn btn-primary" href={confirmBook.link?`/go/travel/flights?link=${encodeURIComponent(confirmBook.link)}`:go} rel="sponsored nofollow noopener">Continue</UntitledButton></SrcModal>}
-      <p className="fine"><StoreLogo merchant="Aviasales" /> Cached Aviasales prices via Travelpayouts, found by Aviasales users in the last 48 hours — not live inventory. Final price confirmed before payment.</p></section>;
+      </section>;
   }
   if (!qCity) return null;
   if (type === "tours") return <GygWidget city={qCity} />;
@@ -2004,14 +2022,12 @@ function TravelResults({ type, city }: { type: string; city: string }) {
   const summary = type === "hotels"
     ? `${qCity}${qp.get("checkin") ? ` · ${qp.get("checkin")} → ${qp.get("checkout") || ""}` : ""}${nights != null && nights > 0 ? ` · ${nights} night${nights > 1 ? "s" : ""}` : ""} · ${qp.get("adults") || 2} guests · ${qp.get("rooms") || 1} room${Number(qp.get("rooms") || 1) > 1 ? "s" : ""}${qp.get("stars") ? ` · ${qp.get("stars")}★ and up` : ""}`
     : `${qCity}${qp.get("pickup") ? ` · ${qp.get("pickup")} → ${qp.get("dropoff") || ""}` : ""}${rentalDays != null && rentalDays >= 0 ? ` · ${Math.max(rentalDays, 1)} rental day${Math.max(rentalDays, 1) > 1 ? "s" : ""}` : ""}`;
-  return <section><div className="sec-head"><h2>{type === "hotels" ? "Stays" : "Cars"} in {qCity}</h2><Badge variant="soft">Soon</Badge></div>
-    <div className="travel-soon"><strong>Live {type === "hotels" ? "hotel inventory" : "DiscoverCars API results"} <Badge variant="soft">Soon</Badge></strong>
+  return <section><div className="sec-head"><h2>{type === "hotels" ? "Stays" : "Cars"} in {qCity}</h2></div>
+    <div className="travel-soon">
     <p><StoreLogo merchant={partner} /> {summary}.</p>
     {badDates
-      ? <p>{type === "hotels" ? "Check-out must be after check-in." : "Drop-off must be on or after pickup."} Fix the dates above and search again.</p>
-      : <><p>{type === "hotels" ? "No approved hotel API is connected yet (the Travelpayouts hotel API closed with Hotellook), so no hotels, prices or star classes are invented here. Your city, dates, guests, rooms and star filter carry into the Booking.com search."
-          : "DiscoverCars API/widget access needs partner approval, so no cars or prices are invented here. Your pickup city and dates carry into the DiscoverCars search; confirm them there before booking."} Partner picks below are real catalog offers.</p>
-        <UntitledButton color="primary" size="md" className="btn btn-primary" href={go} rel="sponsored nofollow noopener">Continue on {partner}</UntitledButton></>}
+      ? <p>{type === "hotels" ? "Check-out must be after check-in." : "Drop-off must be on or after pickup."}</p>
+      : <UntitledButton color="primary" size="md" className="btn btn-primary" href={go} rel="sponsored nofollow noopener">See {type === "hotels" ? "hotels" : "cars"} on {partner}</UntitledButton>}
     </div></section>;
 }
 function TravelPage({ type, city = "" }: { type: string; city?: string }) {
@@ -2030,7 +2046,7 @@ function TravelPage({ type, city = "" }: { type: string; city?: string }) {
       <section className="hero compact">
         <Suspense fallback={null}><DotField className="dot-field" /></Suspense>
         <h1><span className="travel-ico">{meta.icon}</span>{city && <Flag place={city} />}{title}</h1>
-        <p>{meta.desc}</p>
+        {meta.desc && <p>{meta.desc}</p>}
         <Suspense fallback={<div className="travel-box" aria-busy="true" />}><ShineBorder className="travel-box"><Suspense fallback={<div aria-busy="true" />}><TravelForm type={type} city={city} /></Suspense></ShineBorder></Suspense>
         <div className="chips">
           {PLACES.map((p) => <PlaceChip key={p} place={p} href={lp(`/${type}/${slugify(p)}`)} />)}
@@ -2048,12 +2064,12 @@ function TravelHub() {
       <section className="hero compact">
         <Suspense fallback={null}><DotField className="dot-field" /></Suspense>
         <h1>Travel, <AnimatedHighlightText>compared.</AnimatedHighlightText></h1>
-        <p>Flights, hotels, cars and tours in one place. Booking and payment always happen on the brand site.</p>
+        
       </section>
       <div className="travel-grid">
         {Object.entries(TRAVEL_META).map(([type, meta]) => (
           <Card key={type} variant="secondary" className="travel-card">
-            <Card.Header><Card.Title><span className="travel-ico">{meta.icon}</span>{meta.name} {type === "tours" ? <span className="soon-badge">Live</span> : <Badge variant="soft">Soon</Badge>}</Card.Title><Card.Description>{meta.desc}{type !== "tours" ? " Live feed Soon, no prices invented here." : " Real tours from GetYourGuide below."}</Card.Description></Card.Header>
+            <Card.Header><Card.Title><span className="travel-ico">{meta.icon}</span>{meta.name}</Card.Title></Card.Header>
             <Card.Footer><Suspense fallback={<Link href={lp(`/${type}`)} className="magnet-btn">Search {meta.name.toLowerCase()}</Link>}><MagnetButton href={lp(`/${type}`)} className="magnet-btn">Search {meta.name.toLowerCase()} <IconArrowRight size={16} /></MagnetButton></Suspense></Card.Footer>
           </Card>
         ))}
@@ -2183,10 +2199,10 @@ function OfferVideo({ src, fallback, poster, title, autoStart = false }: { src: 
   );
 }
 
-// FLOATING Whop checkout over the Selected product page.
-// The buy button opens a modal window (overlay, centered card, close, Esc,
-// click outside, background scroll locked); the dynamic session is created
-// on click and the form mounts inside the modal via the official @whop/elements-react.
+// Checkout Whop FLUTUANTE sobre a pagina do produto selecionado.
+// Botao comprar abre janela modal (overlay, card central, fechar, Esc,
+// clique fora, scroll do fundo travado); sessao dinamica nasce no clique
+// e o formulario monta dentro do modal via @whop/elements-react oficial.
 function SrcCheckoutEmbed({ offer, openSignal }: { offer: Offer; openSignal: number }) {
   const [state, setState] = useState<"idle" | "loading" | "soon" | "ready">("idle");
   const [open, setOpen] = useState(false);
@@ -2197,8 +2213,8 @@ function SrcCheckoutEmbed({ offer, openSignal }: { offer: Offer; openSignal: num
     if (startedRef.current) return;
     startedRef.current = true;
     setState("loading");
-    // Cap before the embed: "Encrypting your session" screen + visible Cap;
-    // the session is fetched in parallel, but checkout only opens after the gate.
+    // Cap antes do embed: tela "Encrypting your session" + Cap visivel;
+    // sessao busca em paralelo, mas checkout so abre depois do gate.
     Promise.all([
       encryptSessionGate().catch(() => ""),
       getJSON<{ plan_id?: string; session_id?: string; soon?: boolean }>(`/api/checkout-session?id=${offer.id}`),
@@ -2251,8 +2267,8 @@ function OfferPage({ id }: { id: string }) {
   const [extraBusy, setExtraBusy] = useState(false);
   const similarSentinelRef = useRef<HTMLDivElement>(null);
   const similar = [...(sim.offers || []), ...extraSimilar].filter((o,i,a)=>a.findIndex(x=>x.id===o.id)===i && (!o.country || o.country==="global" || o.country.toUpperCase()===country.toUpperCase() || (o.ship_country||"").toUpperCase()===country.toUpperCase()));
-  // Similar ran out: the button stays and pulls other real products; an odd
-  // grid is completed with 1 recommended item so as not to leave a gap.
+  // Similar esgotou: botão continua e puxa outros produtos reais; grade
+  // ímpar completa com 1 recomendado p/ não deixar buraco.
   const loadExtraSimilar = async (count: number) => {
     if (extraBusy) return; setExtraBusy(true);
     try {
@@ -2268,7 +2284,7 @@ function OfferPage({ id }: { id: string }) {
     else if (sim.offers && !sim.hasMore && similar.length % 2 === 1) loadExtraSimilar(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sim.offers, sim.hasMore, sim.error, extraSimilar.length]);
-  // Similar items also only on click (no infinite scroll).
+  // Similares tambem so no clique (sem infinite scroll).
   const sameProduct = ((sim.extra?.same_product as Offer[] | undefined) || []).filter((s) => s.id !== Number(id));
   const [error, setError] = useState(false);
   const [imgIdx, setImgIdx] = useState(0);
@@ -2359,7 +2375,7 @@ function OfferPage({ id }: { id: string }) {
           {(offer.price_signal?.label || offer.discount_percent > 0) && (
             <div className="offer-off-line">
               {offer.price_signal?.label
-                ? <UntitledBadge color="success" size="md" className="off real-off">{offer.price_signal.label.replace(" (SRC history)", "")}</UntitledBadge>
+                ? <UntitledBadge color="success" size="md" className="off real-off">{offer.price_signal.label.replace(/ \((?:SRC|palv) history\)/g, "")}</UntitledBadge>
                 : <UntitledBadge color="success" size="md" className="off store-off">-{offer.discount_percent}%</UntitledBadge>}
             </div>
           )}
@@ -2554,15 +2570,14 @@ function DisclosurePage() {
       <section className="hero compact"><h1>Affiliate disclosure</h1></section>
       <SrcCrumbs items={[{ label: "SRC", href: lp("/") }, { label: "Affiliate disclosure" }]} /><Card variant="secondary" className="guide-body">
         <p>src.promo is a deals, price-comparison, coupon and travel search service. Offer, coupon and travel links are affiliate links: src.promo may earn a commission when you click, book or buy through them, at no extra cost to you. Current affiliate partners are Awin, AliExpress, Travelpayouts (including partner brands such as Aviasales and Booking.com), GetYourGuide and DiscoverCars, plus merchants reached through those networks.</p>
-        <p>src.promo is not the seller or travel provider. Prices, discounts, coupon codes, stock and availability are partner-provided, may be cached, and can change or expire; the merchant or brand price and terms before payment control.</p>
-        <p>Stores joining soon (applications pending approval, no offers shown until approved): Currys, AO.com, Box.co.uk, very.co.uk, Wayfair UK, EcoFlow, Jackery, Ecovacs UK, Appliances Direct, Laptops Direct and others via Awin. <Badge variant="soft">Soon</Badge></p>
+        <p>src.promo is not the seller or travel provider. Prices, discounts, coupon codes, stock and availability are partner-provided, can change or expire; the merchant or brand price and terms before payment control.</p>
         <p>Targeted-advertising and affiliate widgets load only with consent in the cookie banner; sale or sharing for cross-context behavioral advertising only with sale/share consent, never after opt-out or Global Privacy Control. See <Link href={lp("/privacy")}>Privacy</Link>, <Link href={lp("/cookies")}>Cookies</Link> and <Link href={lp("/privacy-choices")}>Your Privacy Choices</Link>.</p>
       </Card>
     </main>
   );
 }
 
-// Preloads the next cards' images before scrolling reaches them.
+// Pre-carrega imagens dos proximos cards antes da rolagem chegar nelas.
 function useImagePreload() {
   useEffect(() => {
     const conn: any = (navigator as any).connection;
@@ -2595,7 +2610,7 @@ export default function App() {
     typeof c === "string" && COUNTRIES.some(([code]) => code === c.toUpperCase()) ? c.toUpperCase() : "US";
   const [country, setCountryState] = useState(() => { try { return validCountry(localStorage.getItem("palv-country-v2")); } catch { return "US"; } });
   const [currency, setCurrencyState] = useState(() => { try { return validCurrency(localStorage.getItem("palv-currency-v2") || "USD"); } catch { return "USD"; } });
-  const [rates, setRates] = useState<Record<string, number>>({ USD: 1 });
+  const [rates, setRates] = useState<Record<string, number>>(() => { try { const c = JSON.parse(localStorage.getItem("palv-fx-rates") || "{}"); const out: Record<string, number> = { ...FX_FALLBACK }; for (const [k, v] of Object.entries(c)) if (CURRENCIES.includes(k) && typeof v === "number" && isFinite(v) && v > 0) out[k] = v; return out; } catch { return { ...FX_FALLBACK }; } });
   const [detectedLang, setDetectedLang] = useState<Lang | null>(null);
   const [langPopup, setLangPopup] = useState(false);
   const [fxDate, setFxDate] = useState<string | null>(null);
@@ -2606,7 +2621,7 @@ export default function App() {
         for (const [k, v] of Object.entries(d.fx?.rates || {})) {
           if (CURRENCIES.includes(k) && typeof v === "number" && isFinite(v) && v > 0) cleanRates[k] = v;
         }
-        setRates(cleanRates); setFxDate(typeof d.fx?.date === "string" ? d.fx.date.slice(0, 32) : null);
+        setRates(cleanRates); try { localStorage.setItem("palv-fx-rates", JSON.stringify(cleanRates)); } catch {} setFxDate(typeof d.fx?.date === "string" ? d.fx.date.slice(0, 32) : null);
         try {
           const detectedCountry = validCountry(d.detected_country);
           const detectedCurrency = validCurrency(d.detected_currency);
@@ -2644,6 +2659,8 @@ export default function App() {
   else if (path.startsWith("/account")) page = <AccountPage />;
   else if (path.startsWith("/disclosure")) page = <DisclosurePage />;
   else if (storeMatch) page = <StorePage slug={safeDecode(storeMatch[1], storeMatch[1])} />;
+  else if (path === "/deals" || path === "/deals/" || path === "/deals/hot") page = <SectionListPage section="hot" />;
+  else if (path === "/deals/recommended") page = <SectionListPage section="recommended" />;
   else if (topicMatch) page = <TopicPage topic={safeDecode(topicMatch[1], topicMatch[1])} />;
   else page = <Home />;
   return (
