@@ -180,7 +180,7 @@ func securityHeaders(next http.Handler) http.Handler {
 			h.Set("Cross-Origin-Embedder-Policy", "credentialless")
 		}
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(self \"https://cdn.whop.com\" \"https://whop.com\"), usb=(), serial=(), hid=(), bluetooth=(), interest-cohort=(), browsing-topics=()")
+		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self), payment=(self \"https://cdn.whop.com\" \"https://whop.com\"), usb=(), serial=(), hid=(), bluetooth=(), interest-cohort=(), browsing-topics=()")
 		h.Set("X-Permitted-Cross-Domain-Policies", "none")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
 		h.Set("Cross-Origin-Resource-Policy", "cross-origin")
