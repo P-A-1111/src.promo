@@ -528,10 +528,14 @@ func titleScriptLangs(title string) []string {
 // API to schema.org. Empty when the source said nothing: stock is
 // never assumed for an affiliate listing.
 func schemaAvailability(o ssrOffer) string {
-	if o.Availability == nil {
-		return ""
+	raw := ""
+	if o.Availability != nil {
+		raw = *o.Availability
 	}
-	switch *o.Availability {
+	if strings.TrimSpace(raw) == "" {
+		raw = specVal(o, "availability", "stock status", "estoque")
+	}
+	switch strings.ToLower(strings.TrimSpace(strings.ReplaceAll(raw, " ", "_"))) {
 	case "in_stock":
 		return "https://schema.org/InStock"
 	case "out_of_stock":
@@ -540,8 +544,18 @@ func schemaAvailability(o ssrOffer) string {
 		return "https://schema.org/PreOrder"
 	case "back_order":
 		return "https://schema.org/BackOrder"
-	case "limited":
+	case "limited", "limited_availability", "low_stock":
 		return "https://schema.org/LimitedAvailability"
+	case "discontinued", "stale":
+		return "https://schema.org/OutOfStock"
+	case "available", "instock":
+		return "https://schema.org/InStock"
+	case "sold_out", "unavailable":
+		return "https://schema.org/OutOfStock"
+	case "preorder":
+		return "https://schema.org/PreOrder"
+	case "backorder":
+		return "https://schema.org/BackOrder"
 	}
 	return ""
 }
@@ -571,6 +585,247 @@ func schemaImage(u string) string {
 	return webpURL(u, 1200)
 }
 
+// validGTIN accepts only digit strings of GTIN length whose check
+// digit verifies. Feed barcodes that fail are omitted, never emitted
+// as an invalid gtin.
+func validGTIN(raw string) string {
+	d := strings.NewReplacer(" ", "", "-", "", ".", "").Replace(strings.TrimSpace(raw))
+	if len(d) != 8 && len(d) != 12 && len(d) != 13 && len(d) != 14 {
+		return ""
+	}
+	sum := 0
+	for i := 0; i < len(d)-1; i++ {
+		c := d[len(d)-2-i]
+		if c < '0' || c > '9' {
+			return ""
+		}
+		n := int(c - '0')
+		if i%2 == 0 {
+			n *= 3
+		}
+		sum += n
+	}
+	last := d[len(d)-1]
+	if last < '0' || last > '9' || (10-sum%10)%10 != int(last-'0') {
+		return ""
+	}
+	return d
+}
+
+func validISBN(raw string) string {
+	d := strings.NewReplacer(" ", "", "-", "").Replace(strings.TrimSpace(raw))
+	if len(d) == 13 {
+		if validGTIN(d) != "" && (strings.HasPrefix(d, "978") || strings.HasPrefix(d, "979")) {
+			return d
+		}
+		return ""
+	}
+	if len(d) != 10 {
+		return ""
+	}
+	sum := 0
+	for i := 0; i < 9; i++ {
+		if d[i] < '0' || d[i] > '9' {
+			return ""
+		}
+		sum += (10 - i) * int(d[i]-'0')
+	}
+	check := 0
+	if d[9] == 'X' || d[9] == 'x' {
+		check = 10
+	} else if d[9] >= '0' && d[9] <= '9' {
+		check = int(d[9] - '0')
+	} else {
+		return ""
+	}
+	if (sum+check)%11 != 0 {
+		return ""
+	}
+	return strings.ToUpper(d)
+}
+
+// schemaCategory cleans a feed category path into a taxonomy-style
+// path and drops placeholder buckets that Google flags as invalid.
+func schemaCategory(raw string) string {
+	c := strings.TrimSpace(raw)
+	if c == "" || strings.Contains(c, "://") {
+		return ""
+	}
+	switch strings.ToLower(c) {
+	case "general", "search", "hot deals", "deals", "product", "products", "unknown", "other", "uncategorized", "sem categoria":
+		return ""
+	}
+	parts := regexp.MustCompile(`\s*(?:>|/|\\|\||,)\s*`).Split(c, -1)
+	clean := []string{}
+	seen := map[string]bool{}
+	for _, p := range parts {
+		p = strings.Join(strings.Fields(strings.ReplaceAll(p, "&", "and")), " ")
+		if p == "" || seen[strings.ToLower(p)] {
+			continue
+		}
+		seen[strings.ToLower(p)] = true
+		clean = append(clean, p)
+		if len(clean) == 5 {
+			break
+		}
+	}
+	out := strings.Join(clean, " > ")
+	if len([]rune(out)) < 3 {
+		return ""
+	}
+	return truncateRunes(out, 200)
+}
+
+var (
+	reShipTo    = regexp.MustCompile(`(?i)\b(?:to|para)\s+([A-Z]{2})\b`)
+	reShipMoney = regexp.MustCompile(`(?i)(USD|EUR|GBP|BRL|CAD|AUD|JPY|CHF|PLN|MXN|R\$|US\$|\$|€|£)\s*([0-9]+(?:[.,][0-9]{1,2})?)|([0-9]+(?:[.,][0-9]{1,2})?)\s*(USD|EUR|GBP|BRL|CAD|AUD|JPY|CHF|PLN|MXN)`)
+	reDaysRange = regexp.MustCompile(`(?i)(\d{1,3})\s*(?:-|–|to|a)\s*(\d{1,3})\s*(?:business\s+)?(?:days?|dias?|d)\b`)
+	reDaysOne   = regexp.MustCompile(`(?i)(?:est\.?\s*)?(\d{1,3})\s*(?:business\s+)?(?:days?|dias?)\b`)
+	reReturnDay = regexp.MustCompile(`(?i)(\d{1,3})\s*(?:days?|dias?)\b`)
+)
+
+func shipDestination(o ssrOffer, specText string) string {
+	if m := reShipTo.FindStringSubmatch(specText); m != nil {
+		return strings.ToUpper(m[1])
+	}
+	dest := strings.ToUpper(strings.TrimSpace(o.ShipCountry))
+	if len(dest) != 2 {
+		dest = strings.ToUpper(strings.TrimSpace(o.Country))
+	}
+	if len(dest) == 2 && dest != "GL" && dest[0] >= 'A' && dest[0] <= 'Z' && dest[1] >= 'A' && dest[1] <= 'Z' {
+		return dest
+	}
+	return ""
+}
+
+func deliveryTimeSchema(text string) map[string]any {
+	minD, maxD := 0, 0
+	if m := reDaysRange.FindStringSubmatch(text); m != nil {
+		minD, _ = strconv.Atoi(m[1])
+		maxD, _ = strconv.Atoi(m[2])
+	} else if m := reDaysOne.FindStringSubmatch(text); m != nil {
+		maxD, _ = strconv.Atoi(m[1])
+		minD = maxD
+	}
+	if maxD <= 0 || maxD > 180 || minD < 0 || minD > maxD {
+		return nil
+	}
+	return map[string]any{"@type": "ShippingDeliveryTime",
+		"transitTime": map[string]any{"@type": "QuantitativeValue", "minValue": minD, "maxValue": maxD, "unitCode": "DAY"}}
+}
+
+// shippingDetailsSchema emits only feed-stated rate and/or transit
+// time. SRC Selected uses its published policy (US, 3-8 business
+// days after dispatch); its rate is not published, so none is claimed.
+func shippingDetailsSchema(o ssrOffer) map[string]any {
+	if o.IsSrcStore {
+		sd := map[string]any{"@type": "OfferShippingDetails",
+			"shippingDestination": map[string]any{"@type": "DefinedRegion", "addressCountry": "US"},
+			"deliveryTime":        deliveryTimeSchema("3 to 8 business days")}
+		return sd
+	}
+	raw := specVal(o, "shipping cost", "shipping", "delivery cost", "shipping fee", "shipping price", "freight", "postage", "frete", "delivery")
+	rateText := specVal(o, "shipping rate")
+	if rateText != "" {
+		raw = strings.TrimSpace(raw + " " + rateText)
+	}
+	timeText := specVal(o, "delivery time", "delivery days", "estimated delivery", "shipping time", "transit time", "prazo de entrega", "delivery estimate")
+	if raw == "" && timeText == "" {
+		return nil
+	}
+	sd := map[string]any{"@type": "OfferShippingDetails"}
+	lower := strings.ToLower(raw)
+	free := strings.Contains(lower, "free shipping") || strings.Contains(lower, "free delivery") ||
+		strings.Contains(lower, "frete grátis") || strings.Contains(lower, "frete gratis") || lower == "free" || lower == "grátis" || lower == "gratis"
+	if free {
+		cur := specVal(o, "shipping currency")
+		if cur == "" {
+			cur = o.Currency
+		}
+		sd["shippingRate"] = map[string]any{"@type": "MonetaryAmount", "value": "0.00", "currency": safeCurrency(cur)}
+	} else if cost, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(raw), ",", "."), 64); err == nil && cost >= 0 && raw != "" {
+		cur := specVal(o, "shipping currency")
+		if cur == "" {
+			cur = o.Currency
+		}
+		sd["shippingRate"] = map[string]any{"@type": "MonetaryAmount", "value": strconv.FormatFloat(cost, 'f', 2, 64), "currency": safeCurrency(cur)}
+	} else if m := reShipMoney.FindStringSubmatch(raw); m != nil {
+		cur, amt := m[1], m[2]
+		if amt == "" {
+			amt, cur = m[3], m[4]
+		}
+		switch cur {
+		case "R$":
+			cur = "BRL"
+		case "US$", "$":
+			cur = "USD"
+		case "€":
+			cur = "EUR"
+		case "£":
+			cur = "GBP"
+		}
+		if cost, err := strconv.ParseFloat(strings.ReplaceAll(amt, ",", "."), 64); err == nil && cost >= 0 {
+			sd["shippingRate"] = map[string]any{"@type": "MonetaryAmount", "value": strconv.FormatFloat(cost, 'f', 2, 64), "currency": safeCurrency(strings.ToUpper(cur))}
+		}
+	}
+	if dt := deliveryTimeSchema(timeText + " " + raw); dt != nil {
+		sd["deliveryTime"] = dt
+	}
+	if _, hasRate := sd["shippingRate"]; !hasRate {
+		if _, hasTime := sd["deliveryTime"]; !hasTime {
+			return nil
+		}
+	}
+	if dest := shipDestination(o, raw+" "+timeText); dest != "" {
+		sd["shippingDestination"] = map[string]any{"@type": "DefinedRegion", "addressCountry": dest}
+	}
+	return sd
+}
+
+// returnPolicySchema: SRC Selected uses its published policy
+// (14-day change-of-mind window, buyer pays return shipping;
+// defective returns are covered separately on the refunds page).
+// Affiliate offers only with a feed-stated return window.
+func returnPolicySchema(o ssrOffer) map[string]any {
+	if o.IsSrcStore {
+		return map[string]any{
+			"@type":                "MerchantReturnPolicy",
+			"applicableCountry":    "US",
+			"returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+			"merchantReturnDays":   14,
+			"returnMethod":         "https://schema.org/ReturnByMail",
+			"returnFees":           "https://schema.org/ReturnShippingFees",
+			"url":                  "https://src.promo/refunds",
+		}
+	}
+	raw := specVal(o, "return days", "return window", "returns", "return policy", "devoluções", "devolucoes")
+	if raw == "" {
+		return nil
+	}
+	m := reReturnDay.FindStringSubmatch(raw)
+	if m == nil {
+		return nil
+	}
+	days, _ := strconv.Atoi(m[1])
+	if days <= 0 || days > 365 {
+		return nil
+	}
+	p := map[string]any{"@type": "MerchantReturnPolicy",
+		"returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+		"merchantReturnDays":   days,
+		"returnMethod":         "https://schema.org/ReturnByMail"}
+	if dest := shipDestination(o, ""); dest != "" {
+		p["applicableCountry"] = dest
+	}
+	lower := strings.ToLower(raw)
+	if strings.Contains(lower, "free return") || strings.Contains(lower, "free returns") || strings.Contains(lower, "devolução grátis") {
+		p["returnFees"] = "https://schema.org/FreeReturn"
+	} else if strings.Contains(lower, "buyer pays") || strings.Contains(lower, "return shipping fees") {
+		p["returnFees"] = "https://schema.org/ReturnShippingFees"
+	}
+	return p
+}
+
 func offerSchema(o ssrOffer) map[string]any {
 	m := map[string]any{
 		"@type":         "Offer",
@@ -593,36 +848,11 @@ func offerSchema(o ssrOffer) map[string]any {
 	case strings.Contains(cond, "new") || o.IsSrcStore:
 		m["itemCondition"] = "https://schema.org/NewCondition"
 	}
-	// Shipping only with a real feed-stated cost. Destination only
-	// with a real 2-letter ship/country code (never "global").
-	if raw := specVal(o, "shipping cost", "shipping", "delivery cost", "frete"); raw != "" {
-		if cost, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(raw), ",", "."), 64); err == nil && cost >= 0 {
-			cur := specVal(o, "shipping currency")
-			if cur == "" {
-				cur = o.Currency
-			}
-			sd := map[string]any{"@type": "OfferShippingDetails",
-				"shippingRate": map[string]any{"@type": "MonetaryAmount", "value": strconv.FormatFloat(cost, 'f', 2, 64), "currency": safeCurrency(cur)}}
-			dest := strings.ToUpper(strings.TrimSpace(o.ShipCountry))
-			if len(dest) != 2 {
-				dest = strings.ToUpper(strings.TrimSpace(o.Country))
-			}
-			if len(dest) == 2 && dest != "GL" {
-				sd["shippingDestination"] = map[string]any{"@type": "DefinedRegion", "addressCountry": dest}
-			}
-			m["shippingDetails"] = sd
-		}
+	if sd := shippingDetailsSchema(o); sd != nil {
+		m["shippingDetails"] = sd
 	}
-	// SRC Selected: real published return window (src.promo/refunds).
-	if o.IsSrcStore {
-		m["hasMerchantReturnPolicy"] = map[string]any{
-			"@type":                "MerchantReturnPolicy",
-			"applicableCountry":    "US",
-			"returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
-			"merchantReturnDays":   14,
-			"returnMethod":         "https://schema.org/ReturnByMail",
-			"url":                  "https://src.promo/refunds",
-		}
+	if rp := returnPolicySchema(o); rp != nil {
+		m["hasMerchantReturnPolicy"] = rp
 	}
 	return m
 }
@@ -742,8 +972,11 @@ func productSchema(o ssrOffer, same []ssrOffer) string {
 		vj, _ := json.Marshal(vo)
 		videoSchema = `<script type="application/ld+json">` + string(vj) + `</script>`
 	}
-	if gtin := specVal(o, "gtin", "gtin13", "gtin14", "ean", "upc", "isbn", "barcode"); gtin != "" {
-		s["gtin"] = truncateRunes(gtin, 100)
+	if gtin := validGTIN(specVal(o, "gtin", "gtin13", "gtin14", "gtin12", "gtin8", "ean", "upc", "barcode")); gtin != "" {
+		s["gtin"] = gtin
+	}
+	if isbn := validISBN(specVal(o, "isbn", "isbn13", "isbn10")); isbn != "" {
+		s["isbn"] = isbn
 	}
 	if mpn := specVal(o, "mpn", "model number", "manufacturer part number", "part number"); mpn != "" {
 		s["mpn"] = truncateRunes(mpn, 100)
@@ -754,11 +987,19 @@ func productSchema(o ssrOffer, same []ssrOffer) string {
 	if o.Description != "" {
 		s["description"] = truncateRunes(o.Description, 5000)
 	}
-	if o.Brand != "" {
-		s["brand"] = map[string]any{"@type": "Brand", "name": truncateRunes(o.Brand, 200)}
+	brand := strings.TrimSpace(o.Brand)
+	if brand == "" {
+		if specBrand := specVal(o, "brand", "manufacturer", "brand name"); !strings.EqualFold(specBrand, o.Merchant) {
+			brand = specBrand
+		}
 	}
-	if o.Category != "" {
-		s["category"] = truncateRunes(o.Category, 200)
+	if brand != "" {
+		s["brand"] = map[string]any{"@type": "Brand", "name": truncateRunes(brand, 200)}
+	}
+	if cat := schemaCategory(o.Category); cat != "" {
+		s["category"] = cat
+	} else if cat := schemaCategory(specVal(o, "category", "primary category")); cat != "" {
+		s["category"] = cat
 	}
 	if ar := aggregateRatingSchema(o); ar != nil {
 		s["aggregateRating"] = ar
@@ -773,6 +1014,10 @@ func productSchema(o ssrOffer, same []ssrOffer) string {
 		for _, k := range keys {
 			if len(props) >= 50 {
 				break
+			}
+			switch strings.ToLower(strings.TrimSpace(k)) {
+			case "availability", "category", "primary category", "brand", "manufacturer", "gtin", "gtin13", "gtin14", "ean", "upc", "isbn", "barcode", "mpn", "sku", "sku id":
+				continue
 			}
 			props = append(props, map[string]any{"@type": "PropertyValue", "name": truncateRunes(k, 100), "value": truncateRunes(o.Specs[k], 1000)})
 		}
