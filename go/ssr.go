@@ -1423,7 +1423,7 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 				if o.Category != "" {
 					b.WriteString(" · " + html.EscapeString(truncateRunes(o.Category, 200)))
 				}
-				b.WriteString(`</p><p><strong>` + money(o.Price, o.Currency) + `</strong>`)
+				b.WriteString(`</p><p><strong>` + money(o.Price, langCurrency[lang]) + `</strong>`)
 				if o.OldPrice > o.Price && o.DiscountPercent > 0 {
 					b.WriteString(" <s>" + moneyConverted(upstream, lang, o.OldPrice, o.Currency) + "</s> " + strconv.Itoa(o.DiscountPercent) + "% off (store list price)")
 				}
@@ -1512,9 +1512,9 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 					desc = ""
 				}
 				if desc == "" {
-					desc = truncateRunes(o.Title, 200) + " — " + money(o.Price, o.Currency) + " · " + truncateRunes(o.Merchant, 100) + " · src.promo"
+					desc = truncateRunes(o.Title, 200) + " — " + money(o.Price, langCurrency[lang]) + " · " + truncateRunes(o.Merchant, 100) + " · src.promo"
 				}
-				page = setProductMeta(setHead(page, truncateRunes(o.Title, 300)+" — "+money(o.Price, o.Currency)+" | src.promo", desc, safeHref(o.URL, canonicalURL(lang, path, "")), schemaImage(o.Image)), o)
+				page = setProductMeta(setHead(page, truncateRunes(o.Title, 300)+" — "+money(o.Price, langCurrency[lang])+" | src.promo", desc, safeHref(o.URL, canonicalURL(lang, path, "")), schemaImage(o.Image)), o)
 			}
 
 		case path == "/visual-search":
