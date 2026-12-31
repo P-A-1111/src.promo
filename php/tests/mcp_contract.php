@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 $root = dirname(__DIR__);
-$tmp = sys_get_temp_dir() . '/palv-mcp-contract-' . bin2hex(random_bytes(6));
+$tmp = sys_get_temp_dir() . '/src-mcp-contract-' . bin2hex(random_bytes(6));
 mkdir($tmp, 0700, true);
 $checks = 0;
 $failures = 0;
@@ -129,11 +129,11 @@ try {
         'SRC_DB' => $tmp . '/fixture.sqlite',
         'TYPESENSE_API_KEY' => '',
         'TYPESENSE_URL' => 'http://127.0.0.1:1',
-        'PALV_EMBED_URL' => 'http://127.0.0.1:1',
+        'SRC_EMBED_URL' => 'http://127.0.0.1:1',
         'QDRANT_URL' => 'http://127.0.0.1:1',
         'LIBRETRANSLATE_URL' => 'http://127.0.0.1:1',
-        'PALV_IMPORT_MODE' => '1',
-        'PALV_API_KEY' => '',
+        'SRC_IMPORT_MODE' => '1',
+        'SRC_API_KEY' => '',
         'ALIEXPRESS_APP_SECRET' => '',
         'TAKEADS_PUBLIC_KEY' => '',
         'AWIN_FEED_LIST_URL' => '',

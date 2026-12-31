@@ -11,12 +11,12 @@ const { spawn, spawnSync } = require('node:child_process');
 const projectRoot = path.resolve(__dirname, '..');
 const chromium = process.env.CHROMIUM_BIN || '/usr/bin/chromium';
 const fixtureScript = path.join(__dirname, 'visual_search_fixture.php');
-const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'palv-visual-search-chromium-'));
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'src-visual-search-chromium-'));
 const dbPath = path.join(tempDir, 'catalog.sqlite');
 const matchedImagePath = path.join(tempDir, 'matching-fixture.png');
 const noMatchImagePath = path.join(tempDir, 'no-match-fixture.png');
 const visualSearchSource = fs.readFileSync(path.join(projectRoot, 'assets/visual-search.js'), 'utf8');
-const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'palv-visual-search-chrome-profile-'));
+const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'src-visual-search-chrome-profile-'));
 const apiResponses = [];
 let phpServer;
 let httpServer;
@@ -97,7 +97,7 @@ async function startPhpFixture() {
   const port = await freePort();
   phpServer = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', projectRoot, 'index.php'], {
     cwd: projectRoot,
-    env: { ...process.env, SRC_DB: dbPath, PALV_FEED_DECIMAL_MARKS: '' },
+    env: { ...process.env, SRC_DB: dbPath, SRC_FEED_DECIMAL_MARKS: '' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   phpServer.stdout.setEncoding('utf8');
@@ -112,7 +112,7 @@ function startHttpFixture(phpPort) {
   httpServer = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://127.0.0.1');
     if (url.pathname === '/api/visual-search') {
-      const headers = { 'x-palv-request': '1' };
+      const headers = { 'x-src-request': '1' };
       for (const name of ['content-type', 'content-length', 'cookie']) {
         if (request.headers[name]) headers[name] = request.headers[name];
       }
@@ -325,7 +325,7 @@ function quadCenter(quad) {
 
     const jsSession = await createPageSession(serverUrl, true);
     await cdp.send('Page.setInterceptFileChooserDialog', { enabled: true }, jsSession);
-    await waitUntil("document.readyState === 'complete' && typeof window.palvVisualSearch === 'function'", jsSession);
+    await waitUntil("document.readyState === 'complete' && typeof window.srcVisualSearch === 'function'", jsSession);
     const enhancedState = await evaluate(`(() => ({triggerHidden:document.getElementById('photo-search-trigger').hidden, formHidden:document.getElementById('photo-search-form').hidden}))()`, jsSession);
     assert.deepEqual(enhancedState, { triggerHidden: false, formHidden: true }, 'JavaScript progressively enhances the native form');
 
@@ -349,7 +349,7 @@ function quadCenter(quad) {
     assert.ok(payload.offers.length > 0);
     const offer = payload.offers[0];
     assert.equal(Object.hasOwn(offer, 'link'), false);
-    assert.match(offer.url, /^https:\/\/palv\.org\/offer\//);
+    assert.match(offer.url, /^https:\/\/src\.org\/offer\//);
     let rendered = await evaluate(`(() => { const a=document.querySelector('#visual-search-results a'); return {href:a.href,path:a.getAttribute('href'),text:a.textContent,origin:new URL(a.href).origin}; })()`, jsSession);
     assert.equal(rendered.path, new URL(offer.url).pathname);
     assert.equal(rendered.origin, new URL(serverUrl).origin, 'the rendered offer remains same-origin');

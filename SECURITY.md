@@ -4,7 +4,7 @@
 
 Please report security issues privately, not in a public issue:
 
-- Email: contact@palv.org
+- Email: contact@src.promo
 - Or use GitHub's private vulnerability reporting on this repository
   (Security tab → Report a vulnerability), if enabled.
 

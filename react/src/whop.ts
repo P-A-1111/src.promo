@@ -20,7 +20,7 @@ export function whopTrack(name: string, params: Record<string, unknown> = {}) {
     pending.push([name, params]);
     if (!listening) {
       listening = true;
-      document.addEventListener("palv-tcf-consent", () => setTimeout(flush, 150));
+      document.addEventListener("src-tcf-consent", () => setTimeout(flush, 150));
     }
   } catch {}
 }

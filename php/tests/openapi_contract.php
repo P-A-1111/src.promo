@@ -4,14 +4,14 @@ declare(strict_types=1);
  * Contrato do OpenAPI contra os handlers reais de /api/*.
  *
  * Uso:
- *   php tests/openapi_contract.php /caminho/da/base/src-palv
+ *   php tests/openapi_contract.php /caminho/da/base/src-src
  *
  * O script sobe um servidor PHP local (php -S 127.0.0.1:<porta>) apontando para
- * index.php da base informada, com SQLite temporário, e compara:
- *   - cada path de /openapi.json com a tabela EXPECTED (método e parâmetros);
- *   - as chaves de topo e dos itens de lista de cada resposta real com o schema
- *     declarado no próprio /openapi.json (fixture SQLite mínima, sem rede).
- * Não acessa rede externa nem toca produção.
+  * index.php of the given base, with a temporary SQLite, and compares:
+  *   - each /openapi.json path with the EXPECTED table (method and parameters);
+  *   - the top-level keys and list item keys of each real response with the schema
+  *     declared in /openapi.json itself (minimal SQLite fixture, no network).
+  * It never touches the external network or production.
  *
  * A tabela EXPECTED foi levantada lendo os handlers na base ativa de 24/12/2026
  * (index.php, features.php, typesense.php, recommend.php). Ver TABELA-OPENAPI.md.
@@ -25,10 +25,10 @@ if (!is_file($root . '/index.php')) {
 }
 
 /**
- * method: método HTTP principal documentável.
- * query:  parâmetros de query string aceitos pelo handler (além de id/slug no path).
+  * method: main HTTP method that can be documented.
+  * query:  query string parameters accepted by the handler (besides id/slug in the path).
  * body:   campos de corpo (apenas POST /api/visual-search).
- * note:   observações que o teste imprime mas não falha.
+  * note:   observations the test prints but does not fail on.
  */
 const EXPECTED = [
     '/api/search' => [
@@ -78,7 +78,7 @@ const EXPECTED = [
     ],
 ];
 
-/** Rotas /api que existem no handler mas não estão no OpenAPI (sugestão, não falha). */
+/** /api routes that exist in the handler but are not in OpenAPI (suggestion, not a failure). */
 const ROUTES_NOT_DOCUMENTED = [
     '/api/suggest' => 'GET q, ship_country',
     '/api/stores' => 'GET ship_country',
@@ -90,7 +90,7 @@ const ROUTES_NOT_DOCUMENTED = [
     '/api/docs' => 'GET índice de documentação',
 ];
 
-$tmp = sys_get_temp_dir() . '/palv-openapi-' . bin2hex(random_bytes(5));
+$tmp = sys_get_temp_dir() . '/src-openapi-' . bin2hex(random_bytes(5));
 mkdir($tmp, 0700, true);
 $checks = 0;
 $fails = [];
@@ -188,10 +188,10 @@ try {
         'SRC_DB' => $tmp . '/fixture.sqlite',
         'TYPESENSE_API_KEY' => 'fixture-key',
         'TYPESENSE_URL' => 'http://127.0.0.1:1',
-        'PALV_EMBED_URL' => 'http://127.0.0.1:1',
+        'SRC_EMBED_URL' => 'http://127.0.0.1:1',
         'QDRANT_URL' => 'http://127.0.0.1:1',
         'LIBRETRANSLATE_URL' => 'http://127.0.0.1:1',
-        'PALV_IMPORT_MODE' => '1',
+        'SRC_IMPORT_MODE' => '1',
     ]);
     $listener = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
     if (!$listener) throw new RuntimeException("sem porta local: $errstr");
@@ -246,8 +246,8 @@ try {
         check(!$missing && !$extra, "$path tem exatamente os parâmetros do handler (faltando: " . implode(',', $missing) . '; sobrando: ' . implode(',', $extra) . ')');
     }
 
-    // Parâmetros que os handlers realmente leem. O loop de EXPECTED acima já
-    // exige igualdade; estas checagens deixam explícito o que não pode ser anunciado.
+    // Parameters the handlers really read. The EXPECTED loop above already
+    // requires equality; these checks make explicit what cannot be advertised.
     $documentedQuery = function (string $path) use ($paths): array {
         $op = $paths[$path]['get'] ?? [];
         $out = [];
@@ -257,43 +257,43 @@ try {
         return $out;
     };
 
-    // /api/coupons: api_coupons() (index.php ~490) só lê q, merchant e limit;
-    // lang é lido por request_lang(). Sem limit o handler usa 100; quando
+    // /api/coupons: api_coupons() (index.php ~490) only reads q, merchant and limit;
+    // lang is read by request_lang(). Without limit the handler uses 100; when
     // informado, a rota /api/* corta em 50 (index.php:508).
     $couponIgnored = array_values(array_diff($documentedQuery('/api/coupons'), ['q', 'merchant', 'limit', 'lang']));
-    check(!$couponIgnored, '/api/coupons só documenta parâmetros lidos pelo handler (sobrando: ' . implode(',', $couponIgnored) . ')');
+    check(!$couponIgnored, '/api/coupons only documents parameters the handler reads (extra: ' . implode(',', $couponIgnored) . ')');
     $couponLimit = null;
     foreach (($paths['/api/coupons']['get']['parameters'] ?? []) as $p) {
         if (($p['in'] ?? '') === 'query' && ($p['name'] ?? '') === 'limit') $couponLimit = $p['schema'] ?? null;
     }
     check(($couponLimit['default'] ?? null) === 100 && ($couponLimit['maximum'] ?? null) === 100,
-        '/api/coupons documenta default 100 e máximo 100 (com limit informado a rota corta em 50)');
+        '/api/coupons documents default 100 and max 100 (with limit passed the route caps at 50)');
 
     // /api/high-ticket: api_high_ticket() (index.php:432) sobrescreve limit=50,
-    // min_price=90 e sort=high e recorta em 24; offset só desloca a janela
-    // interna e currency não é lido por api_query().
+    // min_price=90 and sort=high, trimmed to 24; offset only shifts the internal
+    // window and currency is not read by api_query().
     $highTicketIgnored = array_values(array_intersect($documentedQuery('/api/high-ticket'), ['limit', 'offset', 'currency']));
-    check(!$highTicketIgnored, '/api/high-ticket não documenta limit/offset/currency (sobrando: ' . implode(',', $highTicketIgnored) . ')');
+    check(!$highTicketIgnored, '/api/high-ticket does not document limit/offset/currency (extra: ' . implode(',', $highTicketIgnored) . ')');
 
-    // currency não é lido por api_query() nem pelos handlers de listagem.
+    // currency is not read by api_query() nor by the listing handlers.
     $currencyRoutes = [];
     foreach (['/api/offers', '/api/products', '/api/travel', '/api/hotels', '/api/tours', '/api/cars'] as $route) {
         if (in_array('currency', $documentedQuery($route), true)) $currencyRoutes[] = $route;
     }
-    check(!$currencyRoutes, 'rotas de ofertas não documentam currency (sobrando em: ' . implode(',', $currencyRoutes) . ')');
+    check(!$currencyRoutes, 'offer routes do not document currency (extra in: ' . implode(',', $currencyRoutes) . ')');
 
-    // /api/travel: a rota força travel_only=1 e sort=new; departure,
-    // destination, origin e return são de /api/flights/search (index.php:582)
-    // e não são lidos por api_query().
+    // /api/travel: the route forces travel_only=1 and sort=new; departure,
+    // destination, origin and return belong to /api/flights/search (index.php:582)
+    // and are not read by api_query().
     $travelFlightIgnored = array_values(array_intersect($documentedQuery('/api/travel'), ['departure', 'destination', 'origin', 'return']));
-    check(!$travelFlightIgnored, '/api/travel não documenta departure/destination/origin/return (sobrando: ' . implode(',', $travelFlightIgnored) . ')');
+    check(!$travelFlightIgnored, '/api/travel does not document departure/destination/origin/return (extra: ' . implode(',', $travelFlightIgnored) . ')');
 
     foreach (array_keys($paths) as $path) {
-        check(isset(EXPECTED[$path]), "path documentado $path está na tabela de contrato (não é inventado)");
+        check(isset(EXPECTED[$path]), "documented path $path is in the contract table (not invented)");
     }
 
-    // Referências: toda $ref precisa apontar para um schema existente. Pega chave
-    // '$ref' sem aspas no PHP (vira variável $ref => chave vazia no JSON) e typo.
+    // References: every $ref must point to an existing schema. Catches the key
+    // '$ref' without quotes in PHP (becomes variable $ref => empty key in JSON) and typos.
     $refs = [];
     $walk = function ($node) use (&$walk, &$refs) {
         if (!is_array($node)) return;
@@ -323,15 +323,15 @@ try {
     // Sondas de comportamento do handler (protegem contra doc bonita e handler diferente).
     $vsGet = http_json($base . '/api/visual-search?q=laptop');
     check($vsGet['status'] === 422 && str_contains((string)($vsGet['json']['error'] ?? ''), 'Send a photo upload'),
-        'GET /api/visual-search?q=laptop devolve 422 "Send a photo upload or a product link." (q não é parâmetro)');
+        'GET /api/visual-search?q=laptop returns 422 "Send a photo upload or a product link." (q is not a parameter)');
     $vsPost = http_json($base . '/api/visual-search', 'POST', []);
-    check(in_array($vsPost['status'], [403, 422], true), 'POST /api/visual-search sem same-site/API key não retorna ofertas (403/422)');
+    check(in_array($vsPost['status'], [403, 422], true), 'POST /api/visual-search without same-site/API key returns no offers (403/422)');
     $hist404 = http_json($base . '/api/offer/999999999/history');
     check($hist404['status'] === 404, 'GET /api/offer/{id}/history com id inexistente devolve 404');
 
-    // --- Fixture mínima: um produto (entra em hot/store), um hotel, um tour,
-    // um carro, histórico de preço (price_signal) e cupom. ------------------
-    http_json($base . '/api/categories'); // cria offers/price_history no SQLite temporário
+    // --- Minimal fixture: one product (enters hot/store), one hotel, one tour,
+    // one car, price history (price_signal) and a coupon. ------------------
+    http_json($base . '/api/categories'); // creates offers/price_history in the temporary SQLite
     http_json($base . '/api/coupons');    // cria coupons
     $pdo = new PDO('sqlite:' . $tmp . '/fixture.sqlite');
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -386,7 +386,7 @@ try {
     foreach ($samples as $path => $url) {
         $op = $paths[$path]['get'] ?? $paths[$path]['post'] ?? null;
         $schema = $op['responses']['200']['content']['application/json']['schema'] ?? null;
-        if (!$schema) { check(false, "$path sem schema 200 para comparar chaves"); continue; }
+        if (!$schema) { check(false, "$path has no 200 schema to compare keys"); continue; }
         $res = http_json($base . $url);
         $json = $res['json'];
         check($res['status'] === 200 && is_array($json), "$path responde 200 com JSON");
@@ -410,11 +410,11 @@ try {
                 if (is_array($storeCats)) {
                     check_list_items($doc, prop_schema($doc, $storeSchema, 'categories')['items'] ?? null, $storeCats, "$path: store.categories", true);
                 }
-                check(isset($store['categories'][0]['offers']) && is_int($store['categories'][0]['offers']), "$path: store.categories[].offers é contagem inteira");
+                check(isset($store['categories'][0]['offers']) && is_int($store['categories'][0]['offers']), "$path: store.categories[].offers is an integer count");
             } else {
-                check(false, "$path: store ausente ou não é objeto");
+                check(false, "$path: store missing or not an object");
             }
-            check(is_bool($json['ship_fallback'] ?? null), "$path: ship_fallback é boolean");
+            check(is_bool($json['ship_fallback'] ?? null), "$path: ship_fallback is boolean");
             $eventSchema = prop_schema($doc, $schema, 'event');
             if (($json['event'] ?? null) !== null) {
                 check_object($doc, $eventSchema, $json['event'], "$path: objeto event");
@@ -443,7 +443,7 @@ try {
             $fx = $json['fx'] ?? null;
             if (is_array($fx)) {
                 check_object($doc, prop_schema($doc, $schema, 'fx'), $fx, "$path: objeto fx");
-                check(is_array($fx['rates'] ?? null) && count($fx['rates']) > 0, "$path: fx.rates é objeto com taxas");
+                check(is_array($fx['rates'] ?? null) && count($fx['rates']) > 0, "$path: fx.rates is an object with rates");
             }
         }
 
@@ -452,7 +452,7 @@ try {
             if (is_array($offer)) {
                 check_object($doc, $offerSchema, $offer, "$path: objeto offer");
             } else {
-                check(false, "$path: offer ausente ou não é objeto");
+                check(false, "$path: offer missing or not an object");
             }
         }
 
@@ -462,53 +462,53 @@ try {
         }
     }
 
-    // --- Tipos e campos que o teste antigo não via --------------------------
+    // --- Types and fields the old test did not see --------------------------
     $hot = http_json($base . '/api/hot?limit=2');
     $hotJson = $hot['json'] ?? [];
     $hotSeed = $hotJson['seed'] ?? null;
     $hotSchema = resolve_schema($doc, $paths['/api/hot']['get']['responses']['200']['content']['application/json']['schema'] ?? []);
     $seedType = $hotSchema['properties']['seed']['type'] ?? '?';
-    check($seedType === 'integer' && is_int($hotSeed), "/api/hot: seed é integer no schema e no real (schema=$seedType, real=" . gettype($hotSeed) . ')');
+    check($seedType === 'integer' && is_int($hotSeed), "/api/hot: seed is integer in schema and real (schema=$seedType, real=" . gettype($hotSeed) . ')');
     $hotOffer = $hotJson['offers'][0] ?? null;
     check(is_array($hotOffer) && array_key_exists('hot_score', $hotOffer) && array_key_exists('clicks_7d', $hotOffer),
         '/api/hot: item de offers traz hot_score e clicks_7d');
     check(is_array($hotOffer) && is_numeric($hotOffer['hot_score'] ?? null) && is_int($hotOffer['clicks_7d'] ?? null),
-        '/api/hot: hot_score é número e clicks_7d é inteiro');
+        '/api/hot: hot_score is a number and clicks_7d is an integer');
 
     $search = http_json($base . '/api/search?q=laptop&limit=2');
     $searchOffer = $search['json']['offers'][0] ?? null;
-    check(is_bool($search['json']['truncated'] ?? null), '/api/search: truncated é boolean');
+    check(is_bool($search['json']['truncated'] ?? null), '/api/search: truncated is boolean');
     check(is_array($searchOffer) && array_key_exists('relevance', $searchOffer) && is_numeric($searchOffer['relevance']),
-        '/api/search: item de offers traz relevance numérico no caminho SQLite');
+        '/api/search: offers item carries numeric relevance in the SQLite path');
 
     $offerRes = http_json($base . '/api/offer/9001');
     $offer = $offerRes['json']['offer'] ?? null;
-    check(is_array($offer), '/api/offer/9001: offer é objeto');
+    check(is_array($offer), '/api/offer/9001: offer is an object');
     if (is_array($offer)) {
         $expectedOfferKeys = ['price_signal', 'orders', 'trending_orders', 'rating', 'hotel_stars', 'has_video', 'video', 'video_hls'];
         $missingOfferKeys = array_values(array_diff($expectedOfferKeys, array_keys($offer)));
         check(!$missingOfferKeys, 'Offer 9001 traz os 8 campos antes ausentes no schema (faltando: ' . implode(',', $missingOfferKeys) . ')');
-        check(is_array($offer['price_signal'] ?? null), 'Offer 9001: price_signal é objeto (3 pontos de histórico)');
+        check(is_array($offer['price_signal'] ?? null), 'Offer 9001: price_signal is an object (3 history points)');
         if (is_array($offer['price_signal'] ?? null)) {
             $psSchema = prop_schema($doc, $offerSchema, 'price_signal');
             check_object($doc, $psSchema, $offer['price_signal'], 'Offer 9001: price_signal');
         }
-        check(($offer['orders'] ?? null) === 1200 && is_int($offer['orders']), 'Offer 9001: orders é inteiro 1200');
-        check(($offer['trending_orders'] ?? null) === true, 'Offer 9001: trending_orders é true (orders >= 1000)');
-        check(is_array($offer['rating'] ?? null), 'Offer 9001: rating é objeto');
+        check(($offer['orders'] ?? null) === 1200 && is_int($offer['orders']), 'Offer 9001: orders is integer 1200');
+        check(($offer['trending_orders'] ?? null) === true, 'Offer 9001: trending_orders is true (orders >= 1000)');
+        check(is_array($offer['rating'] ?? null), 'Offer 9001: rating is an object');
         if (is_array($offer['rating'] ?? null)) {
             check_object($doc, prop_schema($doc, $offerSchema, 'rating'), $offer['rating'], 'Offer 9001: rating');
         }
-        check(($offer['has_video'] ?? null) === true, 'Offer 9001: has_video é true');
-        check(is_string($offer['video'] ?? null) && is_string($offer['video_hls'] ?? null), 'Offer 9001: video e video_hls são strings');
+        check(($offer['has_video'] ?? null) === true, 'Offer 9001: has_video is true');
+        check(is_string($offer['video'] ?? null) && is_string($offer['video_hls'] ?? null), 'Offer 9001: video and video_hls are strings');
     }
 
     $hotelRes = http_json($base . '/api/offer/9002');
     $hotel = $hotelRes['json']['offer'] ?? null;
     check(is_array($hotel) && ($hotel['hotel_stars'] ?? null) === 4 && is_int($hotel['hotel_stars']),
-        'Offer 9002 (hotel): hotel_stars é inteiro 4');
+        'Offer 9002 (hotel): hotel_stars is integer 4');
 
-    echo "\nRotas do handler ainda fora do OpenAPI (sugestão):\n";
+    echo "\nHandler routes still missing from OpenAPI (suggestion):\n";
     foreach (ROUTES_NOT_DOCUMENTED as $r => $desc) echo "  - $r ($desc)\n";
 
     echo "\n{$checks} checks, " . count($fails) . " falha(s).\n";

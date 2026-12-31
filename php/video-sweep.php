@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-/* Light product-video sweep (Pietro 2026-12-21): visit the store's own
+/* Light product-video sweep: visit the store's own
    product page for offers without a video, keep only a real direct
    video URL the page itself publishes (og:video / JSON-LD VideoObject
    / <video src> via link_product). The file is never downloaded or
@@ -32,7 +32,7 @@ function robots_allows(string $url, array &$cache): bool {
         $line = trim(preg_replace('/#.*$/', '', $line));
         if (preg_match('/^user-agent:\s*(.+)$/i', $line, $m)) { $agents = [strtolower(trim($m[1]))]; continue; }
         if (preg_match('/^disallow:\s*(\S*)$/i', $line, $m) && $m[1] !== ''
-            && (in_array('*', $agents, true) || in_array('palv.org', $agents, true)))
+            && (in_array('*', $agents, true) || in_array('src.promo', $agents, true)))
           $cache[$host][] = $m[1];
       }
     }

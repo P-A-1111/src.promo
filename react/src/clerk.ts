@@ -108,7 +108,7 @@ export async function accountFetch(path: string, init: RequestInit = {}): Promis
 
 // Favorite ids cached locally so hearts render filled without loading
 // Clerk on every page; the server copy is the source of truth after login.
-const FAV_KEY = "palv-favs";
+const FAV_KEY = "src-favs";
 const cleanFavIds = (ids: unknown): number[] =>
   Array.isArray(ids)
     ? [...new Set(ids.filter((x) => Number.isInteger(x) && (x as number) > 0))].slice(0, 500) as number[]
@@ -119,7 +119,7 @@ export function cachedFavs(): Set<number> {
 export function cacheFavs(ids: number[]) {
   const clean = cleanFavIds(ids);
   try { localStorage.setItem(FAV_KEY, JSON.stringify(clean)); } catch {}
-  window.dispatchEvent(new CustomEvent("palv-favs", { detail: clean }));
+  window.dispatchEvent(new CustomEvent("src-favs", { detail: clean }));
 }
 
 // Cached public profile (name + avatar URL only) so the header shows the

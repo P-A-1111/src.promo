@@ -59,7 +59,7 @@ func registerTelemetryRoutes(mux *http.ServeMux) {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		if c, err := r.Cookie("palv-optout"); err == nil && c.Value == "1" {
+		if c, err := r.Cookie("src-optout"); err == nil && c.Value == "1" {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}

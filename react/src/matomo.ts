@@ -169,7 +169,7 @@ if (typeof window !== "undefined") {
   initMatomo();
   const initial = readConsent();
   let consentSig = initial ? `${initial.analytics ? 1 : 0}${initial.ads ? 1 : 0}` : "";
-  window.addEventListener("palv-consent", (e) => {
+  window.addEventListener("src-consent", (e) => {
     const c = (e as CustomEvent).detail as { analytics?: boolean; ads?: boolean } | null;
     const sig = c ? `${c.analytics ? 1 : 0}${c.ads ? 1 : 0}` : "";
     const changed = sig !== consentSig;

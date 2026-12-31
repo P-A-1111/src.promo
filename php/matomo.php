@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-/* Matomo On-Premise server-side tracking (track.palv.org).
+/* Matomo On-Premise server-side tracking (track.src.promo).
    Consent rule: an identified event is sent only when analytics
    consent is present AND a Matomo visitor ID from the consented
    first-party cookie is known. Purchase exists only here, from the
@@ -32,7 +32,7 @@ function matomo_send(array $params): bool {
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_CONNECTTIMEOUT_MS => 300,
     CURLOPT_TIMEOUT_MS => 1500,
-    CURLOPT_HTTPHEADER => ['Host: track.palv.org', 'X-Forwarded-Proto: https'],
+    CURLOPT_HTTPHEADER => ['Host: track.src.promo', 'X-Forwarded-Proto: https'],
   ]);
   curl_exec($ch);
   $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
@@ -41,12 +41,12 @@ function matomo_send(array $params): bool {
 }
 function matomo_event(string $visitorId, string $category, string $action, string $name = '', $value = null, array $dims = []): bool {
   if (!preg_match('/^[a-f0-9]{16}$/', $visitorId)) return false;
-  if (!(function_exists('palv_analytics_consent') && palv_analytics_consent())) return false;
+  if (!(function_exists('src_analytics_consent') && src_analytics_consent())) return false;
   $p = [
     '_id' => $visitorId,
     'e_c' => mb_substr($category, 0, 60),
     'e_a' => mb_substr($action, 0, 60),
-    'url' => 'https://palv.org' . mb_substr((string)($_SERVER['REQUEST_URI'] ?? '/'), 0, 200),
+    'url' => 'https://src.promo' . mb_substr((string)($_SERVER['REQUEST_URI'] ?? '/'), 0, 200),
   ];
   if ($name !== '') $p['e_n'] = mb_substr($name, 0, 120);
   if (is_numeric($value)) $p['e_v'] = (float)$value;
@@ -74,7 +74,7 @@ function matomo_purchase(string $visitorId, string $network, string $tid, $offer
   }
   return matomo_send([
     '_id' => $visitorId,
-    'url' => 'https://palv.org/offer/' . (int)$offerId,
+    'url' => 'https://src.promo/offer/' . (int)$offerId,
     'idgoal' => 0,
     'ec_id' => ($isTest ? 'test-' : '') . $network . '-' . $tid,
     'revenue' => $revenue,
@@ -94,7 +94,7 @@ function matomo_purchase(string $visitorId, string $network, string $tid, $offer
    in GA4 Admin > Data Streams > Measurement Protocol API secrets).
    Never sends click as purchase; pending/declined are separate events. */
 function ga4_client_id(): string {
-  if (!(function_exists('palv_analytics_consent') && palv_analytics_consent())) return '';
+  if (!(function_exists('src_analytics_consent') && src_analytics_consent())) return '';
   $ga = (string)($_COOKIE['_ga'] ?? '');
   return preg_match('/^GA\d+\.\d+\.(\d+\.\d+)$/', $ga, $m) ? $m[1] : '';
 }

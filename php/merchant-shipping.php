@@ -1,5 +1,5 @@
 <?php
-chdir('/opt/src-palv');require '/opt/src-palv/lib.php';require '/opt/src-palv/travel.php';require '/opt/src-palv/features.php';require '/opt/src-palv/typesense.php';require '/opt/src-palv/merchant.php';
+chdir('/opt/src-src');require '/opt/src-src/lib.php';require '/opt/src-src/travel.php';require '/opt/src-src/features.php';require '/opt/src-src/typesense.php';require '/opt/src-src/merchant.php';
 $want=array_flip(explode(',',strtoupper($argv[1]??'')));
 $limit=max(1,(int)($argv[2]??1000));
 foreach(merchant_shipping_countries() as $t){

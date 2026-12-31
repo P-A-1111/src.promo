@@ -104,10 +104,10 @@ function initConnectionAndAB() {
   // Light A/B: stable variant only with consent, default "a" otherwise.
   try {
     if (analyticsAllowed()) {
-      let v = localStorage.getItem("palv-ab-home") || "";
-      if (v !== "a" && v !== "b") { v = Math.random() < 0.5 ? "a" : "b"; localStorage.setItem("palv-ab-home", v); }
+      let v = localStorage.getItem("src-ab-home") || "";
+      if (v !== "a" && v !== "b") { v = Math.random() < 0.5 ? "a" : "b"; localStorage.setItem("src-ab-home", v); }
       variant = v;
-    } else localStorage.removeItem("palv-ab-home");
+    } else localStorage.removeItem("src-ab-home");
   } catch {}
   document.documentElement.dataset.abHome = variant;
   push({ t: "ab", n: "home", l: variant });
@@ -123,7 +123,7 @@ export function initTelemetry() {
   setInterval(flush, 10000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
   window.addEventListener("pagehide", flush);
-  window.addEventListener("palv-consent", () => setTimeout(flush, 100));
+  window.addEventListener("src-consent", () => setTimeout(flush, 100));
   // Service worker: cache/offline, registered in idle time.
   if ("serviceWorker" in navigator) {
     const register = () => navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});

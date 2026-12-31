@@ -3,7 +3,7 @@
 // (necessary / analytics / ads) are stored in the first-party
 // cc_cookie and mapped onto the purpose flags the ad/analytics gates
 // already read (ads = 1+3+4, analytics = 1+8/9/10), broadcast as
-// "palv-consent" / "palv-tcf-consent" so gates react live. No choice
+// "src-consent" / "src-tcf-consent" so gates react live. No choice
 // stored yet = no consent (fail-closed): nothing advertising or
 // analytics loads. This is not a registered IAB TCF CMP and no TC
 // string is produced or claimed.
@@ -62,7 +62,7 @@ function resolveGeo(): Promise<ConsentGeo> {
     const fromWindow = (window as unknown as { __srcConsentGeo?: ConsentGeo | null }).__srcConsentGeo;
     if (fromWindow) { done(fromWindow); return; }
     const timer = setTimeout(() => done({ country: "XX", required: true }), 4000);
-    document.addEventListener("palv-consent-geo", (e) => {
+    document.addEventListener("src-consent-geo", (e) => {
       clearTimeout(timer);
       done((e as CustomEvent<ConsentGeo>).detail ?? { country: "XX", required: true });
     }, { once: true });
@@ -74,9 +74,9 @@ function resolveGeo(): Promise<ConsentGeo> {
 // migrated once, then replaced by the HttpOnly one.
 const localOptout = () => {
   try {
-    if (localStorage.getItem("palv-optout") === "1") return true;
+    if (localStorage.getItem("src-optout") === "1") return true;
     if (/(?:^|;\s*)src-optout=1/.test(document.cookie)) {
-      localStorage.setItem("palv-optout", "1");
+      localStorage.setItem("src-optout", "1");
       fetch("/api/pref?optout=1").catch(() => {});
       return true;
     }
@@ -84,7 +84,7 @@ const localOptout = () => {
   return false;
 };
 function setLocalOptout(on: boolean) {
-  try { on ? localStorage.setItem("palv-optout", "1") : localStorage.removeItem("palv-optout"); } catch {}
+  try { on ? localStorage.setItem("src-optout", "1") : localStorage.removeItem("src-optout"); } catch {}
   fetch(`/api/pref?optout=${on ? "1" : "0"}`).catch(() => {});
 }
 
@@ -140,7 +140,7 @@ function revokeThirdParty(c: Consent | null) {
   }
   const hosts = [
     ...(revokeAds ? ["widget.getyourguide.com", "widget.brambles.ai", "pagead2.googlesyndication.com", "viralvikings.com", "yield.lkz.ai"] : []),
-    ...(revokeAnalytics ? ["www.googletagmanager.com", "mc.yandex.ru", "track.palv.org", "t.whop.tw"] : []),
+    ...(revokeAnalytics ? ["www.googletagmanager.com", "mc.yandex.ru", "track.src.promo", "t.whop.tw"] : []),
   ];
   document.querySelectorAll<HTMLScriptElement | HTMLIFrameElement>("script[src], iframe[src]")
     .forEach((el) => {
@@ -149,9 +149,9 @@ function revokeThirdParty(c: Consent | null) {
   loadedThirdParty.clear();
   brambleQueued = false;
   try {
-    const last = Number(sessionStorage.getItem("palv-consent-reload") || 0);
+    const last = Number(sessionStorage.getItem("src-consent-reload") || 0);
     if (Date.now() - last < 15000) return; // never loop
-    sessionStorage.setItem("palv-consent-reload", String(Date.now()));
+    sessionStorage.setItem("src-consent-reload", String(Date.now()));
   } catch {}
   location.reload();
 }
@@ -164,7 +164,7 @@ function broadcast() {
   loadAdmiral(c);
   loadGTM(c);
   loadYandexMetrika(c);
-  window.dispatchEvent(new CustomEvent("palv-consent", { detail: c }));
+  window.dispatchEvent(new CustomEvent("src-consent", { detail: c }));
   return c;
 }
 // Kept for the Privacy Choices opt-out button: local opt-out overrides
@@ -375,7 +375,7 @@ function initCmp(force = false): Promise<void> {
           syncPurposes(["necessary", "analytics", "ads"]);
         }
         broadcast();
-        document.dispatchEvent(new Event("palv-tcf-consent"));
+        document.dispatchEvent(new Event("src-tcf-consent"));
         cmpSkippedOutsideZone = true;
         return;
       }
@@ -393,7 +393,7 @@ function initCmp(force = false): Promise<void> {
         syncPurposes(cats);
         if (cats?.includes("ads") && !gpc()) setLocalOptout(false);
         broadcast();
-        document.dispatchEvent(new Event("palv-tcf-consent"));
+        document.dispatchEvent(new Event("src-tcf-consent"));
       };
       await api.run({
         cookie: { name: "cc_cookie", expiresAfterDays: 182, sameSite: "Lax" },
@@ -429,7 +429,7 @@ function initCmp(force = false): Promise<void> {
                   { title: "Strictly necessary", description: "Required for security, sign-in, favorites and remembering this choice. Always on.", linkedCategory: "necessary" },
                   { title: "Analytics", description: "Anonymous usage measurement (Google Analytics, Yandex Metrika, Matomo, Whop) and personalization, only with your consent.", linkedCategory: "analytics" },
                   { title: "Advertising", description: "Ad partners (AdSense, Lkz, GetYourGuide, Bramble, Admiral) and affiliate attribution, only with your consent. Rejecting keeps contextual/house offers only.", linkedCategory: "ads" },
-                  { title: "More information", description: 'See the <a href="/cookies">cookie policy</a> or write to <a href="mailto:privacy@palv.org">privacy@palv.org</a>.' },
+                  { title: "More information", description: 'See the <a href="/cookies">cookie policy</a> or write to <a href="mailto:privacy@src.promo">privacy@src.promo</a>.' },
                 ],
               },
             },
@@ -452,7 +452,7 @@ function initCmp(force = false): Promise<void> {
                   { title: "Estritamente necess\u00e1rios", description: "Seguran\u00e7a, login, favoritos e lembrar esta escolha. Sempre ligados.", linkedCategory: "necessary" },
                   { title: "Analytics", description: "Medi\u00e7\u00e3o an\u00f4nima de uso e personaliza\u00e7\u00e3o, s\u00f3 com seu consentimento.", linkedCategory: "analytics" },
                   { title: "Publicidade", description: "Parceiros de an\u00fancio e atribui\u00e7\u00e3o de afiliado, s\u00f3 com seu consentimento.", linkedCategory: "ads" },
-                  { title: "Mais informa\u00e7\u00f5es", description: 'Veja a <a href="/cookies">pol\u00edtica de cookies</a> ou escreva para <a href="mailto:privacy@palv.org">privacy@palv.org</a>.' },
+                  { title: "Mais informa\u00e7\u00f5es", description: 'Veja a <a href="/cookies">pol\u00edtica de cookies</a> ou escreva para <a href="mailto:privacy@src.promo">privacy@src.promo</a>.' },
                 ],
               },
             },
@@ -490,13 +490,13 @@ export function PrivacyChoicesPanel() {
   useEffect(() => {
     const sync = () => { setState(readConsent()); setReady(true); };
     sync();
-    window.addEventListener("palv-consent", sync);
-    document.addEventListener("palv-tcf-consent", sync);
-    document.addEventListener("palv-consent-geo", sync);
+    window.addEventListener("src-consent", sync);
+    document.addEventListener("src-tcf-consent", sync);
+    document.addEventListener("src-consent-geo", sync);
     return () => {
-      window.removeEventListener("palv-consent", sync);
-      document.removeEventListener("palv-tcf-consent", sync);
-      document.removeEventListener("palv-consent-geo", sync);
+      window.removeEventListener("src-consent", sync);
+      document.removeEventListener("src-tcf-consent", sync);
+      document.removeEventListener("src-consent-geo", sync);
     };
   }, []);
   if (!ready) return null;
@@ -527,7 +527,7 @@ export function PrivacyChoicesPanel() {
       </div>
       <p className="privacy-note">
         Cookie choices are managed in this browser by our open-source consent banner. Rights requests by email:{" "}
-        <Link href="mailto:data@palv.org">data@palv.org</Link> or <Link href="mailto:privacy@palv.org">privacy@palv.org</Link>.
+        <Link href="mailto:data@src.promo">data@src.promo</Link> or <Link href="mailto:privacy@src.promo">privacy@src.promo</Link>.
       </p>
     </section>
   );

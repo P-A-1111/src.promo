@@ -54,7 +54,7 @@ function display_title(array $r): string {
 /* Ranking nota: real history drop > store discount (capped) > clicks >
    price band that actually sells > title quality > recency.
    Junk / fake-discount listings are penalised, never boosted. */
-/* Bigger, well-known platforms first in the showcase (Pietro
+/* Bigger, well-known platforms first in the showcase:
    2026-12-21): a bounded boost by merchant recognition, never an
    invented offer and never enough to rescue a weak row. */
 function merchant_fame_boost(string $merchant): float {
@@ -176,7 +176,7 @@ function ts_synonyms(string $collection): void {
     ['caixa de som', 'speaker'],
   ];
   foreach ($sets as $i => $syn) {
-    ts_http('PUT', '/collections/' . $collection . '/synonyms/palv-' . $i, ['synonyms' => $syn]);
+    ts_http('PUT', '/collections/' . $collection . '/synonyms/src-' . $i, ['synonyms' => $syn]);
   }
 }
 
@@ -185,7 +185,7 @@ function ts_synonyms(string $collection): void {
 function ts_sync(): array {
   $cfg = ts_cfg();
   if ($cfg['key'] === '') return ['typesense', 'skipped: TYPESENSE_API_KEY not set', 0];
-  $lock = @fopen(palv_cache_dir() . '/palv-ts-sync.lock', 'c');
+  $lock = @fopen(src_cache_dir() . '/src-ts-sync.lock', 'c');
   if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) return ['typesense', 'skipped: reindex already running', 0];
   try { return ts_sync_locked(); }
   finally { if ($lock) { flock($lock, LOCK_UN); fclose($lock); } }

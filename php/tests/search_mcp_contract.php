@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$tmp = sys_get_temp_dir() . '/palv-search-mcp-' . bin2hex(random_bytes(6));
+$tmp = sys_get_temp_dir() . '/src-search-mcp-' . bin2hex(random_bytes(6));
 mkdir($tmp, 0700, true);
 $checks = 0;
 $server = null;
@@ -82,10 +82,10 @@ try {
         'SRC_DB' => $tmp . '/fixture.sqlite',
         'TYPESENSE_API_KEY' => 'fixture-key',
         'TYPESENSE_URL' => 'http://127.0.0.1:1',
-        'PALV_EMBED_URL' => 'http://127.0.0.1:1',
+        'SRC_EMBED_URL' => 'http://127.0.0.1:1',
         'QDRANT_URL' => 'http://127.0.0.1:1',
         'LIBRETRANSLATE_URL' => 'http://127.0.0.1:1',
-        'PALV_IMPORT_MODE' => '1',
+        'SRC_IMPORT_MODE' => '1',
         'ALIEXPRESS_APP_SECRET' => '',
         'TAKEADS_PUBLIC_KEY' => '',
         'AWIN_FEED_LIST_URL' => '',
@@ -109,7 +109,7 @@ try {
         'notas de teto em inglês e português usam exatamente o texto aprovado');
     check_search_contract(search_note('partial', 'en') === $partialEn && search_note('partial', 'pt') === $partialPt,
         'nota de leitura parcial em inglês e português usa o texto aprovado sem número');
-    $allLangs = palv_langs();
+    $allLangs = src_langs();
     check_search_contract(count($allLangs) === 15, 'catálogo de notas de busca cobre os quinze idiomas');
     foreach ($allLangs as $lang) {
         foreach (['found', 'no_results', 'suggestions', 'semantic_long', 'semantic_short', 'cap', 'partial'] as $key) {
@@ -744,7 +744,7 @@ PHP
 
     $reference = local_json_request($baseUrl . '/api/search?' . http_build_query([
         'q' => $query, 'limit' => 10, 'offset' => 0,
-    ]), 'GET', null, ['X-Palv-Cache-Refresh: 1']);
+    ]), 'GET', null, ['X-Src-Cache-Refresh: 1']);
     $referenceIds = array_map('intval', array_column($reference['offers'] ?? [], 'id'));
     check_search_contract(count($referenceIds) === 7 && ($reference['total'] ?? null) === 7,
         'API local retorna sete resultados do catálogo fixture');
@@ -753,7 +753,7 @@ PHP
         'API sem lang usa a nota de resultados encontrados em inglês e truncated=false');
     $referencePtArgs = ['q' => $query, 'limit' => 10, 'offset' => 0, 'lang' => 'pt'];
     $referencePt = local_json_request($baseUrl . '/api/search?' . http_build_query($referencePtArgs), 'GET', null,
-        ['X-Palv-Cache-Refresh: 1']);
+        ['X-Src-Cache-Refresh: 1']);
     $referencePtRpc = local_json_request($baseUrl . '/mcp?lang=pt', 'POST', [
         'jsonrpc' => '2.0', 'id' => 'reference-pt', 'method' => 'tools/call',
         'params' => ['name' => 'search_offers', 'arguments' => ['q' => $query, 'limit' => 10, 'offset' => 0]],
@@ -776,7 +776,7 @@ PHP
     foreach ($filterCases as $case) {
         $args = array_merge(['q' => $query, 'limit' => 10, 'offset' => 0], $case['args']);
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'filter-' . $case['name'], 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -797,7 +797,7 @@ PHP
     foreach ([0, 1, 5] as $offset) {
         $args = ['q' => $query, 'limit' => 5, 'offset' => $offset];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'search-' . $offset, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -824,7 +824,7 @@ PHP
     foreach ([0, 1, 5] as $offset) {
         $args = ['q' => 'capacityfixture', 'limit' => 5, 'offset' => $offset];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'capacity-window-' . $offset, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -844,7 +844,7 @@ PHP
     foreach ([995, 999, 1000, 1001, 1079, 1080, 5000] as $offset) {
         $args = ['q' => 'capacityfixture', 'limit' => 5, 'offset' => $offset];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'capacity-' . $offset, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -874,7 +874,7 @@ PHP
 
     $ptCapArgs = ['q' => 'capacityfixture', 'limit' => 5, 'offset' => 1080, 'lang' => 'pt'];
     $ptCapApi = local_json_request($baseUrl . '/api/search?' . http_build_query($ptCapArgs), 'GET', null,
-        ['X-Palv-Cache-Refresh: 1']);
+        ['X-Src-Cache-Refresh: 1']);
     $ptCapRpc = local_json_request($baseUrl . '/mcp?lang=pt', 'POST', [
         'jsonrpc' => '2.0', 'id' => 'capacity-pt', 'method' => 'tools/call',
         'params' => ['name' => 'search_offers', 'arguments' => ['q' => 'capacityfixture', 'limit' => 5, 'offset' => 1080]],
@@ -888,7 +888,7 @@ PHP
     // rows, limit=50&offset=1000 must be an empty terminal page.
     $edgeArgs = ['q' => 'capacityfixture', 'limit' => 50, 'offset' => 1000];
     $edgeApi = local_json_request($baseUrl . '/api/search?' . http_build_query($edgeArgs), 'GET', null,
-        ['X-Palv-Cache-Refresh: 1']);
+        ['X-Src-Cache-Refresh: 1']);
     $edgeRpc = local_json_request($baseUrl . '/mcp', 'POST', [
         'jsonrpc' => '2.0', 'id' => 'capacity-edge-1000', 'method' => 'tools/call',
         'params' => ['name' => 'search_offers', 'arguments' => $edgeArgs],
@@ -903,11 +903,11 @@ PHP
         && ($edgeMcp['has_more'] ?? null) === ($edgeApi['has_more'] ?? null)
         && ($edgeMcp['truncated'] ?? null) === ($edgeApi['truncated'] ?? null)
         && ($edgeMcp['note'] ?? null) === ($edgeApi['note'] ?? null),
-        'borda de 1.000 candidatos é idêntica entre API e MCP');
+                'boundary of 1,000 candidates is identical between API and MCP');
 
-    // Regressão da janela de busca: primeiro lote traz 250 hits (245 ofertas
-    // reais + 5 IDs ausentes), found=886, e o segundo lote (offset>=250) volta
-    // vazio ou falha. O pool real para em 245 e não pode anunciar mais páginas.
+    // Search window regression: the first batch brings 250 hits (245 real
+    // offers + 5 missing IDs), found=886, and the second batch (offset>=250) comes
+    // back empty or fails. The real pool stops at 245 and must not advertise more pages.
     $windowFetch = ts_fetch_search_hits(['q' => 'windowfixture'], 0, 305);
     check_search_contract(is_array($windowFetch) && count($windowFetch['hits'] ?? []) === 250
         && (int)($windowFetch['found'] ?? 0) === 886 && ($windowFetch['partial'] ?? null) === true
@@ -968,7 +968,7 @@ PHP
     foreach ([0, 1, 5] as $offset) {
         $args = ['q' => 'windowfixture', 'limit' => 24, 'offset' => $offset];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'window-low-' . $offset, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -983,7 +983,7 @@ PHP
     foreach (['windowfixture', 'windowfailfixture'] as $q) {
         $args = ['q' => $q, 'limit' => 24, 'offset' => 245];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'window-edge-' . $q, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -1034,7 +1034,7 @@ PHP
     foreach ([0, 60] as $offset) {
         $args = ['q' => 'completefixture', 'limit' => 10, 'offset' => $offset];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'complete-' . $offset, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -1051,9 +1051,9 @@ PHP
     foreach (['hotel', 'car', 'tours', 'flights', 'service', 'travel'] as $type) {
         $args = ['q' => 'laptop', 'type' => $type, 'limit' => 24, 'offset' => 0];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $offersApi = local_json_request($baseUrl . '/api/offers?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'type-' . $type, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -1069,9 +1069,9 @@ PHP
     $noTypeArgs = ['q' => 'laptop', 'limit' => 24, 'offset' => 0];
     $productArgs = ['q' => 'laptop', 'type' => 'product', 'limit' => 24, 'offset' => 0];
     $noTypeApi = local_json_request($baseUrl . '/api/search?' . http_build_query($noTypeArgs), 'GET', null,
-        ['X-Palv-Cache-Refresh: 1']);
+        ['X-Src-Cache-Refresh: 1']);
     $productApi = local_json_request($baseUrl . '/api/search?' . http_build_query($productArgs), 'GET', null,
-        ['X-Palv-Cache-Refresh: 1']);
+        ['X-Src-Cache-Refresh: 1']);
     $productMcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
         'jsonrpc' => '2.0', 'id' => 'type-product', 'method' => 'tools/call',
         'params' => ['name' => 'search_offers', 'arguments' => $productArgs],
@@ -1088,7 +1088,7 @@ PHP
     foreach ([0, 5] as $offset) {
         $args = ['q' => 'audio', 'limit' => 5, 'offset' => $offset];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'generic-' . $offset, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -1109,7 +1109,7 @@ PHP
     foreach ([0, 96] as $offset) {
         $args = ['q' => 'sports', 'limit' => 24, 'offset' => $offset];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'generictotal-' . $offset, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -1138,7 +1138,7 @@ PHP
     while ($genericWalk < 20) {
         $args = ['q' => 'sports', 'limit' => 24, 'offset' => $genericOffset];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $pageIds = array_map('intval', array_column($api['offers'] ?? [], 'id'));
         foreach ($pageIds as $id) {
             if (isset($genericSeen[$id])) $genericDup[] = $id;
@@ -1170,7 +1170,7 @@ PHP
     $stateBeforeThin = json_decode((string)file_get_contents($mockStateFile), true);
     $thinApi = local_json_request($baseUrl . '/api/search?' . http_build_query([
         'q' => 'thinfixture', 'limit' => 5, 'offset' => 0,
-    ]), 'GET', null, ['X-Palv-Cache-Refresh: 1']);
+    ]), 'GET', null, ['X-Src-Cache-Refresh: 1']);
     $stateAfterThin = json_decode((string)file_get_contents($mockStateFile), true);
     $thinCache = $pdo->prepare('SELECT checked_at FROM search_cache WHERE q=?');
     $thinCache->execute(['v2:thinfixture']);
@@ -1191,7 +1191,7 @@ PHP
         $before = json_decode((string)file_get_contents($mockStateFile), true);
         $args = ['q' => 'thinfixture', 'limit' => 5, 'offset' => $offset];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'thin-' . $offset, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -1225,7 +1225,7 @@ PHP
     foreach (range(0, 264, 24) as $offset) {
         $args = ['q' => 'iphone', 'limit' => 24, 'offset' => $offset];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'device-' . $offset, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -1256,7 +1256,7 @@ PHP
     foreach ([0, 96, 120, 960, 1000, 1079] as $offset) {
         $args = ['q' => 'ipad', 'limit' => 24, 'offset' => $offset];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'device-cut-' . $offset, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -1291,7 +1291,7 @@ PHP
     foreach ([0, 192] as $offset) {
         $args = ['q' => 'tailfixture', 'limit' => 24, 'offset' => $offset];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'tail-open-' . $offset, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -1306,7 +1306,7 @@ PHP
     foreach ([216, 220] as $offset) {
         $args = ['q' => 'tailfixture', 'limit' => 24, 'offset' => $offset];
         $api = local_json_request($baseUrl . '/api/search?' . http_build_query($args), 'GET', null,
-            ['X-Palv-Cache-Refresh: 1']);
+            ['X-Src-Cache-Refresh: 1']);
         $mcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
             'jsonrpc' => '2.0', 'id' => 'tail-end-' . $offset, 'method' => 'tools/call',
             'params' => ['name' => 'search_offers', 'arguments' => $args],
@@ -1324,7 +1324,7 @@ PHP
     }
     $tailNext = local_json_request($baseUrl . '/api/search?' . http_build_query([
         'q' => 'tailfixture', 'limit' => 24, 'offset' => 240,
-    ]), 'GET', null, ['X-Palv-Cache-Refresh: 1']);
+    ]), 'GET', null, ['X-Src-Cache-Refresh: 1']);
     check_search_contract(($tailNext['offers'] ?? null) === [] && (int)($tailNext['total'] ?? 0) === 280
         && ($tailNext['has_more'] ?? null) === false && ($tailNext['truncated'] ?? null) === true
         && ($tailNext['note'] ?? '') === $partialEn,
@@ -1332,7 +1332,7 @@ PHP
 
     $tailGapArgs = ['q' => 'tailgapfixture', 'limit' => 24, 'offset' => 76];
     $tailGapApi = local_json_request($baseUrl . '/api/search?' . http_build_query($tailGapArgs), 'GET', null,
-        ['X-Palv-Cache-Refresh: 1']);
+        ['X-Src-Cache-Refresh: 1']);
     $tailGapMcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
         'jsonrpc' => '2.0', 'id' => 'tailgap-76', 'method' => 'tools/call',
         'params' => ['name' => 'search_offers', 'arguments' => $tailGapArgs],
@@ -1346,13 +1346,13 @@ PHP
         'fim de pool com lacuna: página 76 não fecha quando a janela seguinte ainda traz ofertas (has_more=true)');
     $tailGapNext = local_json_request($baseUrl . '/api/search?' . http_build_query([
         'q' => 'tailgapfixture', 'limit' => 24, 'offset' => 100,
-    ]), 'GET', null, ['X-Palv-Cache-Refresh: 1']);
+    ]), 'GET', null, ['X-Src-Cache-Refresh: 1']);
     check_search_contract(count($tailGapNext['offers'] ?? []) === 24 && (int)($tailGapNext['total'] ?? 0) === 160
         && ($tailGapNext['has_more'] ?? null) === true && ($tailGapNext['truncated'] ?? null) === false,
         'fim de pool com lacuna: página 100 confirma a janela seguinte, enche os 24 itens e mantém has_more=true');
     $tailGapEnd = local_json_request($baseUrl . '/api/search?' . http_build_query([
         'q' => 'tailgapfixture', 'limit' => 24, 'offset' => 126,
-    ]), 'GET', null, ['X-Palv-Cache-Refresh: 1']);
+    ]), 'GET', null, ['X-Src-Cache-Refresh: 1']);
     check_search_contract(count($tailGapEnd['offers'] ?? []) === 24 && (int)($tailGapEnd['total'] ?? 0) === 160
         && ($tailGapEnd['has_more'] ?? null) === false && ($tailGapEnd['truncated'] ?? null) === true
         && ($tailGapEnd['note'] ?? '') === $partialEn,
@@ -1364,7 +1364,7 @@ PHP
     // has_more=true. Only the real last page closes with truncated=true.
     $tailLateArgs = ['q' => 'taillatefixture', 'limit' => 24, 'offset' => 116];
     $tailLateApi = local_json_request($baseUrl . '/api/search?' . http_build_query($tailLateArgs), 'GET', null,
-        ['X-Palv-Cache-Refresh: 1']);
+        ['X-Src-Cache-Refresh: 1']);
     $tailLateMcpRpc = local_json_request($baseUrl . '/mcp', 'POST', [
         'jsonrpc' => '2.0', 'id' => 'taillate-116', 'method' => 'tools/call',
         'params' => ['name' => 'search_offers', 'arguments' => $tailLateArgs],
@@ -1378,7 +1378,7 @@ PHP
         'fim de pool tardio: página 116 não fecha quando a leitura ampla acha ofertas depois da lacuna (has_more=true)');
     $tailLateEnd = local_json_request($baseUrl . '/api/search?' . http_build_query([
         'q' => 'taillatefixture', 'limit' => 24, 'offset' => 140,
-    ]), 'GET', null, ['X-Palv-Cache-Refresh: 1']);
+    ]), 'GET', null, ['X-Src-Cache-Refresh: 1']);
     check_search_contract(count($tailLateEnd['offers'] ?? []) === 20
         && array_map('intval', array_column($tailLateEnd['offers'] ?? [], 'id')) === array_slice($tailLateIds, 140, 20)
         && (int)($tailLateEnd['total'] ?? 0) === 220
@@ -1387,7 +1387,7 @@ PHP
         'fim de pool tardio: última página com itens (140..159) fecha com has_more=false, truncated=true e nota parcial');
     $tailLateNext = local_json_request($baseUrl . '/api/search?' . http_build_query([
         'q' => 'taillatefixture', 'limit' => 24, 'offset' => 160,
-    ]), 'GET', null, ['X-Palv-Cache-Refresh: 1']);
+    ]), 'GET', null, ['X-Src-Cache-Refresh: 1']);
     check_search_contract(($tailLateNext['offers'] ?? null) === [] && (int)($tailLateNext['total'] ?? 0) === 220
         && ($tailLateNext['has_more'] ?? null) === false && ($tailLateNext['truncated'] ?? null) === true
         && ($tailLateNext['note'] ?? '') === $partialEn,
@@ -1395,13 +1395,13 @@ PHP
 
     // /api/locale must honor the saved preference before the IP-based guess.
     $localeUs = local_json_request($baseUrl . '/api/locale', 'GET', null,
-        ['Cookie: palv-country=US', 'Accept-Language: en-US,en;q=0.9', 'CF-IPCountry: BR']);
+        ['Cookie: src-country=US', 'Accept-Language: en-US,en;q=0.9', 'CF-IPCountry: BR']);
     check_search_contract(($localeUs['detected_country'] ?? '') === 'US' && ($localeUs['detected_currency'] ?? '') === 'USD',
-        '/api/locale respeita cookie palv-country=US mesmo com CF-IPCountry=BR');
+        '/api/locale respeita cookie src-country=US mesmo com CF-IPCountry=BR');
     $localeBr = local_json_request($baseUrl . '/api/locale', 'GET', null,
-        ['Cookie: palv-country=BR', 'Accept-Language: en-US', 'CF-IPCountry: US']);
+        ['Cookie: src-country=BR', 'Accept-Language: en-US', 'CF-IPCountry: US']);
     check_search_contract(($localeBr['detected_country'] ?? '') === 'BR' && ($localeBr['detected_currency'] ?? '') === 'BRL',
-        '/api/locale respeita cookie palv-country=BR antes do Accept-Language e do IP');
+        '/api/locale respeita cookie src-country=BR antes do Accept-Language e do IP');
     $localeLang = local_json_request($baseUrl . '/api/locale', 'GET', null,
         ['Accept-Language: en-US,en;q=0.9', 'CF-IPCountry: BR']);
     check_search_contract(($localeLang['detected_country'] ?? '') === 'US' && ($localeLang['detected_currency'] ?? '') === 'USD',

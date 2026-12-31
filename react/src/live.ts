@@ -86,7 +86,7 @@ export function startLive() {
 // Anonymous aggregate view ping, consent-gated (TCF analytics + no opt-out/GPC).
 export function liveView(offerId: number) {
   try {
-    if (gpc() || localStorage.getItem("palv-optout") === "1") return;
+    if (gpc() || localStorage.getItem("src-optout") === "1") return;
     const c = readConsent() as any;
     const ok = c?.analytics === true || c?.purposes?.["1"] === true;
     if (!ok) return;

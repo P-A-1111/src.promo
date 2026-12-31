@@ -22,7 +22,7 @@ if(preg_match('#^/(emoji/[a-z]+\.json|anim/[a-z_.-]+\.js)$#',$path,$mm)){$f=__DI
 if(in_array($path,['/bootstrap.css','/bootstrap-responsive.css'],true)){$f=__DIR__.$path;if(is_file($f)){header('Content-Type: text/css; charset=utf-8');header('Cache-Control: public, max-age=31536000, immutable');header('X-Content-Type-Options: nosniff');readfile($f);exit;}}
 header('X-Content-Type-Options: nosniff');header("Content-Security-Policy: default-src 'self'; script-src 'self' https://static.palv.org 'unsafe-inline' https://tpembars.com https://widgets.tree-nation.com https://widget.getyourguide.com https://data527.click; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://static.palv.org https://tpembars.com https://*.travelpayouts.com https://widget.getyourguide.com https://*.getyourguide.com https://data527.click; frame-src https://widgets.tree-nation.com https://widget.getyourguide.com https://*.getyourguide.com https://data527.click; base-uri 'self'; frame-ancestors 'self'");header('Referrer-Policy: strict-origin-when-cross-origin');header('X-Frame-Options: SAMEORIGIN');header('Permissions-Policy: camera=(), microphone=(), geolocation=()');header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
 if($path==='/healthz'){header('Content-Type: text/plain; charset=utf-8');echo 'ok';exit;}
-if($path==='/robots.txt'){header('Content-Type: text/plain; charset=utf-8');echo "User-agent: Googlebot\nAllow: /\nDisallow: /go$\nDisallow: /go?*\nDisallow: /go/\nDisallow: /search\nDisallow: /api/\n\nUser-agent: Googlebot-Image\nAllow: /\nDisallow: /go$\nDisallow: /go?*\nDisallow: /go/\nDisallow: /search\nDisallow: /api/\n\nUser-agent: *\nAllow: /\nDisallow: /go$\nDisallow: /go?*\nDisallow: /go/\nDisallow: /search\nSitemap: https://palv.org/sitemap.xml\n";exit;}
+if($path==='/robots.txt'){header('Content-Type: text/plain; charset=utf-8');echo "User-agent: Googlebot\nAllow: /\nDisallow: /go$\nDisallow: /go?*\nDisallow: /go/\nDisallow: /search\nDisallow: /api/\n\nUser-agent: Googlebot-Image\nAllow: /\nDisallow: /go$\nDisallow: /go?*\nDisallow: /go/\nDisallow: /search\nDisallow: /api/\n\nUser-agent: *\nAllow: /\nDisallow: /go$\nDisallow: /go?*\nDisallow: /go/\nDisallow: /search\nSitemap: https://src.promo/sitemap.xml\n";exit;}
 $pdo=db(); if(!$pdo->query("SELECT 1 FROM offers LIMIT 1")->fetchColumn())seed_demo();
 if(str_starts_with($path,'/r/')){aff_handle_redirect($pdo,$path);exit;}
 if($path==='/produtos'||$path==='/produtos/'){if(strtolower((string)($_SERVER['HTTP_HOST']??''))!=='aff.palv.org'){http_response_code(404);echo 'not found';exit;}aff_product_search_page($pdo);exit;}
@@ -59,7 +59,7 @@ if($path==='/feed-all.xml'||$path==='/feed-all.tsv'){
   $cols=['id','title','description','link','image_link','price','sale_price','availability','brand','condition','google_product_category','shipping(country)','custom_label_0','custom_label_1','custom_label_2'];
   echo implode("\t",$cols)."\n";
   while($r=$st->fetch()){$it=$row($r);$it['shipping(country)']=$it['shipping_country'];$it['shipping(price)']=$it['shipping_price']??'';
-   echo implode("\t",array_map(fn($c)=>palv_tsv_cell($it[$c]??''),$cols))."\n";}
+   echo implode("\t",array_map(fn($c)=>src_tsv_cell($it[$c]??''),$cols))."\n";}
  }else{
   header('Content-Type: application/xml; charset=utf-8');
   echo '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>'."\n";
@@ -100,7 +100,7 @@ if($path==='/merchant-feed.xml'||$path==='/merchant-feed.tsv'){
   header('Content-Type: text/tab-separated-values; charset=utf-8');
   $cols=['id','title','description','link','image_link','additional_image_link','price','sale_price','availability','brand','condition','google_product_category','shipping(country)','shipping(price)'];
   echo implode("\t",$cols)."\n";
-  foreach($items as $it){$it['shipping(country)']=$it['shipping_country'];$it['shipping(price)']=$it['shipping_price']??'';$it['additional_image_link']=implode(',',(array)$it['additional_image_link']);echo implode("\t",array_map(fn($c)=>palv_tsv_cell($it[$c]??''),$cols))."\n";}
+  foreach($items as $it){$it['shipping(country)']=$it['shipping_country'];$it['shipping(price)']=$it['shipping_price']??'';$it['additional_image_link']=implode(',',(array)$it['additional_image_link']);echo implode("\t",array_map(fn($c)=>src_tsv_cell($it[$c]??''),$cols))."\n";}
  }else{
   header('Content-Type: application/xml; charset=utf-8');
   echo '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>'."\n";
@@ -119,14 +119,14 @@ if($path==='/sitemaps/offers-meta'){
  $mod=$pdo->query("SELECT MAX(updated_at) FROM offers WHERE demo=0")->fetchColumn();
  header('Content-Type: application/json; charset=utf-8');
  header('Cache-Control: public, max-age=3600');
- echo json_encode(['count'=>$count,'per'=>$per,'pages'=>max(1,(int)ceil($count/$per)),'lastmod'=>palv_xml_date($mod)]);
+ echo json_encode(['count'=>$count,'per'=>$per,'pages'=>max(1,(int)ceil($count/$per)),'lastmod'=>src_xml_date($mod)]);
  exit;}
 if(preg_match('#^/sitemaps/(offers|videos|deals|products|stores|travel|hotels|tours|cars|coupons|countries|cities|categories)(?:-(\d+))?\.xml(\.gz)?$#',$path,$sm)||$path==='/sitemap.xml'){
  $section=$sm[1]??'deals'; $page=max(1,(int)($sm[2]??1)); $gz=!empty($sm[3]); $per=($section==='offers'||$section==='videos')?1000:10000;
  if($section==='offers'||$section==='videos'){
   // Whole catalog, sharded by id, no duplicates: offer URLs live only
   // here, never repeated in deals/products/travel/hotels/tours/cars.
-  // videos = video-only sitemap (Pietro 2026-12-22): same offer URLs,
+  // videos = video-only sitemap: same offer URLs,
   // filtered to rows carrying a real feed video, for Search Console.
   $where=($section==='videos'?"demo=0 AND ".availability_where_sql()." AND (video LIKE 'https://%.mp4%' OR video LIKE 'https://%.webm%' OR video LIKE 'https://%.m3u8%') AND image LIKE 'https://%' AND lower(image) NOT LIKE '%placeholder%' AND lower(image) NOT LIKE '%fallback%' AND lower(image) NOT LIKE '%picsum%'":"demo=0 AND ".availability_where_sql());
   $count=(int)$pdo->query("SELECT COUNT(*) FROM offers WHERE $where")->fetchColumn();
@@ -134,7 +134,7 @@ if(preg_match('#^/sitemaps/(offers|videos|deals|products|stores|travel|hotels|to
   if($page>$pages){http_response_code(404);header('Content-Type: text/plain; charset=utf-8');echo 'sitemap shard not found';exit;}
   $st=$pdo->prepare("SELECT id,title,updated_at,image,images,video,description,merchant FROM offers WHERE $where ORDER BY id LIMIT ? OFFSET ?");
   $st->bindValue(1,$per,PDO::PARAM_INT);$st->bindValue(2,($page-1)*$per,PDO::PARAM_INT);$st->execute();
-  // Image + video extensions (Pietro 2026-12-22): Google discovers
+  // Image + video extensions: Google discovers
   // product photos/videos from the offer sitemap itself, not only by
   // crawling the page. Real feed media only: valid_image_url() drops
   // placeholders/fallbacks, valid_video_url() drops anything that is
@@ -148,12 +148,12 @@ if(preg_match('#^/sitemaps/(offers|videos|deals|products|stores|travel|hotels|to
    $gal=json_decode((string)($o['images']??''),true);
    if(is_array($gal))foreach($gal as $u)if(valid_image_url($u)&&!in_array($u,$imgs,true))$imgs[]=(string)$u;
    $imgs=array_slice($imgs,0,5);
-   $xml.='<url><loc>https://palv.org/offer/'.(int)$o['id'].'-'.e(slug($o['title'])).'</loc><lastmod>'.e(palv_xml_date($o['updated_at'])).'</lastmod>';
-   // Images: direct original CDN URL, never the fly proxy (Pietro
-   // 2026-12-22): fly robots/cache blocked Googlebot-Image and
+   $xml.='<url><loc>https://src.promo/offer/'.(int)$o['id'].'-'.e(slug($o['title'])).'</loc><lastmod>'.e(src_xml_date($o['updated_at'])).'</lastmod>';
+   // Images: direct original CDN URL, never the fly proxy:
+   // fly robots/cache blocked Googlebot-Image and
    // Merchant crawling, so sitemap images go straight to the
    // partner CDN like Merchant. Video content_loc is the public
-   // HLS on v.palv.org (MediaFlow transcode, Pietro 2026-12-22).
+   // HLS on v.palv.org (MediaFlow transcode).
    foreach($imgs as $u)$xml.='<image:image><image:loc>'.e($u).'</image:loc><image:title>'.e(mb_substr((string)$o['title'],0,200)).'</image:title></image:image>';
    $vid=valid_video_url($o['video']??'');
    if($vid!==''&&$imgs){
@@ -165,12 +165,12 @@ if(preg_match('#^/sitemaps/(offers|videos|deals|products|stores|travel|hotels|to
   }
   $xml.='</urlset>'."\n";
   header('Cache-Control: public, max-age=3600');
-  header('X-Palv-Sitemap-Count: '.$count);
-  header('X-Palv-Sitemap-Pages: '.$pages);
+  header('X-Src-Sitemap-Count: '.$count);
+  header('X-Src-Sitemap-Pages: '.$pages);
   if($gz){header('Content-Type: application/gzip');echo gzencode($xml,9);}else{header('Content-Type: application/xml; charset=utf-8');echo $xml;}
   exit;
  }
- $maxmod=function($q)use($pdo){try{return palv_xml_date($pdo->query($q)->fetchColumn());}catch(Throwable $e){return gmdate('Y-m-d');}};
+ $maxmod=function($q)use($pdo){try{return src_xml_date($pdo->query($q)->fetchColumn());}catch(Throwable $e){return gmdate('Y-m-d');}};
  $offerMod=$maxmod("SELECT MAX(updated_at) FROM offers WHERE demo=0");
  $urls=[]; $add=function($u,$m=null)use(&$urls){$urls[$u]=$m;};
  $locs=array_map(fn($l)=>slug($l),trending_locations());
@@ -184,7 +184,7 @@ if(preg_match('#^/sitemaps/(offers|videos|deals|products|stores|travel|hotels|to
  if($section==='hotels'){$add('/hotels',$offerMod);foreach($locs as $l)$add('/hotels/'.$l,$offerMod);}
  if($section==='tours'){$add('/tours',$offerMod);foreach($locs as $l)$add('/tours/'.$l,$offerMod);}
  if($section==='cars'){$add('/cars',$offerMod);foreach($locs as $l)$add('/cars/'.$l,$offerMod);}
- if($section==='coupons'){try{foreach($pdo->query("SELECT DISTINCT merchant FROM offers WHERE demo=0 AND merchant<>''") as $c)$add('/coupons/'.slug($c['merchant']),$offerMod);}catch(Throwable $e){}foreach(array_keys(product_topics()) as $t)$add('/coupons/'.$t,$offerMod);$add('/coupons',$maxmod("SELECT MAX(updated_at) FROM coupons"));$add('/disclosure','2026-12-20');} // palvLastmod, same fixed date as the Go sitemap index
+ if($section==='coupons'){try{foreach($pdo->query("SELECT DISTINCT merchant FROM offers WHERE demo=0 AND merchant<>''") as $c)$add('/coupons/'.slug($c['merchant']),$offerMod);}catch(Throwable $e){}foreach(array_keys(product_topics()) as $t)$add('/coupons/'.$t,$offerMod);$add('/coupons',$maxmod("SELECT MAX(updated_at) FROM coupons"));$add('/disclosure','2026-12-20');} // srcLastmod, same fixed date as the Go sitemap index
  if($section==='countries'){foreach(['Japan','China','Brazil','United States','United Kingdom','France','Italy','Spain','Portugal','Germany','Thailand','United Arab Emirates'] as $cn){foreach(['/hotels/','/tours/','/cars/','/travel/'] as $pre)$add($pre.slug($cn),$offerMod);}try{foreach($pdo->query("SELECT DISTINCT country FROM offers WHERE demo=0 AND country<>'' AND country<>'global'") as $c){foreach(['/hotels/','/tours/','/cars/','/travel/'] as $pre)$add($pre.slug($c['country']),$offerMod);}}catch(Throwable $e){}}
  if($section==='cities'){foreach(trending_locations() as $l){foreach(['/hotels/','/tours/','/cars/','/travel/'] as $pre)$add($pre.slug($l),$offerMod);}}
  if($section==='categories'){foreach(array_keys(product_topics()) as $t){$add('/deals/'.$t,$offerMod);$add('/products/'.$t,$offerMod);}}
@@ -194,7 +194,7 @@ if(preg_match('#^/sitemaps/(offers|videos|deals|products|stores|travel|hotels|to
  $urls=array_slice($urls,($page-1)*$per,$per,true);
  if($page>1&&!$urls){http_response_code(404);header('Content-Type: text/plain; charset=utf-8');echo 'sitemap shard not found';exit;}
  $xml='<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
- foreach($urls as $u=>$m)$xml.='<url><loc>https://palv.org'.e($u).'</loc>'.($m?'<lastmod>'.e(palv_xml_date($m)).'</lastmod>':'').'</url>'."\n";
+ foreach($urls as $u=>$m)$xml.='<url><loc>https://src.promo'.e($u).'</loc>'.($m?'<lastmod>'.e(src_xml_date($m)).'</lastmod>':'').'</url>'."\n";
  $xml.='</urlset>'."\n";
  header('Cache-Control: public, max-age=3600');
  if($gz){header('Content-Type: application/gzip');echo gzencode($xml,9);}else{header('Content-Type: application/xml; charset=utf-8');echo $xml;}
@@ -203,25 +203,25 @@ if(preg_match('#^/sitemaps/(offers|videos|deals|products|stores|travel|hotels|to
 // social, ad-network and consent scanners, headless tools, empty UA) get a
 // neutral 403 here only, with no redirect to the store and no click
 // recorded, so network stats stay clean. Public pages stay crawlable.
-/* Cap captcha (self-hosted fw.palv.org, Pietro 2026-12-23): only on
+/* Cap captcha (self-hosted fw.src.promo): only on
    pages that really need it, the affiliate exit /go and /go/travel/*,
    never on entry/home/search/offer/login. GET shows a light dark
    interstitial: invisible Cap solves by itself, checkbox is the
    fallback. POST verifies server-side before any click is recorded
    or redirect happens. Secret lives only in the VPS .env
-   (CAP_SECRET); site key is public. FAIL-OPEN by Pietro's order
-   (2026-12-23, "se o fw cair, deixa os pontos voltarem"): if
-   fw.palv.org is down, exits go straight to the store as before,
+   (CAP_SECRET); site key is public. FAIL-OPEN by design
+   (if the fw goes down, exits go through): if
+   fw.src.promo is down, exits go straight to the store as before,
    nobody gets stuck. A token explicitly rejected while fw answers
    still blocks, and no token blocks while fw is healthy. */
 function cap_site_key():string{return (string)(getenv('CAP_SITE_KEY')?:'4f3b7b45bc');}
-function cap_base():string{return rtrim((string)(getenv('CAP_URL')?:'https://fw.palv.org'),'/');}
+function cap_base():string{return rtrim((string)(getenv('CAP_URL')?:'https://fw.src.promo'),'/');}
 function req_is_src():bool{return str_ends_with(strtolower((string)($_SERVER['HTTP_HOST']??'')),'src.promo');}
-function cap_public_base():string{return req_is_src()?'https://fw.src.promo':'https://fw.palv.org';}
-function site_base():string{return req_is_src()?'https://src.promo':'https://palv.org';}
+function cap_public_base():string{return 'https://fw.src.promo';}
+function site_base():string{return 'https://src.promo';}
 function cap_fw_healthy():bool{
  if((string)(getenv('CAP_SECRET')?:'')==='')return false;
- $cache=__DIR__.'/data/palv-cap-health.json';
+ $cache=__DIR__.'/data/src-cap-health.json';
  $now=time();
  $cached=@file_get_contents($cache);
  if($cached!==false){
@@ -237,7 +237,7 @@ function cap_fw_healthy():bool{
  // Short cache: healthy 20s, down 10s, so recovery is picked up fast
  // and a dead fw never adds more than one 0.7s probe per window.
  @file_put_contents($cache,json_encode(['ok'=>$ok,'until'=>$now+($ok?20:10)]),LOCK_EX);
- if(!$ok){error_log('palv cap fail-open: fw.palv.org health check failed, affiliate exits bypass captcha');
+ if(!$ok){error_log('src cap fail-open: fw.src.promo health check failed, affiliate exits bypass captcha');
   @file_put_contents(__DIR__.'/data/cap-failopen.log',gmdate('c')." health check failed, exits bypass captcha\n",FILE_APPEND|LOCK_EX);}
  return $ok;
 }
@@ -265,7 +265,7 @@ function cap_gate(string $actionPath,string $label):void{
    ?(cap_fw_healthy()?'invalid':'unavailable')
    :cap_verify_token($token);
   if($verdict==='unavailable'){
-   error_log('palv cap fail-open: siteverify unavailable, letting affiliate exit through');
+   error_log('src cap fail-open: siteverify unavailable, letting affiliate exit through');
    @file_put_contents(__DIR__.'/data/cap-failopen.log',gmdate('c')." siteverify unavailable, exit let through\n",FILE_APPEND|LOCK_EX);
   }elseif($verdict!=='ok'){
    http_response_code(403);header('Cache-Control: no-store');header('X-Robots-Tag: noindex, nofollow');
@@ -374,7 +374,7 @@ if(preg_match('#^/go/(\d+)$#',$path,$m)||($path==='/go'&&preg_match('/^\d+$/',(s
   echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Checkout opening soon - src.promo</title></head><body style="margin:0;min-height:100svh;display:grid;place-items:center;background:#000;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:20px"><main><img src="https://src.promo/src-logo.svg" alt="SRC" style="height:40px"><h1>Checkout opening soon</h1><p style="color:#d4d4d8">Direct checkout for SRC Selected products is being set up. Please check back shortly.</p><p><a href="https://shop.src.promo" style="color:#fff">Back to SRC Shop</a></p></main></body></html>';exit;
  }
  if(!$o||$o['demo']||$o['url']==='#'||$o['url']==='#demo'){http_response_code(404);echo 'Demo offer has no affiliate link. Add a real feed key first.';exit;}
- $dest=palv_safe_https_url((string)$o['url']);
+ $dest=src_safe_https_url((string)$o['url']);
  if($dest===null){http_response_code(404);header('Cache-Control: no-store');echo 'Offer link unavailable.';exit;}
  cap_gate($path,(string)($o['merchant']?:'the store'));
  /* Attribution only with analytics consent: the client sends a
@@ -398,10 +398,10 @@ if(preg_match('#^/go/(\d+)$#',$path,$m)||($path==='/go'&&preg_match('/^\d+$/',(s
    }
    // Old-click cleanup is maintenance (CLI), never per click.
  }
- if($affPromoter&&$clickId!==''){try{try{$pdo->exec("ALTER TABLE clicks ADD COLUMN promoter_id INTEGER");}catch(Throwable $e2){}try{$pdo->exec("ALTER TABLE clicks ADD COLUMN op_click_id TEXT");}catch(Throwable $e2){}$opClick=preg_match('/^[A-Za-z0-9]{20,40}$/',(string)($_COOKIE['palv-ref-click']??''))?(string)$_COOKIE['palv-ref-click']:null;$pdo->prepare("UPDATE clicks SET promoter_id=?,op_click_id=? WHERE click_id=?")->execute([(int)$affPromoter['id'],$opClick,$clickId]);}catch(Throwable $ex){}}
+ if($affPromoter&&$clickId!==''){try{try{$pdo->exec("ALTER TABLE clicks ADD COLUMN promoter_id INTEGER");}catch(Throwable $e2){}try{$pdo->exec("ALTER TABLE clicks ADD COLUMN op_click_id TEXT");}catch(Throwable $e2){}$opClick=preg_match('/^[A-Za-z0-9]{20,40}$/',(string)($_COOKIE['src-ref-click']??''))?(string)$_COOKIE['src-ref-click']:null;$pdo->prepare("UPDATE clicks SET promoter_id=?,op_click_id=? WHERE click_id=?")->execute([(int)$affPromoter['id'],$opClick,$clickId]);}catch(Throwable $ex){}}
  header('Cache-Control: no-store');
  header('Location: '.$dest,true,302);exit;}
-/* Affiliate purchase postback: the only purchase signal palv can
+/* Affiliate purchase postback: the only purchase signal src can
    honestly record (no checkout of its own). Authenticated by a
    server-side token; test posts are flagged and never counted as
    revenue. Configure the network postback URL as
@@ -422,7 +422,7 @@ if(preg_match('#^/api/postback/(admitad|awin|lomadee|aliexpress|travelpayouts|cj
  if($tid===''){http_response_code(422);echo json_encode(['ok'=>false,'error'=>'transaction_id required']);exit;}
  $statusRaw=strtolower((string)$pick(['status','action_status','transaction_status'])?:'pending');
  $status=preg_match('/approv|confirm|paid|valid/',$statusRaw)?'approved':(preg_match('/declin|reject|cancel|invalid/',$statusRaw)?'declined':'pending');
- palv_transactions_table($pdo);
+ src_transactions_table($pdo);
  $clickRaw=(string)$pick(['click_id','subid','sub_id','clickref','sid','u1','dp']);
  $clickId=preg_match('/^[A-Za-z0-9_-]{8,64}$/',$clickRaw)?$clickRaw:'';
  $amountRaw=$pick(['amount','order_amount','order_sum','sale_amount','value','booking_amount']);
@@ -438,32 +438,32 @@ if(preg_match('#^/api/postback/(admitad|awin|lomadee|aliexpress|travelpayouts|cj
 }
 
 if($path==='/llms.txt'||$path==='/llms-full.txt'){header('Content-Type: text/plain; charset=utf-8');header('Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400');
- echo "# palv\n\n> Global deals and price comparison across partner stores, plus coupons, flights, hotels, cars and tours. palv is not the seller: checkout, payment, shipping and returns happen at the partner store. Prices are partner-provided, may change, and are confirmed at the store. Affiliate links may earn palv a commission at no extra cost to the buyer.\n\n";
- echo "## Main pages\n- [Home](https://palv.org/): hot deals and recommendations\n- [Coupons](https://palv.org/coupons)\n- [Travel](https://palv.org/travel) [Flights](https://palv.org/flights) [Hotels](https://palv.org/hotels) [Cars](https://palv.org/cars) [Tours](https://palv.org/tours)\n- Offer pages: https://palv.org/offer/{id}-{slug}\n- Category pages: https://palv.org/deals/{category}\n- Store pages: https://palv.org/stores/{store}\n- [Affiliate disclosure](https://palv.org/disclosure) [About](https://palv.org/about) [Contact](https://palv.org/contact)\n\n";
- echo "## Languages\nEnglish at the root; also pt, es, fr, de, it, ja, ko, zh, ar, hi, ru, tr, nl, pl under /{lang}/ (for example https://palv.org/pt/). Legal pages are canonical in English.\n\n";
- echo "## API and agents\n- [OpenAPI](https://palv.org/openapi.json)\n- [MCP](https://palv.org/mcp): JSON-RPC 2.0 tools search_offers, hot_deals, list_coupons, offer_history\n- Search: https://palv.org/api/search?q=laptop\n- Endpoints: /api/hot /api/products /api/offers /api/offer/{id} /api/offer/{id}/similar /api/offer/{id}/history /api/categories /api/countries /api/cities /api/coupons /api/trending /api/travel /api/hotels /api/cars /api/tours /api/locale /api/store/{slug} /api/stores\n- Public API rate limit: 120 requests/minute/IP.\n\n";
- echo "## Sitemaps\n- [Sitemap index](https://palv.org/sitemap.xml)\n- Sections under https://palv.org/sitemaps/ (products, stores, categories, travel, hotels, tours, cars, coupons, countries, cities, i18n, legal)\n\n";
+ echo "# src\n\n> Global deals and price comparison across partner stores, plus coupons, flights, hotels, cars and tours. src is not the seller: checkout, payment, shipping and returns happen at the partner store. Prices are partner-provided, may change, and are confirmed at the store. Affiliate links may earn src a commission at no extra cost to the buyer.\n\n";
+ echo "## Main pages\n- [Home](https://src.promo/): hot deals and recommendations\n- [Coupons](https://src.promo/coupons)\n- [Travel](https://src.promo/travel) [Flights](https://src.promo/flights) [Hotels](https://src.promo/hotels) [Cars](https://src.promo/cars) [Tours](https://src.promo/tours)\n- Offer pages: https://src.promo/offer/{id}-{slug}\n- Category pages: https://src.promo/deals/{category}\n- Store pages: https://src.promo/stores/{store}\n- [Affiliate disclosure](https://src.promo/disclosure) [About](https://src.promo/about) [Contact](https://src.promo/contact)\n\n";
+ echo "## Languages\nEnglish at the root; also pt, es, fr, de, it, ja, ko, zh, ar, hi, ru, tr, nl, pl under /{lang}/ (for example https://src.promo/pt/). Legal pages are canonical in English.\n\n";
+ echo "## API and agents\n- [OpenAPI](https://src.promo/openapi.json)\n- [MCP](https://src.promo/mcp): JSON-RPC 2.0 tools search_offers, hot_deals, list_coupons, offer_history\n- Search: https://src.promo/api/search?q=laptop\n- Endpoints: /api/hot /api/products /api/offers /api/offer/{id} /api/offer/{id}/similar /api/offer/{id}/history /api/categories /api/countries /api/cities /api/coupons /api/trending /api/travel /api/hotels /api/cars /api/tours /api/locale /api/store/{slug} /api/stores\n- Public API rate limit: 120 requests/minute/IP.\n\n";
+ echo "## Sitemaps\n- [Sitemap index](https://src.promo/sitemap.xml)\n- Sections under https://src.promo/sitemaps/ (products, stores, categories, travel, hotels, tours, cars, coupons, countries, cities, i18n, legal)\n\n";
  echo "## Notes for agents\n- Do not crawl /go?id= or /go/ (affiliate redirects), /search, /account or /api/ for indexing; use the API endpoints above for data.\n- Offer availability and final price are only confirmed at the partner store.\n";
  if($path==='/llms-full.txt'){
-  echo "\n## Categories\n";foreach(product_topics() as $t=>$v)echo "- ".$v[0].": https://palv.org/deals/$t\n";
-  echo "\n## Stores\n";foreach($pdo->query("SELECT merchant,COUNT(*) c FROM offers WHERE demo=0 GROUP BY merchant ORDER BY c DESC LIMIT 60") as $o)echo "- ".$o['merchant'].": https://palv.org/stores/".slug($o['merchant'])." (".$o['c']." offers)\n";
-  echo "\n## Trending locations\n";foreach(trending_locations() as $l)echo "- $l: https://palv.org/hotels/".slug($l)." https://palv.org/tours/".slug($l)." https://palv.org/cars/".slug($l)."\n";
+  echo "\n## Categories\n";foreach(product_topics() as $t=>$v)echo "- ".$v[0].": https://src.promo/deals/$t\n";
+  echo "\n## Stores\n";foreach($pdo->query("SELECT merchant,COUNT(*) c FROM offers WHERE demo=0 GROUP BY merchant ORDER BY c DESC LIMIT 60") as $o)echo "- ".$o['merchant'].": https://src.promo/stores/".slug($o['merchant'])." (".$o['c']." offers)\n";
+  echo "\n## Trending locations\n";foreach(trending_locations() as $l)echo "- $l: https://src.promo/hotels/".slug($l)." https://src.promo/tours/".slug($l)." https://src.promo/cars/".slug($l)."\n";
  }
  exit;}
 
 if($path==='/feed.xml'){header('Content-Type: application/rss+xml; charset=utf-8');header('Cache-Control: public, max-age=3600');
- echo '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>palv — recent deals</title><link>https://palv.org/</link><description>Recent partner offers on palv.org. Prices confirmed at the store.</description>';
- foreach($pdo->query("SELECT id,title,merchant,price,currency,updated_at FROM offers WHERE demo=0 ORDER BY updated_at DESC LIMIT 50") as $o){$u='https://palv.org/offer/'.(int)$o['id'].'-'.slug($o['title']);echo '<item><title>'.htmlspecialchars($o['title'],ENT_XML1).'</title><link>'.$u.'</link><guid>'.$u.'</guid><description>'.htmlspecialchars($o['merchant'].' — '.$o['price'].' '.$o['currency'],ENT_XML1).'</description></item>';}
+ echo '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>src — recent deals</title><link>https://src.promo/</link><description>Recent partner offers on src.promo. Prices confirmed at the store.</description>';
+ foreach($pdo->query("SELECT id,title,merchant,price,currency,updated_at FROM offers WHERE demo=0 ORDER BY updated_at DESC LIMIT 50") as $o){$u='https://src.promo/offer/'.(int)$o['id'].'-'.slug($o['title']);echo '<item><title>'.htmlspecialchars($o['title'],ENT_XML1).'</title><link>'.$u.'</link><guid>'.$u.'</guid><description>'.htmlspecialchars($o['merchant'].' — '.$o['price'].' '.$o['currency'],ENT_XML1).'</description></item>';}
  echo '</channel></rss>';exit;}
 function locale_countries():array{return ['US'=>['United States','USD'],'CN'=>['China','CNY'],'GB'=>['United Kingdom','GBP'],'DE'=>['Germany','EUR'],'JP'=>['Japan','JPY'],'FR'=>['France','EUR'],'CA'=>['Canada','CAD'],'AU'=>['Australia','AUD'],'BR'=>['Brazil','BRL'],'IN'=>['India','INR'],'KR'=>['South Korea','KRW'],'ES'=>['Spain','EUR'],'IT'=>['Italy','EUR'],'NL'=>['Netherlands','EUR'],'MX'=>['Mexico','MXN'],'CH'=>['Switzerland','CHF'],'PT'=>['Portugal','EUR'],'PE'=>['Peru','PEN'],'AR'=>['Argentina','ARS'],'CL'=>['Chile','CLP'],'CO'=>['Colombia','COP'],'UY'=>['Uruguay','UYU'],'PY'=>['Paraguay','PYG'],'BO'=>['Bolivia','BOB'],'EC'=>['Ecuador','USD'],'AE'=>['United Arab Emirates','AED'],'SA'=>['Saudi Arabia','SAR'],'TR'=>['Turkey','TRY'],'PL'=>['Poland','PLN'],'CZ'=>['Czech Republic','CZK'],'SE'=>['Sweden','SEK'],'NO'=>['Norway','NOK'],'DK'=>['Denmark','DKK'],'FI'=>['Finland','EUR'],'IE'=>['Ireland','EUR'],'BE'=>['Belgium','EUR'],'AT'=>['Austria','EUR'],'GR'=>['Greece','EUR'],'HU'=>['Hungary','HUF'],'RO'=>['Romania','RON'],'ID'=>['Indonesia','IDR'],'TH'=>['Thailand','THB'],'PH'=>['Philippines','PHP'],'MY'=>['Malaysia','MYR'],'SG'=>['Singapore','SGD'],'HK'=>['Hong Kong','HKD'],'NZ'=>['New Zealand','NZD'],'ZA'=>['South Africa','ZAR'],'IL'=>['Israel','ILS'],'UA'=>['Ukraine','UAH'],'GT'=>['Guatemala','GTQ'],'CR'=>['Costa Rica','CRC'],'PA'=>['Panama','USD'],'DO'=>['Dominican Republic','DOP'],'PR'=>['Puerto Rico','USD'],'VE'=>['Venezuela','VES'],'BG'=>['Bulgaria','EUR'],'HR'=>['Croatia','EUR'],'SK'=>['Slovakia','EUR'],'SI'=>['Slovenia','EUR'],'LT'=>['Lithuania','EUR'],'LV'=>['Latvia','EUR'],'EE'=>['Estonia','EUR'],'CY'=>['Cyprus','EUR'],'MT'=>['Malta','EUR'],'LU'=>['Luxembourg','EUR'],'IS'=>['Iceland','ISK'],'RS'=>['Serbia','RSD'],'BA'=>['Bosnia and Herzegovina','BAM'],'AL'=>['Albania','ALL'],'MK'=>['North Macedonia','MKD'],'MD'=>['Moldova','MDL'],'GE'=>['Georgia','GEL'],'BY'=>['Belarus','BYN'],'RU'=>['Russia','RUB'],'TW'=>['Taiwan','TWD'],'VN'=>['Vietnam','VND'],'PK'=>['Pakistan','PKR'],'BD'=>['Bangladesh','BDT'],'LK'=>['Sri Lanka','LKR'],'NP'=>['Nepal','NPR'],'KH'=>['Cambodia','KHR'],'MM'=>['Myanmar','MMK'],'KZ'=>['Kazakhstan','KZT'],'QA'=>['Qatar','QAR'],'KW'=>['Kuwait','KWD'],'OM'=>['Oman','OMR'],'BH'=>['Bahrain','BHD'],'EG'=>['Egypt','EGP'],'MA'=>['Morocco','MAD'],'TN'=>['Tunisia','TND'],'DZ'=>['Algeria','DZD'],'JO'=>['Jordan','JOD'],'NG'=>['Nigeria','NGN'],'KE'=>['Kenya','KES'],'GH'=>['Ghana','GHS'],'AO'=>['Angola','AOA'],'MZ'=>['Mozambique','MZN'],'CI'=>['Ivory Coast','XOF'],'SN'=>['Senegal','XOF'],'CM'=>['Cameroon','XAF'],'ET'=>['Ethiopia','ETB'],'TZ'=>['Tanzania','TZS'],'UG'=>['Uganda','UGX']];}
 function detected_country():string{
- // Saved choice first: the palv-country cookie written by /api/pref (and the
+ // Saved choice first: the src-country cookie written by /api/pref (and the
  // country the visitor already sees) must not be overridden by the IP-based
  // guess. Browser language comes next, and the Cloudflare country is only
  // the fallback for visitors who have not expressed any preference yet.
- $ck=strtoupper(trim((string)($_COOKIE['palv-country']??'')));
- if(($_COOKIE['palv-country-manual']??'')==='1'&&isset(locale_countries()[$ck]))return $ck;
- $c=palv_trusted_cf_country();
+ $ck=strtoupper(trim((string)($_COOKIE['src-country']??'')));
+ if(($_COOKIE['src-country-manual']??'')==='1'&&isset(locale_countries()[$ck]))return $ck;
+ $c=src_trusted_cf_country();
  if($c!==''&&isset(locale_countries()[$c]))return $c;
  if(preg_match('/[-_]([A-Za-z]{2})\b/',(string)($_SERVER['HTTP_ACCEPT_LANGUAGE']??''),$m)){
    $al=strtoupper($m[1]);if(isset(locale_countries()[$al]))return $al;
@@ -476,7 +476,7 @@ function detected_language(string $dc=""):string{
  $c=$dc!==""?$dc:detected_country();
  if(isset($map[$c]))return $map[$c];
  if(preg_match('/^([A-Za-z]{2})/',trim((string)($_SERVER['HTTP_ACCEPT_LANGUAGE']??'')),$m)){
-   $l=strtolower($m[1]);if(in_array($l,palv_langs(),true))return $l;
+   $l=strtolower($m[1]);if(in_array($l,src_langs(),true))return $l;
  }
  return 'en';
 }
@@ -485,7 +485,7 @@ function fx_rates():array{
  if(is_file($file)&&time()-filemtime($file)<43200){$j=json_decode((string)@file_get_contents($file,false,null,0,262144),true);if(!empty($j['rates']))return $j;}
  $body=fetch_url('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,JPY,CNY,BRL,CAD,AUD,INR,KRW,CHF,MXN,CZK,DKK,HUF,IDR,ILS,NOK,NZD,PHP,PLN,RON,SEK,SGD,THB,TRY,ZAR,HKD');
  $j=$body?json_decode($body,true):null;
- if(is_array($j)&&!empty($j['rates'])){foreach(array_values(array_unique(array_map(fn($v)=>$v[1],locale_countries()))) as $extra){if(empty($j['rates'][$extra])){$eb=fetch_url('https://open.er-api.com/v6/latest/USD');$ej=$eb?json_decode($eb,true):null;if(!empty($ej['rates'])){foreach(array_values(array_unique(array_map(fn($v)=>$v[1],locale_countries()))) as $e2){if(!empty($ej['rates'][$e2]))$j['rates'][$e2]=$ej['rates'][$e2];}}break;}}$out=['base'=>'USD','date'=>$j['date']??gmdate('Y-m-d'),'source'=>'Frankfurter (ECB)','rates'=>array_merge(['USD'=>1.0],array_map('floatval',$j['rates']))];palv_atomic_write($file,json_encode($out),0600);return $out;}
+ if(is_array($j)&&!empty($j['rates'])){foreach(array_values(array_unique(array_map(fn($v)=>$v[1],locale_countries()))) as $extra){if(empty($j['rates'][$extra])){$eb=fetch_url('https://open.er-api.com/v6/latest/USD');$ej=$eb?json_decode($eb,true):null;if(!empty($ej['rates'])){foreach(array_values(array_unique(array_map(fn($v)=>$v[1],locale_countries()))) as $e2){if(!empty($ej['rates'][$e2]))$j['rates'][$e2]=$ej['rates'][$e2];}}break;}}$out=['base'=>'USD','date'=>$j['date']??gmdate('Y-m-d'),'source'=>'Frankfurter (ECB)','rates'=>array_merge(['USD'=>1.0],array_map('floatval',$j['rates']))];src_atomic_write($file,json_encode($out),0600);return $out;}
  if(is_file($file)){$j=json_decode((string)@file_get_contents($file,false,null,0,262144),true);if(!empty($j['rates']))return $j;}
  return ['base'=>'USD','date'=>null,'source'=>null,'rates'=>['USD'=>1.0]];
 }
@@ -525,17 +525,17 @@ function api_offer_row(array $r,bool $full=false):array{$r['old_price']=plausibl
  $sz=$full?900:360;$images=array_map(fn($u)=>img_url($u,$sz,$sz),array_slice(offer_images($r),0,$full?12:4));
  $lang=request_lang(); $title=translate_cached(display_title($r),$lang,$full?20:10); $cat=translate_cached((string)$r['category'],$lang,5); $descText=$full?translate_cached($desc['text'],$lang,15):mb_substr($desc['text'],0,320); $specs=offer_specs($r); if($full&&$lang!=='en'){ $ts=[]; foreach($specs as $k=>$v)$ts[translate_cached((string)$k,$lang,3)]=translate_cached((string)$v,$lang,3); $specs=$ts; }
  return ['id'=>(int)$r['id'],'title'=>$title,'original_title'=>$r['title'],'lang'=>$lang,'type'=>$r['type'],'category'=>$cat,'brand'=>$r['brand'],'merchant'=>offer_display_merchant($r),'fulfillment'=>offer_fulfillment($r),'is_src_store'=>offer_is_src_store($r),'country'=>$r['country'],'ship_country'=>($r['country']&&strtolower((string)$r['country'])!=='global')?$r['country']:null,'price'=>$r['price']!==null?(float)$r['price']:null,'old_price'=>$r['old_price']!==null?(float)$r['old_price']:null,'discount_percent'=>$disc,'store_discount_percent'=>$disc,'price_signal'=>price_signal($r),'orders'=>offer_orders($r),'trending_orders'=>(offer_orders($r) ?? 0) >= 1000,'rating'=>offer_rating($r),'availability'=>offer_availability($r),'hotel_stars'=>offer_hotel_stars($r),'has_video'=>valid_video_url($r['video']??'')!=='','currency'=>$r['currency'],'image'=>img_url($r['image'],$full?900:360,$full?900:360),'images'=>$images,'description'=>$descText,'description_source'=>$desc['source'],'specs'=>$specs,'video'=>valid_video_url($r['video']??'')?:null,'video_hls'=>valid_video_url($r['video']??'')!==''?'https://v.palv.org/'.(int)$r['id'].'/playlist.m3u8':null,'url'=>site_base().'/'.($lang==='en'?'':$lang.'/').'offer/'.(int)$r['id'].'-'.slug($r['title']),'go_url'=>site_base().'/go?id='.(int)$r['id'],'updated_at'=>$r['updated_at']];}
-function api_query(array $f):array{$limit=min(50,max(1,(int)($f['limit']??24)));$offset=palv_offset($f['offset']??0,1000);$where=['demo=0',"(type<>'product' OR ".availability_where_sql().")"];$args=[];if(!empty($f['travel_only']))$where[]="lower(type)<>'product' AND lower(category) IN ('flights','tours','cars','hotels','travel')";
+function api_query(array $f):array{$limit=min(50,max(1,(int)($f['limit']??24)));$offset=src_offset($f['offset']??0,1000);$where=['demo=0',"(type<>'product' OR ".availability_where_sql().")"];$args=[];if(!empty($f['travel_only']))$where[]="lower(type)<>'product' AND lower(category) IN ('flights','tours','cars','hotels','travel')";
  if(!empty($f['fulfillment'])&&in_array($f['fulfillment'],['dropship','affiliate'],true))$where[]="COALESCE(fulfillment,'affiliate')='".$f['fulfillment']."'";
- foreach(['type','category','country','merchant','brand'] as $k)if(!empty($f[$k])&&is_scalar($f[$k])){$where[]="lower($k) LIKE ? ESCAPE '\\'";$args[]=palv_like_pattern(strtolower(mb_substr((string)$f[$k],0,80)));}
- if(!empty($f['q'])&&is_scalar($f['q'])){$where[]="(lower(title) LIKE ? ESCAPE '\\' OR lower(category) LIKE ? ESCAPE '\\' OR lower(merchant) LIKE ? ESCAPE '\\' OR lower(brand) LIKE ? ESCAPE '\\')";$q=palv_like_pattern(strtolower(mb_substr((string)$f['q'],0,120)));array_push($args,$q,$q,$q,$q);}
+ foreach(['type','category','country','merchant','brand'] as $k)if(!empty($f[$k])&&is_scalar($f[$k])){$where[]="lower($k) LIKE ? ESCAPE '\\'";$args[]=src_like_pattern(strtolower(mb_substr((string)$f[$k],0,80)));}
+ if(!empty($f['q'])&&is_scalar($f['q'])){$where[]="(lower(title) LIKE ? ESCAPE '\\' OR lower(category) LIKE ? ESCAPE '\\' OR lower(merchant) LIKE ? ESCAPE '\\' OR lower(brand) LIKE ? ESCAPE '\\')";$q=src_like_pattern(strtolower(mb_substr((string)$f['q'],0,120)));array_push($args,$q,$q,$q,$q);}
  if(isset($f['min_price'])&&$f['min_price']!==''){$where[]='price>=?';$args[]=(float)$f['min_price'];}
  if(isset($f['max_price'])&&$f['max_price']!==''){$where[]='price<=?';$args[]=(float)$f['max_price'];}
  $sort=$f['sort']??'hot';if($sort==='hot'||$sort==='high')$where[]=hot_where_sql();
  $ship=strtoupper(substr(preg_replace('/[^A-Za-z]/','',(string)($f['ship_country']??$f['country_code']??'')),0,2));if(!isset(locale_countries()[$ship]))$ship='';
  $shipOrder='';$shipArgs=[];
  if($ship!==''){$name=strtolower(locale_countries()[$ship][0]??$ship);$where[]="(lower(country) IN (?,?) OR lower(country)='global' OR country='' OR country IS NULL)";array_push($args,strtolower($ship),$name);$shipOrder="(CASE WHEN lower(country) IN (?,?) THEN 0 ELSE 1 END) ASC,";array_push($shipArgs,strtolower($ship),$name);}
- $cityOrder='';$cityArgs=[];if(!empty($f['city'])&&is_scalar($f['city'])){$cityOrder="(CASE WHEN lower(title) LIKE ? ESCAPE '\\' OR lower(country) LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END) ASC,";$cq=palv_like_pattern(strtolower(mb_substr((string)$f['city'],0,80)));array_push($cityArgs,$cq,$cq);}
+ $cityOrder='';$cityArgs=[];if(!empty($f['city'])&&is_scalar($f['city'])){$cityOrder="(CASE WHEN lower(title) LIKE ? ESCAPE '\\' OR lower(country) LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END) ASC,";$cq=src_like_pattern(strtolower(mb_substr((string)$f['city'],0,80)));array_push($cityArgs,$cq,$cq);}
  // "Hot" is the curated quality ranking, not raw store discount:
  // score a candidate pool in PHP and order it coherently. Explicit
  // discount sort keeps discount first, capped so feed-default
@@ -559,22 +559,22 @@ function api_query(array $f):array{$limit=min(50,max(1,(int)($f['limit']??24)));
  return array_map('api_offer_row',$st->fetchAll());}
 function api_offers(string $q,int $limit=24):array{return api_query(['q'=>$q,'limit'=>$limit]);}
 function api_coupons(array $f=[]):array{$out=[];try{ensure_coupons();$where=["(expires_at IS NULL OR expires_at='' OR expires_at>=date('now'))"];$args=[];
- if(!empty($f['merchant'])&&is_scalar($f['merchant'])){$where[]="lower(merchant) LIKE ? ESCAPE '\\'";$args[]=palv_like_pattern(strtolower(mb_substr((string)$f['merchant'],0,80)));}
- if(!empty($f['q'])&&is_scalar($f['q'])){$where[]="(lower(title) LIKE ? ESCAPE '\\' OR lower(merchant) LIKE ? ESCAPE '\\')";$q=palv_like_pattern(strtolower(mb_substr((string)$f['q'],0,120)));array_push($args,$q,$q);}
+ if(!empty($f['merchant'])&&is_scalar($f['merchant'])){$where[]="lower(merchant) LIKE ? ESCAPE '\\'";$args[]=src_like_pattern(strtolower(mb_substr((string)$f['merchant'],0,80)));}
+ if(!empty($f['q'])&&is_scalar($f['q'])){$where[]="(lower(title) LIKE ? ESCAPE '\\' OR lower(merchant) LIKE ? ESCAPE '\\')";$q=src_like_pattern(strtolower(mb_substr((string)$f['q'],0,120)));array_push($args,$q,$q);}
  $limit=min(100,max(1,(int)($f['limit']??100)));
- $st=db()->prepare("SELECT source,merchant,title,code,url,terms,expires_at,updated_at FROM coupons WHERE ".implode(' AND ',$where)." ORDER BY (expires_at='' OR expires_at IS NULL),expires_at ASC,updated_at DESC LIMIT $limit");$st->execute($args);$out=$st->fetchAll();foreach($out as &$cc)$cc['url']=palv_safe_https_url((string)($cc['url']??''))??'';unset($cc);$lang=(isset($f['lang'])&&in_array($f['lang'],palv_langs(),true))?$f['lang']:request_lang();if($lang!=='en')foreach($out as &$c){$c['title']=translate_cached((string)$c['title'],$lang,8);if(!empty($c['terms']))$c['terms']=translate_cached((string)$c['terms'],$lang,4);}unset($c);}catch(Throwable $e){}return $out;}
-function api_openapi():array{return palv_openapi_spec();}
+ $st=db()->prepare("SELECT source,merchant,title,code,url,terms,expires_at,updated_at FROM coupons WHERE ".implode(' AND ',$where)." ORDER BY (expires_at='' OR expires_at IS NULL),expires_at ASC,updated_at DESC LIMIT $limit");$st->execute($args);$out=$st->fetchAll();foreach($out as &$cc)$cc['url']=src_safe_https_url((string)($cc['url']??''))??'';unset($cc);$lang=(isset($f['lang'])&&in_array($f['lang'],src_langs(),true))?$f['lang']:request_lang();if($lang!=='en')foreach($out as &$c){$c['title']=translate_cached((string)$c['title'],$lang,8);if(!empty($c['terms']))$c['terms']=translate_cached((string)$c['terms'],$lang,4);}unset($c);}catch(Throwable $e){}return $out;}
+function api_openapi():array{return src_openapi_spec();}
 if(str_starts_with($path,'/api/')||$path==='/openapi.json'){header('Content-Type: application/json; charset=utf-8');
- $palvSensitive=str_starts_with($path,'/api/account')||in_array($path,['/api/events','/api/visual-search','/api/pref','/api/recommendations'],true);
- palv_cors_headers($palvSensitive);
- header('Vary: Accept-Language, Host', false); // appended after palv_cors_headers' Vary: Origin
- header($palvSensitive?'Cache-Control: private, no-store':'Cache-Control: public, max-age=300, stale-while-revalidate=3600');
+ $srcSensitive=str_starts_with($path,'/api/account')||in_array($path,['/api/events','/api/visual-search','/api/pref','/api/recommendations'],true);
+ src_cors_headers($srcSensitive);
+ header('Vary: Accept-Language, Host', false); // appended after src_cors_headers' Vary: Origin
+ header($srcSensitive?'Cache-Control: private, no-store':'Cache-Control: public, max-age=300, stale-while-revalidate=3600');
  if(($_SERVER['REQUEST_METHOD']??'GET')==='OPTIONS'){http_response_code(204);exit;}
  // Rate limit BEFORE the SWR cache: cached answers still cost a request.
- if(!palv_is_internal_refresh()&&!api_rate_limit()){http_response_code(429);header('Retry-After: 60');header('Cache-Control: no-store');echo json_encode(['error'=>'rate limit']);exit;}
+ if(!src_is_internal_refresh()&&!api_rate_limit()){http_response_code(429);header('Retry-After: 60');header('Cache-Control: no-store');echo json_encode(['error'=>'rate limit']);exit;}
  $f=[];foreach($_GET as $k=>$v)if(is_scalar($v))$f[$k]=substr((string)$v,0,200);
- if(in_array($path,['/api/hot','/api/trending','/api/recommendations'],true)){foreach(['uid'=>'HTTP_X_PALV_UID','cats'=>'HTTP_X_PALV_CATS','seen'=>'HTTP_X_PALV_SEEN'] as $k=>$h)if(!empty($_SERVER[$h]))$f[$k]=substr((string)$_SERVER[$h],0,500);}
- if(isset($f['offset']))$f['offset']=(string)palv_offset($f['offset'],1079);
+ if(in_array($path,['/api/hot','/api/trending','/api/recommendations'],true)){foreach(['uid'=>'HTTP_X_SRC_UID','cats'=>'HTTP_X_SRC_CATS','seen'=>'HTTP_X_SRC_SEEN'] as $k=>$h)if(!empty($_SERVER[$h]))$f[$k]=substr((string)$_SERVER[$h],0,500);}
+ if(isset($f['offset']))$f['offset']=(string)src_offset($f['offset'],1079);
  if(isset($f['limit']))$f['limit']=(string)min($path==='/api/stores'?200:50,max(1,(int)$f['limit']));
  $f['lang']=request_lang();
  foreach(['ship_country','country_code'] as $k)if(isset($f[$k])){$sc=strtoupper(substr(preg_replace('/[^A-Za-z]/','',$f[$k]),0,2));$f[$k]=isset(locale_countries()[$sc])?$sc:'';}
@@ -583,50 +583,50 @@ if(str_starts_with($path,'/api/')||$path==='/openapi.json'){header('Content-Type
    // Preference write (country/lang cookies). POST, or legacy GET only
    // with a same-site/custom-header proof: never a cross-site <img>.
    $method=$_SERVER['REQUEST_METHOD']??'GET';
-   $input=$method==='POST'?(palv_json_body(4096)??[]):$f;
+   $input=$method==='POST'?(src_json_body(4096)??[]):$f;
    $country=strtoupper(trim((string)($method==='POST'?($input['country']??$input['ship_country']??''):($_GET['country']??$_GET['ship_country']??''))));
    $lang=strtolower(trim((string)($method==='POST'?($input['lang']??''):($_GET['lang']??''))));
    $wantsWrite=$country!==''||$lang!=='';
-   if($wantsWrite&&!palv_same_site_request()){http_response_code(403);echo json_encode(['error'=>'same-site request required']);exit;}
-   if($wantsWrite&&$method!=='POST'&&($_SERVER['HTTP_X_PALV_REQUEST']??'')!=='1'
+   if($wantsWrite&&!src_same_site_request()){http_response_code(403);echo json_encode(['error'=>'same-site request required']);exit;}
+   if($wantsWrite&&$method!=='POST'&&($_SERVER['HTTP_X_SRC_REQUEST']??'')!=='1'
       &&!in_array(strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE']??'')),['same-origin','same-site'],true)){
      http_response_code(405);echo json_encode(['error'=>'POST required']);exit;}
    if($country!==''&&isset(locale_countries()[$country]))
-     header('Set-Cookie: palv-country='.$country.'; Max-Age=31536000; Path=/; Secure; SameSite=Lax');
-   if($lang!==''&&in_array($lang,palv_langs(),true))
-     header('Set-Cookie: palv-lang='.$lang.'; Max-Age=31536000; Path=/; Secure; SameSite=Lax');
+     header('Set-Cookie: src-country='.$country.'; Max-Age=31536000; Path=/; Secure; SameSite=Lax');
+   if($lang!==''&&in_array($lang,src_langs(),true))
+     header('Set-Cookie: src-lang='.$lang.'; Max-Age=31536000; Path=/; Secure; SameSite=Lax');
    echo json_encode(['country'=>isset(locale_countries()[$country])?$country:detected_country(),
-     'lang'=>in_array($lang,palv_langs(),true)?$lang:request_lang()]);exit;
+     'lang'=>in_array($lang,src_langs(),true)?$lang:request_lang()]);exit;
  }
  // Server stale-while-revalidate cache for the read-only home/search
  // endpoints: visitors never wait on a ranking recompute after the
  // first fill, and twin cold requests share one compute. Personalised
  // recommendations (uid) and account/event/visual paths never enter.
- $palvTtl=['/api/hot'=>[180,3600],'/api/trending'=>[180,3600],'/api/home-categories'=>[900,7200],
+ $srcTtl=['/api/hot'=>[180,3600],'/api/trending'=>[180,3600],'/api/home-categories'=>[900,7200],
   '/api/search'=>[120,1800],'/api/suggest'=>[60,600],
   '/api/offers'=>[180,3600],'/api/products'=>[180,3600],'/api/travel'=>[180,3600],
   '/api/hotels'=>[180,3600],'/api/tours'=>[180,3600],'/api/cars'=>[180,3600],
   '/api/high-ticket'=>[180,3600],'/api/locale'=>[1800,86400],'/api/coupons'=>[300,3600],
   '/api/stores'=>[900,7200],'/api/categories'=>[3600,86400],'/api/countries'=>[3600,86400],'/api/cities'=>[3600,86400],'/api/recommendations'=>[180,3600]];
- $palvStore=preg_match('#^/api/store/([a-z0-9-]+)$#',$path,$palvSm)?$palvSm[1]:null;
- if($palvStore!==null)$palvTtl[$path]=[300,3600];
- if(isset($palvTtl[$path])&&($_SERVER['REQUEST_METHOD']??'GET')==='GET'
+ $srcStore=preg_match('#^/api/store/([a-z0-9-]+)$#',$path,$srcSm)?$srcSm[1]:null;
+ if($srcStore!==null)$srcTtl[$path]=[300,3600];
+ if(isset($srcTtl[$path])&&($_SERVER['REQUEST_METHOD']??'GET')==='GET'
     &&!(in_array($path,['/api/hot','/api/trending','/api/recommendations'],true)&&(!empty($f['uid'])||!empty($f['cats'])||!empty($f['seen'])))){
-  $palvParams=[];
+  $srcParams=[];
   foreach(['limit','offset','seed','ship_country','country_code','lang','q','sort','type','category','country','merchant','brand','min_price','max_price','city','cats','currency','all'] as $k)
-    if(isset($f[$k])&&$f[$k]!=='')$palvParams[$k]=$f[$k];
-  $palvDc='';
+    if(isset($f[$k])&&$f[$k]!=='')$srcParams[$k]=$f[$k];
+  $srcDc='';
   if($path==='/api/locale'){
-    $palvDc=(palv_is_internal_refresh()&&preg_match('/^[A-Z]{2}$/',(string)($f['_dc']??'')))?(string)$f['_dc']:detected_country();
-    $palvParams=['_dc'=>$palvDc];
+    $srcDc=(src_is_internal_refresh()&&preg_match('/^[A-Z]{2}$/',(string)($f['_dc']??'')))?(string)$f['_dc']:detected_country();
+    $srcParams=['_dc'=>$srcDc];
     header('Cache-Control: private, no-store');
   }
-  elseif(in_array($path,['/api/hot','/api/trending','/api/home-categories','/api/search','/api/stores','/api/categories','/api/countries','/api/cities'],true)||$palvStore!==null)
+  elseif(in_array($path,['/api/hot','/api/trending','/api/home-categories','/api/search','/api/stores','/api/categories','/api/countries','/api/cities'],true)||$srcStore!==null)
     header('Cache-Control: public, max-age=120, stale-while-revalidate=600');
   elseif($path==='/api/suggest')header('Cache-Control: public, max-age=60, stale-while-revalidate=300');
-  $palvKey=(req_is_src()?'src|' : 'palv|' ).$path.($path==='/api/search'?'|v10':($path==='/api/locale'?'|v2':($path==='/api/suggest'?'|v2':''))).'|'.http_build_query($palvParams); // v10: generic topics read one fixed window per token (no repeated offers across pages)
-  $palvRefresh=$path.($palvParams?'?'.http_build_query($palvParams):'');
-  echo palv_swr_json($palvKey,$palvTtl[$path][0],$palvTtl[$path][1],$palvRefresh,function()use($path,$f,$palvStore,$palvDc){
+  $srcKey=(req_is_src()?'src|' : 'src|' ).$path.($path==='/api/search'?'|v10':($path==='/api/locale'?'|v2':($path==='/api/suggest'?'|v2':''))).'|'.http_build_query($srcParams); // v10: generic topics read one fixed window per token (no repeated offers across pages)
+  $srcRefresh=$path.($srcParams?'?'.http_build_query($srcParams):'');
+  echo src_swr_json($srcKey,$srcTtl[$path][0],$srcTtl[$path][1],$srcRefresh,function()use($path,$f,$srcStore,$srcDc){
     $j=fn($v)=>json_encode($v,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
     if($path==='/api/hot'||$path==='/api/trending')return $j(hot_deals($f));
     if($path==='/api/home-categories')return $j(home_categories($f));
@@ -639,8 +639,8 @@ if(str_starts_with($path,'/api/')||$path==='/openapi.json'){header('Content-Type
     if($path==='/api/stores')return $j(api_stores($f));
     if($path==='/api/categories')return $j(['categories'=>array_keys(product_topics())]);
     if($path==='/api/countries'||$path==='/api/cities')return $j(['locations'=>trending_locations()]);
-    if($palvStore!==null){$out=api_store($palvStore,$f);if(isset($out['error']))http_response_code(404);return $j($out);}
-    if($path==='/api/locale'){$dc=$palvDc;$fx=fx_rates();return $j(['detected_country'=>$dc,'detected_currency'=>locale_countries()[$dc][1]??'USD','detected_language'=>detected_language($dc),'countries'=>array_map(fn($k,$v)=>['code'=>$k,'name'=>$v[0],'currency'=>$v[1]],array_keys(locale_countries()),array_values(locale_countries())),'languages'=>palv_langs(),'currencies'=>array_values(array_unique(array_map(fn($v)=>$v[1],locale_countries()))),'fx'=>$fx]);}
+    if($srcStore!==null){$out=api_store($srcStore,$f);if(isset($out['error']))http_response_code(404);return $j($out);}
+    if($path==='/api/locale'){$dc=$srcDc;$fx=fx_rates();return $j(['detected_country'=>$dc,'detected_currency'=>locale_countries()[$dc][1]??'USD','detected_language'=>detected_language($dc),'countries'=>array_map(fn($k,$v)=>['code'=>$k,'name'=>$v[0],'currency'=>$v[1]],array_keys(locale_countries()),array_values(locale_countries())),'languages'=>src_langs(),'currencies'=>array_values(array_unique(array_map(fn($v)=>$v[1],locale_countries()))),'fx'=>$fx]);}
     $map=['/api/products'=>'product','/api/travel'=>null,'/api/hotels'=>'hotel','/api/tours'=>'tours','/api/cars'=>'car'];
     if($map[$path])$f['type']=$map[$path];
     if($path==='/api/tours')$f['category']='tours';
@@ -650,7 +650,7 @@ if(str_starts_with($path,'/api/')||$path==='/openapi.json'){header('Content-Type
   exit;
  }
  if($path==='/openapi.json'||$path==='/api/openapi.json')echo json_encode(api_openapi(),JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
- elseif($path==='/api/docs')echo json_encode(['docs'=>'https://palv.org/openapi.json','llms'=>'https://palv.org/llms.txt','mcp'=>'https://palv.org/mcp','rate_limit'=>'120/min public, optional X-API-Key'],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
+ elseif($path==='/api/docs')echo json_encode(['docs'=>'https://src.promo/openapi.json','llms'=>'https://src.promo/llms.txt','mcp'=>'https://src.promo/mcp','rate_limit'=>'120/min public, optional X-API-Key'],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
  elseif($path==='/api/suggest'){header('Cache-Control: public, max-age=60, stale-while-revalidate=300');echo json_encode(suggest_offers($f),JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
  elseif($path==='/api/search'){header('Cache-Control: public, max-age=120, stale-while-revalidate=600');echo json_encode(search_offers($f),JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
  elseif($path==='/api/flights/search'){header('Cache-Control: public, max-age=300, stale-while-revalidate=3600');$o=strtoupper(preg_replace('/[^A-Za-z]/','',(string)($f['origin']??'')));$d=strtoupper(preg_replace('/[^A-Za-z]/','',(string)($f['destination']??'')));$dep=(string)($f['departure']??'');$ret=(string)($f['return']??'');
@@ -669,21 +669,21 @@ if(str_starts_with($path,'/api/')||$path==='/openapi.json'){header('Content-Type
    usort($flights,fn($a,$b)=>($a['price']<=>$b['price'])?:(($a['duration_to']?:$a['duration']?:PHP_INT_MAX)<=>($b['duration_to']?:$b['duration']?:PHP_INT_MAX)));
    echo json_encode(['status'=>$err?'soon':($flights?'ok':'empty'),'source'=>'Aviasales Data API via Travelpayouts','cached'=>true,'note'=>'Cached prices found by Aviasales users in the last 48 hours; final price confirmed before payment.','count'=>count($flights),'flights'=>$flights],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}}
  elseif($path==='/api/offers')echo json_encode(['query'=>$f['q']??'','offers'=>api_query($f)],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
- elseif($path==='/api/locale'){$dc=detected_country();$fx=fx_rates();header('Cache-Control: private, no-store');echo json_encode(['detected_country'=>$dc,'detected_currency'=>locale_countries()[$dc][1]??'USD','detected_language'=>detected_language($dc),'countries'=>array_map(fn($k,$v)=>['code'=>$k,'name'=>$v[0],'currency'=>$v[1]],array_keys(locale_countries()),array_values(locale_countries())),'languages'=>palv_langs(),'currencies'=>array_values(array_unique(array_map(fn($v)=>$v[1],locale_countries()))),'fx'=>$fx],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
+ elseif($path==='/api/locale'){$dc=detected_country();$fx=fx_rates();header('Cache-Control: private, no-store');echo json_encode(['detected_country'=>$dc,'detected_currency'=>locale_countries()[$dc][1]??'USD','detected_language'=>detected_language($dc),'countries'=>array_map(fn($k,$v)=>['code'=>$k,'name'=>$v[0],'currency'=>$v[1]],array_keys(locale_countries()),array_values(locale_countries())),'languages'=>src_langs(),'currencies'=>array_values(array_unique(array_map(fn($v)=>$v[1],locale_countries()))),'fx'=>$fx],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
  elseif($path==='/api/high-ticket')echo json_encode(api_high_ticket($f),JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
  elseif($path==='/api/home-categories'){header('Cache-Control: public, max-age=120, stale-while-revalidate=600');echo json_encode(home_categories($f),JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
  elseif(str_starts_with($path,'/api/account')){header('Cache-Control: private, no-store');if(($_SERVER['REQUEST_METHOD']??'GET')==='POST')cap_gate_api('account_write');echo json_encode(account_response($path),JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
- elseif($path==='/api/events'){header('Cache-Control: no-store');echo json_encode(palv_event_response(),JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
+ elseif($path==='/api/events'){header('Cache-Control: no-store');echo json_encode(src_event_response(),JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
  elseif($path==='/api/recommendations'){header('Cache-Control: private, no-store');echo json_encode(recommendations($f),JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
  elseif($path==='/api/hot'||$path==='/api/trending'){header((!empty($f['uid'])||!empty($f['cats'])||!empty($f['seen']))?'Cache-Control: private, no-store':'Cache-Control: public, max-age=120, stale-while-revalidate=600');echo json_encode(hot_deals($f),JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
  elseif(in_array($path,['/api/products','/api/travel','/api/hotels','/api/tours','/api/cars'],true)){$map=['/api/products'=>'product','/api/travel'=>null,'/api/hotels'=>'hotel','/api/tours'=>'tours','/api/cars'=>'car'];if($map[$path])$f['type']=$map[$path];if($path==='/api/tours')$f['category']='tours';if($path==='/api/travel'){$f['travel_only']=1;$f['sort']='new';}echo json_encode(['offers'=>api_query($f)],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
  elseif($path==='/api/guides'||str_starts_with($path,'/api/guides/')){http_response_code(404);echo json_encode(['error'=>'not found'],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
  elseif($path==='/api/visual-search'){header('Cache-Control: private, no-store');
-   $palvKey=getenv('PALV_API_KEY')?:'';
-   if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'&&!palv_same_site_request()
-      &&!($palvKey!==''&&hash_equals($palvKey,(string)($_SERVER['HTTP_X_API_KEY']??'')))){
+   $srcKey=getenv('SRC_API_KEY')?:'';
+   if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'&&!src_same_site_request()
+      &&!($srcKey!==''&&hash_equals($srcKey,(string)($_SERVER['HTTP_X_API_KEY']??'')))){
      http_response_code(403);echo json_encode(['error'=>'same-site request required']);exit;}
-   if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'&&!($palvKey!==''&&hash_equals($palvKey,(string)($_SERVER['HTTP_X_API_KEY']??''))))cap_gate_api('visual_search');$vr=visual_search_response();if(!empty($vr['error']))http_response_code(422);echo json_encode($vr,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
+   if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'&&!($srcKey!==''&&hash_equals($srcKey,(string)($_SERVER['HTTP_X_API_KEY']??''))))cap_gate_api('visual_search');$vr=visual_search_response();if(!empty($vr['error']))http_response_code(422);echo json_encode($vr,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
   elseif(preg_match('#^/api/store/([a-z0-9-]+)$#',$path,$sm)){$out=api_store($sm[1],$f);if(isset($out['error'])){http_response_code(404);header('Cache-Control: no-store');}else header('Cache-Control: public, max-age=120, stale-while-revalidate=600');echo json_encode($out,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
  elseif($path==='/api/stores'){header('Cache-Control: public, max-age=300, stale-while-revalidate=1800');echo json_encode(api_stores($f),JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
  elseif($path==='/api/coupons')echo json_encode(['coupons'=>api_coupons($f)],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
@@ -696,7 +696,7 @@ if(str_starts_with($path,'/api/')||$path==='/openapi.json'){header('Content-Type
    // hard gate (product kind + inferred category, see
    // similar_relevance): a coat never mixes with consoles or fascia
    // guns, and hot deals never fill this grid (2026-12-22).
-   $mine=array_flip(offer_title_tokens($o));$limit=min(24,max(1,(int)($_GET['limit']??12)));$offset=palv_offset($_GET['offset']??0,500);
+   $mine=array_flip(offer_title_tokens($o));$limit=min(24,max(1,(int)($_GET['limit']??12)));$offset=src_offset($_GET['offset']??0,500);
    $srcUsd=price_usd_approx($o['price']??0,$o['currency']??'USD');
    $st=db()->prepare("SELECT id,source,type,title,brand,category,price,currency,old_price,image,images,url,merchant,country,description,specs,video,img_hash,availability,updated_at,fulfillment FROM offers WHERE demo=0 AND id!=? AND type=? AND price IS NOT NULL AND ".availability_where_sql()." ORDER BY updated_at DESC LIMIT 3000");$st->execute([$o['id'],$o['type']]);
    $same=[];$scored=[];$known=[(int)$o['id']=>1];
@@ -738,25 +738,25 @@ if(str_starts_with($path,'/api/')||$path==='/openapi.json'){header('Content-Type
    $sameOut=array_map(fn($r)=>api_offer_row($r),array_slice($same,0,20));
    echo json_encode(['offer'=>api_offer_row($o),'same_product'=>$sameOut,'similar'=>$sim,'offers'=>$sim,'offset'=>$offset,'total'=>$simTotal,'has_more'=>($offset+count($sim))<$simTotal],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
   else{$o=enrich_offer_detail($o);echo json_encode(['offer'=>api_offer_row($o,true)],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}}
- else{http_response_code(404);echo json_encode(['error'=>'not found','docs'=>'https://palv.org/openapi.json'],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
+ else{http_response_code(404);echo json_encode(['error'=>'not found','docs'=>'https://src.promo/openapi.json'],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
  exit;}
-if($path==='/mcp'){header('Content-Type: application/json; charset=utf-8');palv_cors_headers(false);header('Access-Control-Allow-Methods: POST, OPTIONS',true);header('Access-Control-Allow-Headers: Content-Type, Accept, Mcp-Protocol-Version, Authorization, X-API-Key',true);header('Cache-Control: no-store');
+if($path==='/mcp'){header('Content-Type: application/json; charset=utf-8');src_cors_headers(false);header('Access-Control-Allow-Methods: POST, OPTIONS',true);header('Access-Control-Allow-Headers: Content-Type, Accept, Mcp-Protocol-Version, Authorization, X-API-Key',true);header('Cache-Control: no-store');
  if(($_SERVER['REQUEST_METHOD']??'GET')==='OPTIONS'){http_response_code(204);exit;}
  if(($_SERVER['REQUEST_METHOD']??'GET')!=='POST'){header('Allow: POST, OPTIONS');http_response_code(405);echo json_encode(['jsonrpc'=>'2.0','id'=>null,'error'=>['code'=>-32600,'message'=>'POST required']]);exit;}
  if(!api_rate_limit()){http_response_code(429);echo json_encode(['jsonrpc'=>'2.0','id'=>null,'error'=>['code'=>-32000,'message'=>'rate limit']]);exit;}
- $raw=palv_read_body(65536);if($raw===null){http_response_code(413);echo json_encode(['jsonrpc'=>'2.0','id'=>null,'error'=>['code'=>-32600,'message'=>'request too large']]);exit;}
+ $raw=src_read_body(65536);if($raw===null){http_response_code(413);echo json_encode(['jsonrpc'=>'2.0','id'=>null,'error'=>['code'=>-32600,'message'=>'request too large']]);exit;}
  $req=json_decode($raw===''?'{}':$raw,true);
  $reqShape=json_decode($raw===''?'{}':$raw,false);
  $id=(is_array($req)&&(is_string($req['id']??null)||is_int($req['id']??null)))?$req['id']:null;
  $mcpErr=function(int $code,string $msg)use($id){echo json_encode(['jsonrpc'=>'2.0','id'=>$id,'error'=>['code'=>$code,'message'=>$msg]],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);exit;};
  if(!is_array($req)||($req['jsonrpc']??'2.0')!=='2.0'||!is_string($req['method']??null))$mcpErr(-32600,'invalid request');
  $method=$req['method'];
- $tools=[['name'=>'search_offers','description'=>'Search palv offers by keyword or natural language. Same pipeline as /api/search: keyword + semantic over one canonical window of at most 1,080 offers; the maximum offset is 1,079 and larger values are limited to 1,079. The response includes truncated=true when the candidate window is limited. category filters the feed category (case-insensitive substring); country is the shipping country (alpha-2 code or full English name).','inputSchema'=>['type'=>'object','additionalProperties'=>false,'properties'=>['q'=>['type'=>'string','maxLength'=>120],'type'=>['type'=>'string','enum'=>['product','hotel','car','tours','flights','travel','service']],'category'=>['type'=>'string','maxLength'=>80,'description'=>'Feed category filter, case-insensitive substring'],'country'=>['type'=>'string','maxLength'=>80,'description'=>'Shipping country, alpha-2 code or full English name'],'limit'=>['type'=>'integer','minimum'=>1,'maximum'=>50],'offset'=>['type'=>'integer','minimum'=>0,'maximum'=>1079,'description'=>'Maximum offset is 1,079; larger values are limited to 1,079.'],'lang'=>['type'=>'string','maxLength'=>8,'description'=>'Two-letter language code (en, pt, es, fr, de, it, ja, ko, zh, ar, hi, ru, tr, nl, pl). Variants such as pt-BR or PT are accepted and normalized; an unknown code uses the request language (?lang=) or English.']]]],['name'=>'hot_deals','description'=>'Trending biggest discount','inputSchema'=>['type'=>'object','additionalProperties'=>false,'properties'=>['limit'=>['type'=>'integer','minimum'=>1,'maximum'=>50],'offset'=>['type'=>'integer','minimum'=>0,'maximum'=>1000]]]],['name'=>'list_coupons','description'=>'List coupon codes','inputSchema'=>['type'=>'object','additionalProperties'=>false,'properties'=>['q'=>['type'=>'string','maxLength'=>120],'merchant'=>['type'=>'string','maxLength'=>80],'limit'=>['type'=>'integer','minimum'=>1,'maximum'=>100],'lang'=>['type'=>'string','maxLength'=>8,'description'=>'Two-letter language code (en, pt, es, fr, de, it, ja, ko, zh, ar, hi, ru, tr, nl, pl). Variants such as pt-BR or PT are accepted and normalized; an unknown code uses the request language (?lang=) or English.']]]],['name'=>'offer_history','description'=>'Price history by offer id','inputSchema'=>['type'=>'object','additionalProperties'=>false,'properties'=>['id'=>['type'=>'integer','minimum'=>1]],'required'=>['id']]]];
+ $tools=[['name'=>'search_offers','description'=>'Search src offers by keyword or natural language. Same pipeline as /api/search: keyword + semantic over one canonical window of at most 1,080 offers; the maximum offset is 1,079 and larger values are limited to 1,079. The response includes truncated=true when the candidate window is limited. category filters the feed category (case-insensitive substring); country is the shipping country (alpha-2 code or full English name).','inputSchema'=>['type'=>'object','additionalProperties'=>false,'properties'=>['q'=>['type'=>'string','maxLength'=>120],'type'=>['type'=>'string','enum'=>['product','hotel','car','tours','flights','travel','service']],'category'=>['type'=>'string','maxLength'=>80,'description'=>'Feed category filter, case-insensitive substring'],'country'=>['type'=>'string','maxLength'=>80,'description'=>'Shipping country, alpha-2 code or full English name'],'limit'=>['type'=>'integer','minimum'=>1,'maximum'=>50],'offset'=>['type'=>'integer','minimum'=>0,'maximum'=>1079,'description'=>'Maximum offset is 1,079; larger values are limited to 1,079.'],'lang'=>['type'=>'string','maxLength'=>8,'description'=>'Two-letter language code (en, pt, es, fr, de, it, ja, ko, zh, ar, hi, ru, tr, nl, pl). Variants such as pt-BR or PT are accepted and normalized; an unknown code uses the request language (?lang=) or English.']]]],['name'=>'hot_deals','description'=>'Trending biggest discount','inputSchema'=>['type'=>'object','additionalProperties'=>false,'properties'=>['limit'=>['type'=>'integer','minimum'=>1,'maximum'=>50],'offset'=>['type'=>'integer','minimum'=>0,'maximum'=>1000]]]],['name'=>'list_coupons','description'=>'List coupon codes','inputSchema'=>['type'=>'object','additionalProperties'=>false,'properties'=>['q'=>['type'=>'string','maxLength'=>120],'merchant'=>['type'=>'string','maxLength'=>80],'limit'=>['type'=>'integer','minimum'=>1,'maximum'=>100],'lang'=>['type'=>'string','maxLength'=>8,'description'=>'Two-letter language code (en, pt, es, fr, de, it, ja, ko, zh, ar, hi, ru, tr, nl, pl). Variants such as pt-BR or PT are accepted and normalized; an unknown code uses the request language (?lang=) or English.']]]],['name'=>'offer_history','description'=>'Price history by offer id','inputSchema'=>['type'=>'object','additionalProperties'=>false,'properties'=>['id'=>['type'=>'integer','minimum'=>1]],'required'=>['id']]]];
  if(str_starts_with($method,'notifications/')){http_response_code(204);exit;}
  if($method==='initialize'){
    $pv=(string)($req['params']['protocolVersion']??'2024-11-05');
    if(!in_array($pv,['2024-11-05','2025-03-26','2025-06-18'],true))$pv='2024-11-05';
-   $res=['protocolVersion'=>$pv,'capabilities'=>['tools'=>new stdClass],'serverInfo'=>['name'=>'palv','version'=>'1.0']];
+   $res=['protocolVersion'=>$pv,'capabilities'=>['tools'=>new stdClass],'serverInfo'=>['name'=>'src','version'=>'1.0']];
  }
  elseif($method==='tools/list')$res=['tools'=>$tools];
  elseif($method==='tools/call'){
@@ -780,7 +780,7 @@ if($path==='/mcp'){header('Content-Type: application/json; charset=utf-8');palv_
  if(array_key_exists('lang',$args)){
    if(!is_string($args['lang']))$mcpErr(-32602,'invalid argument: lang');
    $langNorm=strtolower(substr(preg_replace('/[^A-Za-z]/','',$args['lang']),0,2));
-   $args['lang']=in_array($langNorm,palv_langs(),true)?$langNorm:request_lang();
+   $args['lang']=in_array($langNorm,src_langs(),true)?$langNorm:request_lang();
  }
  foreach(['limit','offset','id'] as $field)if(array_key_exists($field,$args)&&!is_int($args[$field]))$mcpErr(-32602,'invalid argument: '.$field);
  if(array_key_exists('limit',$args)){
@@ -861,7 +861,7 @@ footer{text-align:left;padding:0;background:#0d0d0f}.foot-wrap{max-width:1180px;
 main{padding:20px 14px 48px}.hero{padding:32px 20px}.hero h1{font-size:40px}.lead{font-size:17px}.searchbox form>*{width:100%!important}
 .grid{grid-template-columns:1fr}.foot-grid{grid-template-columns:1fr 1fr;gap:24px}.foot-wrap{padding:36px 18px 24px}.foot-bottom{display:block}.foot-choices{margin-top:14px}}
 
-/* achar-inspired product search, palv identity */
+/* achar-inspired product search, src identity */
 main{max-width:1240px}.hero{text-align:center;padding:64px clamp(18px,5vw,72px) 54px;background:radial-gradient(640px 300px at 50% -80px,rgba(124,58,237,.34),transparent 65%),linear-gradient(160deg,#22222b,#141418 68%)}
 .hero .eyebrow,.hero h1,.hero .lead{margin-left:auto;margin-right:auto}.hero h1{font-size:clamp(42px,6vw,72px)}
 .searchbox{max-width:860px;margin:30px auto 0;padding:10px;border-radius:14px;background:rgba(8,8,11,.62);box-shadow:0 18px 50px rgba(0,0,0,.35)}
@@ -904,7 +904,7 @@ footer{background:transparent;border-top:1px solid #2c2c30}.foot-wrap{max-width:
  .card h3{font-size:13.5px;min-height:36px}.card .btn{color:#fff!important;text-decoration:none;font-weight:700}.card h3 a{color:#fff}
 }
 
-/* dark clean redesign, same layout, palv identity */
+/* dark clean redesign, same layout, src identity */
 body{background:#101012;color:#e8e8e8;font-family:Inter,"Helvetica Neue",Arial,sans-serif;background-image:radial-gradient(900px 420px at 85% -80px,rgba(124,58,237,.28),transparent 60%),radial-gradient(700px 360px at 0 0,rgba(22,119,255,.16),transparent 55%)}
 .top{background:rgba(16,16,18,.94);border-bottom:1px solid #2c2c30}.brand img,.foot-logo{filter:none}.top nav a{color:#ddd}.top nav a:hover{background:#242428;color:#fff}
 main{max-width:1240px;padding:26px 20px 130px}.hero{background:none;border:0;box-shadow:none;text-align:left;padding:18px 0 8px}.hero h1{color:#fff;font-size:clamp(34px,5vw,56px);margin:0}.lead{color:#b9b9c2;font-size:17px}.eyebrow{color:#a78bfa}
@@ -944,7 +944,7 @@ h1{font-size:28px;line-height:1.15;letter-spacing:-.025em}h2{font-size:21px;line
 .float-search .photo-btn svg,.float-search button svg{width:21px;height:21px;display:block}
 .float-search button{width:46px;height:46px;display:grid;place-items:center;padding:0;transition:transform .15s}.float-search button:active{transform:scale(.96)}
 footer{padding-bottom:92px}.foot-wrap{padding:30px 18px 22px}.foot-nav{column-gap:14px;row-gap:10px}.foot-link{font-size:13px}.foot-trees{margin:18px auto 2px}.foot-copy{font-size:12px;margin-top:10px}
-#palv-consent-banner{bottom:82px!important}
+#src-consent-banner{bottom:82px!important}
 @media(max-width:760px){main{padding:14px 14px 100px}.hero h1{font-size:26px}.lead{font-size:14px}h1{font-size:24px}h2{font-size:20px}
 .top{padding:7px 12px;gap:10px}.brand img{height:24px}.top nav a{font-size:13px;padding:5px 6px}
 .carousel .card{flex-basis:46vw}.guide-card{flex-basis:78vw!important}.grid{gap:16px 10px}.card h3{font-size:13px;min-height:35px}.price{font-size:16px}
@@ -1182,7 +1182,7 @@ footer{padding-bottom:110px}
  .sort-tabs{width:100%}
  .sort-tabs a{flex:1;text-align:center;padding:9px 8px}
 }
-</style></head><body><header class="top"><a class="brand" href="/" aria-label="palv home"><img src="https://static.palv.org/brand/palv.svg" alt="palv"></a><nav><a href="/#deals">'.tg_icon('fire').'Deals</a><a href="/travel">'.tg_icon('compass').'Travel</a><a href="/flights">'.tg_icon('plane').'Flights</a><a href="/hotels">'.tg_icon('hotel').'Hotels</a><a href="/cars">'.tg_icon('car').'Cars</a><a href="/tours">'.tg_icon('ticket').'Tours</a><a href="/#coupons">'.tg_icon('tag').'Coupons</a></nav></header><main>'.$body.'</main><div class="search-sheet" id="search-sheet" role="dialog" aria-label="Search">
+</style></head><body><header class="top"><a class="brand" href="/" aria-label="src home"><img src="https://static.palv.org/brand/src.svg" alt="src"></a><nav><a href="/#deals">'.tg_icon('fire').'Deals</a><a href="/travel">'.tg_icon('compass').'Travel</a><a href="/flights">'.tg_icon('plane').'Flights</a><a href="/hotels">'.tg_icon('hotel').'Hotels</a><a href="/cars">'.tg_icon('car').'Cars</a><a href="/tours">'.tg_icon('ticket').'Tours</a><a href="/#coupons">'.tg_icon('tag').'Coupons</a></nav></header><main>'.$body.'</main><div class="search-sheet" id="search-sheet" role="dialog" aria-label="Search">
 <button class="sheet-close" id="sheet-close" aria-label="Close">×</button>
 <h2>'.tg_icon('search').'What are you looking for?</h2><p class="sub">Pick one, then narrow it down. Or paste a link in the search bar.</p>
 <div class="mode-grid" id="mode-grid">
@@ -1221,7 +1221,7 @@ document.addEventListener(\'click\',function(e){if(sheet.classList.contains(\'op
 pick(\'products\');
 })();</script>
 <div class="float-search"><form method="get" action="/"><label class="photo-btn" for="photo-search" title="Search by photo" aria-label="Search by photo">'.tg_icon('camera').'</label><input name="q" placeholder="Search deals or paste a link" autocomplete="off"><button aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button></form><form method="post" enctype="multipart/form-data"><input id="photo-search" type="file" name="image" accept="image/*" hidden onchange="this.form.submit()"></form></div>
- <footer><div class="foot-wrap"><nav class="foot-nav" aria-label="Site"><a href="/" aria-label="palv home"><img class="foot-logo" src="https://static.palv.org/brand/palv.svg" alt="palv"></a><a class="foot-link" href="https://palv.org/about"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>About</a><a class="foot-link" href="https://palv.org/contact"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Contact</a><a class="foot-link" href="https://palv.org/privacy"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Privacy</a><a class="foot-link" href="https://palv.org/terms"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>Terms</a><a class="foot-link" href="https://palv.org/cookies"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12.2A8.5 8.5 0 1 1 11.8 3.5a3.2 3.2 0 0 0 3.4 3.4 3.2 3.2 0 0 0 5.3 5.3z"/><circle cx="8.5" cy="10" r=".7" fill="currentColor"/><circle cx="12" cy="15.5" r=".7" fill="currentColor"/></svg>Cookies</a><a class="foot-link" href="https://palv.org/credits#palv.org"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="m8.8 13.2-1.6 7 4.8-2.7 4.8 2.7-1.6-7"/></svg>Credits</a><a class="foot-link" href="https://palv.org/ad-choices">AdChoices <img src="https://static.palv.org/brand/adchoices.png" alt="AdChoices"></a><a class="foot-link privacy-choice" href="https://palv.org/privacy-choices">Your Privacy Choices <img src="https://static.palv.org/brand/privacy-choices.svg" alt="Your Privacy Choices"></a><a class="foot-link" href="https://palv.org/sustainability"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19C5 10 12 4 20 4c0 8-5 15-14 15"/><path d="M5 19c3-6 7-10 12-12"/></svg>Sustainability</a><a class="foot-link" href="https://palv.org/accessibility">Accessibility</a><button type="button" class="foot-link cookie-pref" onclick="document.getElementById(\'palv-consent-banner\').hidden=false">Cookie preferences</button></nav><div class="foot-trees"><div data-widget-type="tree-counter" data-tree-nation-code="c8d9a132bdca5534" data-lang="en" data-theme="dark"></div></div><p class="foot-disclosure">Affiliate disclosure: palv.org compares deals, coupons, travel and hotels from partner stores and brands. Offer and travel links are affiliate links — palv may earn a commission when you click, book or buy through them, at no extra cost to you. Prices, discounts and availability are partner-provided, may be cached, and can change or expire; the final price and terms shown by the store or brand before payment always control. palv is not the seller or travel provider. <a href="/disclosure">Full disclosure</a></p><p class="foot-copy">Animated emoji: <a href="https://googlefonts.github.io/noto-emoji-animation/">Noto Animated Emoji</a> by Google, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p><p class="foot-copy">© '.date('Y').' P.A. LLC. The palv name and logos are trademarks of P.A. LLC. <a href="https://palv.org/trademarks">Learn more</a>.</p></div><script src="https://widgets.tree-nation.com/js/widgets/v3/widgets.min.js" defer></script></footer><div id="palv-consent-banner" data-cookie-consent="true" class="cookie-consent" hidden style="position:fixed;left:16px;right:16px;bottom:16px;z-index:50;background:#1d1d22;border:1px solid #444;border-radius:12px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.45);color:#eee;max-height:85vh;overflow:auto"><strong>Cookie consent and privacy choices</strong><p style="color:#ccc">Optional categories are off unless you turn them on. Affiliate partners include Awin, AliExpress, Travelpayouts and GetYourGuide. Widgets load only with targeted-advertising consent; sale/share for cross-context behavioral advertising only with sale/share consent, never after opt-out or Global Privacy Control. Sensitive data, minors data, uploaded search photos, prompts and tool content are never sold or shared. Rejecting is just as easy as accepting. <a href="https://palv.org/privacy">Privacy</a> · <a href="https://palv.org/cookies">Cookies</a> · <a href="https://palv.org/privacy-choices">Your Privacy Choices</a></p><div id="palv-consent-cats" hidden style="display:grid;gap:8px;margin:12px 0"><label><input type="checkbox" checked disabled> <strong>Strictly necessary</strong> — security, consent storage, recording an affiliate click you chose to make. Always on.</label><label><input type="checkbox" id="palv-cat-functional"> <strong>Functional and preferences</strong> — search, sorting and display preferences.</label><label><input type="checkbox" id="palv-cat-analytics"> <strong>Analytics</strong> — visits, searches, clicks and errors to improve deals and ranking.</label><label><input type="checkbox" id="palv-cat-ads"> <strong>Targeted advertising and affiliate widgets</strong> — Travelpayouts and GetYourGuide widgets.</label><label><input type="checkbox" id="palv-cat-sale"> <strong>Sale/share for cross-context behavioral advertising</strong> — named active partners only.</label></div><button class="btn btn-primary" id="palv-consent-accept">Accept all</button> <button class="btn" id="palv-consent-reject">Reject all</button> <button class="btn" id="palv-consent-customize">Customize</button> <button class="btn" id="palv-consent-save" hidden>Save choices</button></div><script data-cfasync="false">(function(){var KEY=\'palv-consent\';function gpc(){return navigator.globalPrivacyControl===true}function read(){try{var m=document.cookie.match(/(?:^|;\s*)palv-consent=([^;]+)/);var raw=m?decodeURIComponent(m[1]):localStorage.getItem(KEY);return raw?JSON.parse(raw):null}catch(e){return null}}function save(o){var c={v:1,functional:!!o.functional,analytics:!!o.analytics,ads:gpc()?false:!!o.ads,sale:gpc()?false:!!o.sale,optout:gpc()?true:!o.sale,ts:Date.now()};try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}document.cookie=KEY+\'=\'+encodeURIComponent(JSON.stringify(c))+\'; Domain=.palv.org; Path=/; Max-Age=15552000; SameSite=Lax; Secure\';return c}function load(){if(window.__tpLoaded)return;window.__tpLoaded=true;var s=document.createElement(\'script\');s.async=true;s.src=\'https://tpembars.com/NjE5NTc3.js?t=619577\';s.dataset.travelpayouts=\'619577\';document.head.appendChild(s);if(document.querySelector(\'[data-gyg-widget]\')){var g=document.createElement(\'script\');g.async=true;g.defer=true;g.src=\'https://widget.getyourguide.com/dist/pa.umd.production.min.js\';g.dataset.gygPartnerId=\'BUKPICP\';document.head.appendChild(g);var n=document.getElementById(\'gyg-consent-note\');if(n)n.hidden=true}}var c=read(),b=document.getElementById(\'palv-consent-banner\');if(!gpc()&&c&&c.ads===true){load()}else if(!c&&!gpc()){b.hidden=false}document.getElementById(\'palv-consent-accept\').onclick=function(){save({functional:true,analytics:true,ads:true,sale:true});b.hidden=true;if(!gpc())load()};document.getElementById(\'palv-consent-reject\').onclick=function(){save({});b.hidden=true};document.getElementById(\'palv-consent-customize\').onclick=function(){document.getElementById(\'palv-consent-cats\').hidden=false;document.getElementById(\'palv-consent-save\').hidden=false;var c0=read();if(c0){document.getElementById(\'palv-cat-functional\').checked=!!c0.functional;document.getElementById(\'palv-cat-analytics\').checked=!!c0.analytics;document.getElementById(\'palv-cat-ads\').checked=!gpc()&&!!c0.ads;document.getElementById(\'palv-cat-sale\').checked=!gpc()&&!!(c0.sale??c0.ads)}};document.getElementById(\'palv-consent-save\').onclick=function(){var o={functional:document.getElementById(\'palv-cat-functional\').checked,analytics:document.getElementById(\'palv-cat-analytics\').checked,ads:document.getElementById(\'palv-cat-ads\').checked,sale:document.getElementById(\'palv-cat-sale\').checked};save(o);b.hidden=true;if(o.ads&&!gpc())load()};})();</script><script data-cfasync="false">(function(){var reduce=matchMedia(\'(prefers-reduced-motion: reduce)\').matches;
+ <footer><div class="foot-wrap"><nav class="foot-nav" aria-label="Site"><a href="/" aria-label="src home"><img class="foot-logo" src="https://static.palv.org/brand/src.svg" alt="src"></a><a class="foot-link" href="https://src.promo/about"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>About</a><a class="foot-link" href="https://src.promo/contact"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Contact</a><a class="foot-link" href="https://src.promo/privacy"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Privacy</a><a class="foot-link" href="https://src.promo/terms"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>Terms</a><a class="foot-link" href="https://src.promo/cookies"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12.2A8.5 8.5 0 1 1 11.8 3.5a3.2 3.2 0 0 0 3.4 3.4 3.2 3.2 0 0 0 5.3 5.3z"/><circle cx="8.5" cy="10" r=".7" fill="currentColor"/><circle cx="12" cy="15.5" r=".7" fill="currentColor"/></svg>Cookies</a><a class="foot-link" href="https://src.promo/credits#src.promo"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="m8.8 13.2-1.6 7 4.8-2.7 4.8 2.7-1.6-7"/></svg>Credits</a><a class="foot-link" href="https://src.promo/ad-choices">AdChoices <img src="https://static.palv.org/brand/adchoices.png" alt="AdChoices"></a><a class="foot-link privacy-choice" href="https://src.promo/privacy-choices">Your Privacy Choices <img src="https://static.palv.org/brand/privacy-choices.svg" alt="Your Privacy Choices"></a><a class="foot-link" href="https://src.promo/sustainability"><svg class="foot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19C5 10 12 4 20 4c0 8-5 15-14 15"/><path d="M5 19c3-6 7-10 12-12"/></svg>Sustainability</a><a class="foot-link" href="https://src.promo/accessibility">Accessibility</a><button type="button" class="foot-link cookie-pref" onclick="document.getElementById(\'src-consent-banner\').hidden=false">Cookie preferences</button></nav><div class="foot-trees"><div data-widget-type="tree-counter" data-tree-nation-code="c8d9a132bdca5534" data-lang="en" data-theme="dark"></div></div><p class="foot-disclosure">Affiliate disclosure: src.promo compares deals, coupons, travel and hotels from partner stores and brands. Offer and travel links are affiliate links — src may earn a commission when you click, book or buy through them, at no extra cost to you. Prices, discounts and availability are partner-provided, may be cached, and can change or expire; the final price and terms shown by the store or brand before payment always control. src is not the seller or travel provider. <a href="/disclosure">Full disclosure</a></p><p class="foot-copy">Animated emoji: <a href="https://googlefonts.github.io/noto-emoji-animation/">Noto Animated Emoji</a> by Google, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p><p class="foot-copy">© '.date('Y').' P.A. LLC. The src name and logos are trademarks of P.A. LLC. <a href="https://src.promo/trademarks">Learn more</a>.</p></div><script src="https://widgets.tree-nation.com/js/widgets/v3/widgets.min.js" defer></script></footer><div id="src-consent-banner" data-cookie-consent="true" class="cookie-consent" hidden style="position:fixed;left:16px;right:16px;bottom:16px;z-index:50;background:#1d1d22;border:1px solid #444;border-radius:12px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.45);color:#eee;max-height:85vh;overflow:auto"><strong>Cookie consent and privacy choices</strong><p style="color:#ccc">Optional categories are off unless you turn them on. Affiliate partners include Awin, AliExpress, Travelpayouts and GetYourGuide. Widgets load only with targeted-advertising consent; sale/share for cross-context behavioral advertising only with sale/share consent, never after opt-out or Global Privacy Control. Sensitive data, minors data, uploaded search photos, prompts and tool content are never sold or shared. Rejecting is just as easy as accepting. <a href="https://src.promo/privacy">Privacy</a> · <a href="https://src.promo/cookies">Cookies</a> · <a href="https://src.promo/privacy-choices">Your Privacy Choices</a></p><div id="src-consent-cats" hidden style="display:grid;gap:8px;margin:12px 0"><label><input type="checkbox" checked disabled> <strong>Strictly necessary</strong> — security, consent storage, recording an affiliate click you chose to make. Always on.</label><label><input type="checkbox" id="src-cat-functional"> <strong>Functional and preferences</strong> — search, sorting and display preferences.</label><label><input type="checkbox" id="src-cat-analytics"> <strong>Analytics</strong> — visits, searches, clicks and errors to improve deals and ranking.</label><label><input type="checkbox" id="src-cat-ads"> <strong>Targeted advertising and affiliate widgets</strong> — Travelpayouts and GetYourGuide widgets.</label><label><input type="checkbox" id="src-cat-sale"> <strong>Sale/share for cross-context behavioral advertising</strong> — named active partners only.</label></div><button class="btn btn-primary" id="src-consent-accept">Accept all</button> <button class="btn" id="src-consent-reject">Reject all</button> <button class="btn" id="src-consent-customize">Customize</button> <button class="btn" id="src-consent-save" hidden>Save choices</button></div><script data-cfasync="false">(function(){var KEY=\'src-consent\';function gpc(){return navigator.globalPrivacyControl===true}function read(){try{var m=document.cookie.match(/(?:^|;\s*)src-consent=([^;]+)/);var raw=m?decodeURIComponent(m[1]):localStorage.getItem(KEY);return raw?JSON.parse(raw):null}catch(e){return null}}function save(o){var c={v:1,functional:!!o.functional,analytics:!!o.analytics,ads:gpc()?false:!!o.ads,sale:gpc()?false:!!o.sale,optout:gpc()?true:!o.sale,ts:Date.now()};try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}document.cookie=KEY+\'=\'+encodeURIComponent(JSON.stringify(c))+\'; Domain=.src.promo; Path=/; Max-Age=15552000; SameSite=Lax; Secure\';return c}function load(){if(window.__tpLoaded)return;window.__tpLoaded=true;var s=document.createElement(\'script\');s.async=true;s.src=\'https://tpembars.com/NjE5NTc3.js?t=619577\';s.dataset.travelpayouts=\'619577\';document.head.appendChild(s);if(document.querySelector(\'[data-gyg-widget]\')){var g=document.createElement(\'script\');g.async=true;g.defer=true;g.src=\'https://widget.getyourguide.com/dist/pa.umd.production.min.js\';g.dataset.gygPartnerId=\'BUKPICP\';document.head.appendChild(g);var n=document.getElementById(\'gyg-consent-note\');if(n)n.hidden=true}}var c=read(),b=document.getElementById(\'src-consent-banner\');if(!gpc()&&c&&c.ads===true){load()}else if(!c&&!gpc()){b.hidden=false}document.getElementById(\'src-consent-accept\').onclick=function(){save({functional:true,analytics:true,ads:true,sale:true});b.hidden=true;if(!gpc())load()};document.getElementById(\'src-consent-reject\').onclick=function(){save({});b.hidden=true};document.getElementById(\'src-consent-customize\').onclick=function(){document.getElementById(\'src-consent-cats\').hidden=false;document.getElementById(\'src-consent-save\').hidden=false;var c0=read();if(c0){document.getElementById(\'src-cat-functional\').checked=!!c0.functional;document.getElementById(\'src-cat-analytics\').checked=!!c0.analytics;document.getElementById(\'src-cat-ads\').checked=!gpc()&&!!c0.ads;document.getElementById(\'src-cat-sale\').checked=!gpc()&&!!(c0.sale??c0.ads)}};document.getElementById(\'src-consent-save\').onclick=function(){var o={functional:document.getElementById(\'src-cat-functional\').checked,analytics:document.getElementById(\'src-cat-analytics\').checked,ads:document.getElementById(\'src-cat-ads\').checked,sale:document.getElementById(\'src-cat-sale\').checked};save(o);b.hidden=true;if(o.ads&&!gpc())load()};})();</script><script data-cfasync="false">(function(){var reduce=matchMedia(\'(prefers-reduced-motion: reduce)\').matches;
 document.querySelectorAll(\'.section-head,.topic-card,.travel-card,.day-strip\').forEach(function(el){el.classList.add(\'reveal\')});
 if(reduce||!(\'IntersectionObserver\' in window)){document.querySelectorAll(\'.reveal\').forEach(function(el){el.classList.add(\'in\')})}
 else{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add(\'in\');io.unobserve(e.target)}})},{threshold:.08});document.querySelectorAll(\'.reveal\').forEach(function(el){io.observe(el)})}
@@ -1238,18 +1238,18 @@ function card(array $o):string{$o['old_price']=plausible_old($o['price'],$o['old
 function ad_slot():string{return '<aside class="ad-slot" aria-label="Advertisement"><span>Advertisement</span><p>Reserved ad space. Ads load only with targeted-advertising consent.</p></aside>';}
 function coupon_cards(bool $showEmpty=true):string{$rows=[];try{$rows=db()->query("SELECT * FROM coupons WHERE (expires_at IS NULL OR expires_at='' OR expires_at>=date('now')) ORDER BY updated_at DESC LIMIT 24")->fetchAll();}catch(Throwable $ex){}
  if(!$rows)return $showEmpty?'<div class="coupon-empty">'.tg_icon('tag').'No codes today. Partner promos are in Hot deals.</div>':'';
- $h='<div class="grid">';foreach($rows as $c)$h.='<article class="coupon"><div class="store">'.tg_icon('ticket').e($c['merchant']).' <span class="verified">✓</span></div><h3>'.e($c['title']).'</h3>'.($c['code']?'<p><code>'.e($c['code']).'</code></p>':'').'<p class="muted">'.e($c['terms']?:'Check terms at the store.').($c['expires_at']?' Expires '.e($c['expires_at']).'.':'').'</p>'.(palv_safe_https_url((string)($c['url']??''))?'<a class="btn btn-primary" href="'.e(palv_safe_https_url((string)$c['url'])).'" rel="sponsored nofollow">Use coupon</a>':'').'</article>';return $h.'</div>';}
+ $h='<div class="grid">';foreach($rows as $c)$h.='<article class="coupon"><div class="store">'.tg_icon('ticket').e($c['merchant']).' <span class="verified">✓</span></div><h3>'.e($c['title']).'</h3>'.($c['code']?'<p><code>'.e($c['code']).'</code></p>':'').'<p class="muted">'.e($c['terms']?:'Check terms at the store.').($c['expires_at']?' Expires '.e($c['expires_at']).'.':'').'</p>'.(src_safe_https_url((string)($c['url']??''))?'<a class="btn btn-primary" href="'.e(src_safe_https_url((string)$c['url'])).'" rel="sponsored nofollow">Use coupon</a>':'').'</article>';return $h.'</div>';}
 
 // ---- Travelpayouts: travel hub, search pages, affiliate redirect ----
 if(preg_match('#^/go/travel/(flights|hotels|cars|tours)$#',$path,$m)){ go_bot_block();
   $type=$m[1];$brand=tp_brand_url($type,$_GET);
   if(!$brand){http_response_code(400);echo 'Bad travel search.';exit;}
-  $partner=(($type==='tours'&&str_contains($brand,'getyourguide.com'))||($type==='cars'&&str_contains($brand,'discovercars.com')))?$brand:tp_partner_url($brand,'palv-'.$type);
+  $partner=(($type==='tours'&&str_contains($brand,'getyourguide.com'))||($type==='cars'&&str_contains($brand,'discovercars.com')))?$brand:tp_partner_url($brand,'src-'.$type);
   if(!$partner){
     $back='/'.$type.'?'.http_build_query(array_merge($_GET,['soon'=>'1']));
     header('Cache-Control: no-store');header('Location: '.$back,true,302);exit;
   }
-  if(palv_safe_https_url((string)$partner)===null){http_response_code(502);header('Cache-Control: no-store');echo 'Partner link unavailable.';exit;}
+  if(src_safe_https_url((string)$partner)===null){http_response_code(502);header('Cache-Control: no-store');echo 'Partner link unavailable.';exit;}
   cap_gate($path,'our travel partner');
   if(api_rate_limit(60,'go-travel'))try{db()->prepare("INSERT INTO tp_clicks(type,brand_url,clicked_at,referer) VALUES(?,?,?,?)")
     ->execute([$type,mb_substr((string)$brand,0,500),gmdate('c'),mb_substr(preg_replace('/[\x00-\x1f\x7f]/','',(string)($_SERVER['HTTP_REFERER']??'')),0,500)]);}catch(Throwable $ex){}
@@ -1268,7 +1268,7 @@ if($path==='/travel'){
   $b='<section class="hero"><div class="eyebrow">'.tg_icon('plane').'Travelpayouts partner brands</div><h1>'.tg_icon('plane').'Travel, compared.</h1><p class="lead">Flights, hotels, cars and tours in one place. Booking and payment always happen on the brand site.</p></section><div class="grid">';
   foreach([['flights','Flights','Route and date price search with Aviasales.'],['hotels','Hotels','Stays worldwide through Booking.com.'],['cars','Cars','Car rental by pickup city through DiscoverCars.'],['tours','Tours','Tours, tickets and activities through GetYourGuide and Viator.']] as $t)
     $b.='<article class="travel-card"><h3><a href="/'.$t[0].'">'.tg_icon(travel_icon($t[0])).$t[1].'</a></h3><p>'.$t[2].'</p><a class="btn btn-primary" href="/'.$t[0].'">'.tg_icon(travel_icon($t[0])).'Search '.$t[0].'</a></article>';
-  layout('Travel — flights, hotels, cars and tours | palv','Search flights, hotels, car rentals and tours through Travelpayouts partner brands on palv.org.',$b.'</div><p style="margin-top:24px">Affiliate disclosure: palv may earn a commission when you book through these links, at no extra cost to you. <a href="/disclosure">Details</a>.</p>');exit;
+  layout('Travel — flights, hotels, cars and tours | src','Search flights, hotels, car rentals and tours through Travelpayouts partner brands on src.promo.',$b.'</div><p style="margin-top:24px">Affiliate disclosure: src may earn a commission when you book through these links, at no extra cost to you. <a href="/disclosure">Details</a>.</p>');exit;
 }
 if(in_array($path,['/flights','/hotels','/cars','/tours'],true)){
   $type=substr($path,1);
@@ -1302,8 +1302,8 @@ if(in_array($path,['/flights','/hotels','/cars','/tours'],true)){
     }
   }
   if($type==='tours'){$city=trim((string)($_GET['city']??''))?:'Rome';
-    $b.='<section class="gyg-box"><h2>'.tg_icon('ticket').'Popular tours in '.e($city).'</h2><p id="gyg-consent-note">The GetYourGuide widget loads after you accept targeted advertising in the cookie banner. You can still search above without it.</p><div data-gyg-href="https://widget.getyourguide.com/default/activities.frame" data-gyg-locale-code="en-US" data-gyg-widget="activities" data-gyg-number-of-items="6" data-gyg-cmp="palv" data-gyg-partner-id="BUKPICP" data-gyg-q="'.e($city).'"></div></section>';}
-  layout($names[$type].' search — palv',$descs[$type],$b.ad_slot());exit;
+    $b.='<section class="gyg-box"><h2>'.tg_icon('ticket').'Popular tours in '.e($city).'</h2><p id="gyg-consent-note">The GetYourGuide widget loads after you accept targeted advertising in the cookie banner. You can still search above without it.</p><div data-gyg-href="https://widget.getyourguide.com/default/activities.frame" data-gyg-locale-code="en-US" data-gyg-widget="activities" data-gyg-number-of-items="6" data-gyg-cmp="src" data-gyg-partner-id="BUKPICP" data-gyg-q="'.e($city).'"></div></section>';}
+  layout($names[$type].' search — src',$descs[$type],$b.ad_slot());exit;
 }
 
 
@@ -1316,7 +1316,7 @@ if(preg_match('#^/(?:deals|products)/([a-z0-9-]+)$#',$path,$m)){
  $b='<section class="hero"><div class="eyebrow">'.tg_icon(topic_icon($slugT)).'High-ticket products</div><h1>'.tg_icon(topic_icon($slugT)).e($label).' deals</h1><p class="lead">Live partner offers, biggest discount first. Final price confirmed at the store.</p></section><div class="chip-row">'.$chips.'</div>';
  $b.=$rows?'<div class="grid">'.implode('',array_map('card',$rows)).'</div>'
    :'<p class="muted">No live partner offers for '.e($label).' yet. Search it directly:</p><p><a class="btn btn-primary" href="/?q='.urlencode($label).'">Search '.e($label).'</a></p>';
- layout($label.' deals — palv','Compare '.$label.' deals across partner stores, biggest discount first.',$b);exit;}
+ layout($label.' deals — src','Compare '.$label.' deals across partner stores, biggest discount first.',$b);exit;}
 if(preg_match('#^/(hotels|tours|cars|travel)/([a-z0-9-]+)$#',$path,$m)){
  $kind=$m[1];$loc=ucwords(str_replace('-',' ',$m[2]));
  $type=$kind==='travel'?'tours':$kind;
@@ -1327,19 +1327,19 @@ if(preg_match('#^/(hotels|tours|cars|travel)/([a-z0-9-]+)$#',$path,$m)){
  $b='<section class="hero"><div class="eyebrow">'.tg_icon(travel_icon($kind)).'Trending location</div><h1>'.tg_icon(travel_icon($kind)).e($names[$kind].$loc).'</h1><p class="lead">Partner search continues on the brand site. Final price and terms shown before payment.</p></section>'
   .'<div class="chip-row">'.$chips.'</div><div class="searchbox travel">'.tp_form($type).'</div>';
  if($rows)$b.='<h2>Deals in '.e($loc).'</h2><div class="grid">'.implode('',array_map('card',$rows)).'</div>';
- if($type==='tours')$b.='<section class="gyg-box"><h2>Popular tours in '.e($loc).'</h2><p id="gyg-consent-note">The GetYourGuide widget loads after you accept targeted advertising in the cookie banner. You can still search above without it.</p><div data-gyg-href="https://widget.getyourguide.com/default/activities.frame" data-gyg-locale-code="en-US" data-gyg-widget="activities" data-gyg-number-of-items="6" data-gyg-cmp="palv" data-gyg-partner-id="BUKPICP" data-gyg-q="'.e($loc).'"></div></section>';
- layout($names[$kind].$loc.' — palv','Search '.$names[$kind].$loc.' through palv partner brands.',$b);exit;}
+ if($type==='tours')$b.='<section class="gyg-box"><h2>Popular tours in '.e($loc).'</h2><p id="gyg-consent-note">The GetYourGuide widget loads after you accept targeted advertising in the cookie banner. You can still search above without it.</p><div data-gyg-href="https://widget.getyourguide.com/default/activities.frame" data-gyg-locale-code="en-US" data-gyg-widget="activities" data-gyg-number-of-items="6" data-gyg-cmp="src" data-gyg-partner-id="BUKPICP" data-gyg-q="'.e($loc).'"></div></section>';
+ layout($names[$kind].$loc.' — src','Search '.$names[$kind].$loc.' through src partner brands.',$b);exit;}
 
-if(preg_match('#^/coupons/([a-z0-9-]+)$#',$path,$m)){$label=ucwords(str_replace('-',' ',$m[1]));$rows=topic_offers($label,12);layout($label.' coupons — palv','Coupon codes and partner promos for '.$label.'.','<h1>'.tg_icon('tag').e($label).' coupons</h1>'.coupon_cards().($rows?'<h2>'.tg_icon('fire').'Partner promos</h2><div class="grid">'.implode('',array_map('card',$rows)).'</div>':'<p class="muted">No live promos right now.</p>'));exit;}
+if(preg_match('#^/coupons/([a-z0-9-]+)$#',$path,$m)){$label=ucwords(str_replace('-',' ',$m[1]));$rows=topic_offers($label,12);layout($label.' coupons — src','Coupon codes and partner promos for '.$label.'.','<h1>'.tg_icon('tag').e($label).' coupons</h1>'.coupon_cards().($rows?'<h2>'.tg_icon('fire').'Partner promos</h2><div class="grid">'.implode('',array_map('card',$rows)).'</div>':'<p class="muted">No live promos right now.</p>'));exit;}
 if(preg_match('#^/bookings(?:/([a-z0-9-]+))?$#',$path,$m)){header('Location: /hotels'.(!empty($m[1])?'/'.$m[1]:''),true,301);exit;}
-if($path==='/coupons'){layout('Coupons — palv','Real coupon codes and partner promos from Awin, AliExpress, Travelpayouts and GetYourGuide feeds.','<h1>'.tg_icon('ticket').'Coupons</h1>'.coupon_cards().'<h2>'.tg_icon('fire').'Partner promos</h2><div class="grid">'.implode('',array_map('card',db()->query("SELECT * FROM offers WHERE demo=0 AND old_price>price ORDER BY (old_price-price) DESC LIMIT 8")->fetchAll())).'</div>'.ad_slot());exit;}
-if($path==='/disclosure'){layout('Affiliate disclosure — palv','How palv.org earns affiliate commissions from deals, coupons and travel.','<h1>'.tg_icon('tag').'Affiliate disclosure</h1><p>palv.org is a deals, price-comparison, coupon and travel search service. Offer, coupon and travel links are affiliate links: palv may earn a commission when you click, book or buy through them, at no extra cost to you. Current affiliate partners are Awin, AliExpress, Travelpayouts (including partner brands such as Aviasales and Booking.com), GetYourGuide and DiscoverCars, plus merchants reached through those networks.</p><p>palv is not the seller or travel provider. Prices, discounts, coupon codes, stock and availability are partner-provided, may be cached, and can change or expire; the merchant or brand price and terms before payment control. Ranking, cheapest-first comparison, similar results from text, link or photo search and price history are informational and may be incomplete. Check exact model, variant, seller, shipping, taxes and total price before buying.</p><p>Clicks pass through a palv redirect for attribution, security and measurement, and the partner or merchant receives the click information needed to attribute commission under their own policies. Targeted-advertising and affiliate widgets load only with consent in the granular cookie banner; sale or sharing for cross-context behavioral advertising only with sale/share consent, never after opt-out or Global Privacy Control. Sensitive data, minors data, uploaded search photos, prompts and tool content are never sold or shared. See <a href="https://palv.org/privacy">Privacy</a>, <a href="https://palv.org/cookies">Cookies</a>, <a href="https://palv.org/advertising">Advertising</a> and <a href="https://palv.org/privacy-choices">Your Privacy Choices</a>.</p>');exit;}
+if($path==='/coupons'){layout('Coupons — src','Real coupon codes and partner promos from Awin, AliExpress, Travelpayouts and GetYourGuide feeds.','<h1>'.tg_icon('ticket').'Coupons</h1>'.coupon_cards().'<h2>'.tg_icon('fire').'Partner promos</h2><div class="grid">'.implode('',array_map('card',db()->query("SELECT * FROM offers WHERE demo=0 AND old_price>price ORDER BY (old_price-price) DESC LIMIT 8")->fetchAll())).'</div>'.ad_slot());exit;}
+if($path==='/disclosure'){layout('Affiliate disclosure — src','How src.promo earns affiliate commissions from deals, coupons and travel.','<h1>'.tg_icon('tag').'Affiliate disclosure</h1><p>src.promo is a deals, price-comparison, coupon and travel search service. Offer, coupon and travel links are affiliate links: src may earn a commission when you click, book or buy through them, at no extra cost to you. Current affiliate partners are Awin, AliExpress, Travelpayouts (including partner brands such as Aviasales and Booking.com), GetYourGuide and DiscoverCars, plus merchants reached through those networks.</p><p>src is not the seller or travel provider. Prices, discounts, coupon codes, stock and availability are partner-provided, may be cached, and can change or expire; the merchant or brand price and terms before payment control. Ranking, cheapest-first comparison, similar results from text, link or photo search and price history are informational and may be incomplete. Check exact model, variant, seller, shipping, taxes and total price before buying.</p><p>Clicks pass through a src redirect for attribution, security and measurement, and the partner or merchant receives the click information needed to attribute commission under their own policies. Targeted-advertising and affiliate widgets load only with consent in the granular cookie banner; sale or sharing for cross-context behavioral advertising only with sale/share consent, never after opt-out or Global Privacy Control. Sensitive data, minors data, uploaded search photos, prompts and tool content are never sold or shared. See <a href="https://src.promo/privacy">Privacy</a>, <a href="https://src.promo/cookies">Cookies</a>, <a href="https://src.promo/advertising">Advertising</a> and <a href="https://src.promo/privacy-choices">Your Privacy Choices</a>.</p>');exit;}
 if($path==='/guides'||preg_match('#^/guides/#',$path)){header('Location: /',true,301);exit;}
 if(preg_match('#^/offer/(\d+)#',$path,$m)){$st=$pdo->prepare("SELECT * FROM offers WHERE id=?");$st->execute([$m[1]]);$o=$st->fetch();if(!$o){http_response_code(404);echo 'Not found';exit;}
  realtime_search($o['title']);
  $st=$pdo->prepare("SELECT * FROM offers WHERE id=?");$st->execute([$m[1]]);$o=$st->fetch()?:$o;
  $hist=$pdo->prepare("SELECT price,currency,seen_at FROM price_history WHERE offer_id=? ORDER BY seen_at DESC LIMIT 200");$hist->execute([$o['id']]);$h='';$prices=[];
- $histRows=array_reverse($hist->fetchAll());foreach($histRows as $r){$h.='<li>'.e(palv_xml_date($r['seen_at'])).' — '.e(money($r['price'],$r['currency'])).'</li>';if($r['price'])$prices[]=(float)$r['price'];}
+ $histRows=array_reverse($hist->fetchAll());foreach($histRows as $r){$h.='<li>'.e(src_xml_date($r['seen_at'])).' — '.e(money($r['price'],$r['currency'])).'</li>';if($r['price'])$prices[]=(float)$r['price'];}
  $group=similar($o,30);array_unshift($group,$o);
  // same product: strong title overlap or same category+type, dedupe store+price
  $words=array_filter(preg_split('/\W+/',strtolower($o['title'])),fn($w)=>strlen($w)>2);
@@ -1357,7 +1357,7 @@ if(preg_match('#^/offer/(\d+)#',$path,$m)){$st=$pdo->prepare("SELECT * FROM offe
  $rows.='</tbody></table></div><p class="muted cmp-note">Partner stores. Check rating, shipping, returns and final price before paying.</p>';
  $coupons='';try{ensure_coupons();$merchants=array_unique(array_map(fn($r)=>$r['merchant'],$same));
   $cs=$pdo->prepare("SELECT merchant,title,code,terms FROM coupons WHERE merchant LIKE ? ESCAPE '\\' AND (expires_at IS NULL OR expires_at='' OR expires_at>=date('now')) ORDER BY updated_at DESC LIMIT 6");
-  foreach(array_slice($merchants,0,10) as $mer){$cs->execute([palv_like_pattern((string)$mer)]);foreach($cs as $c)$coupons.='<article class="coupon"><div class="store">'.e($c['merchant']).' <span class="verified">✓</span></div><h3>'.e($c['title']).'</h3>'.($c['code']?'<p><code>'.e($c['code']).'</code></p>':'').'<p class="muted">'.e($c['terms']?:'Check terms at the store.').'</p></article>';}
+  foreach(array_slice($merchants,0,10) as $mer){$cs->execute([src_like_pattern((string)$mer)]);foreach($cs as $c)$coupons.='<article class="coupon"><div class="store">'.e($c['merchant']).' <span class="verified">✓</span></div><h3>'.e($c['title']).'</h3>'.($c['code']?'<p><code>'.e($c['code']).'</code></p>':'').'<p class="muted">'.e($c['terms']?:'Check terms at the store.').'</p></article>';}
  }catch(Throwable $ex){}
  $couponsHtml=$coupons?'<h2>'.tg_icon('ticket').'Applicable coupons</h2><div class="grid">'.$coupons.'</div>':'<p class="coupon-line">'.tg_icon('ticket').'No coupon for these stores today.</p>';
  $simRows=array_values(array_filter($group,fn($r)=>(int)$r['id']!==(int)$o['id']));
@@ -1380,7 +1380,7 @@ if(preg_match('#^/offer/(\d+)#',$path,$m)){$st=$pdo->prepare("SELECT * FROM offe
  if($rating&&($rating['kind']??'')==='product'&&preg_match('#^([0-9]+(?:\.[0-9]+)?)/([0-9]+)$#',trim((string)$rating['label']),$rm)&&(float)$rm[1]>0&&(float)$rm[1]<=(float)$rm[2])
   $schema['aggregateRating']=['@type'=>'AggregateRating','ratingValue'=>$rm[1],'bestRating'=>$rm[2],'worstRating'=>'0'];
  $o['old_price']=plausible_old($o['price'],$o['old_price']);$disc=($o['old_price']&&$o['price'])?round(100-($o['price']/$o['old_price']*100)):0;
- layout($o['title'].' — compare prices | palv','Compare '.$o['title'].' across stores, cheapest first, with coupons and price history.',
+ layout($o['title'].' — compare prices | src','Compare '.$o['title'].' across stores, cheapest first, with coupons and price history.',
  '<script type="application/ld+json">'.json_encode($schema,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE).'</script><article>'
  .'<div class="offer-hero"><div class="offer-media"><img src="'.e(img_url($o['image'],840,840)).'" alt="'.e($o['title']).'" onerror="this.onerror=null;this.src=\'/fallback.svg\'">'.($disc?'<span class="disc-badge">-'.$disc.'%</span>':'').'</div>'
  .'<div class="offer-panel"><div class="store">'.e($o['merchant']?:ucfirst($o['source'])).' <span class="verified" title="Partner store">✓</span></div>'
@@ -1388,7 +1388,7 @@ if(preg_match('#^/offer/(\d+)#',$path,$m)){$st=$pdo->prepare("SELECT * FROM offe
  .'<p class="offer-price">'.e(money($o['price'],$o['currency'])).' '.($o['old_price']?'<span class="old">'.e(money($o['old_price'],$o['currency'])).'</span>':'').($disc?' <span class="disc">'.$disc.'% off</span>':'').'</p>'
  .'<p class="muted">Partner store via '.e(ucfirst($o['source'])).'. Final price, taxes and terms confirmed at the store before payment.</p>'
  .'<p class="offer-cta"><a class="btn btn-primary btn-large" href="/go?id='.(int)$o['id'].'" rel="sponsored nofollow">View at store →</a> <a class="btn" href="/?q='.urlencode($o['title']).'">Find similar</a></p>'
- .'<p class="muted offer-note">Affiliate link — palv may earn a commission at no extra cost to you. <a href="/disclosure">Disclosure</a></p></div></div>'
+ .'<p class="muted offer-note">Affiliate link — src may earn a commission at no extra cost to you. <a href="/disclosure">Disclosure</a></p></div></div>'
  .'<h2>'.tg_icon('tag').'Same product, cheapest first</h2>'.$rows
  .$couponsHtml
  .'<h2>'.tg_icon('search').'Price history</h2>'.($histNote?:'<p class="coupon-line">No history yet — it builds as partner feeds refresh.</p>')
@@ -1399,13 +1399,13 @@ $q=mb_substr(trim(is_scalar($_GET['q']??null)?(string)$_GET['q']:''),0,200);$typ
 if($link){$host=parse_url($link,PHP_URL_HOST)?:'';$q=trim(str_replace(['www.','.com','.br'],' ',$host).' '.basename(parse_url($link,PHP_URL_PATH)?:''));}
 if($q!=='')realtime_search($q);
 $where=["demo=0"];$params=[];
-if($q!==''){$where[]="(title LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\' OR brand LIKE ? ESCAPE '\\' OR merchant LIKE ? ESCAPE '\\')";$qp=palv_like_pattern($q);array_push($params,$qp,$qp,$qp,$qp);$where[]="(type<>'product' OR (".hot_where_sql()."))";}
+if($q!==''){$where[]="(title LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\' OR brand LIKE ? ESCAPE '\\' OR merchant LIKE ? ESCAPE '\\')";$qp=src_like_pattern($q);array_push($params,$qp,$qp,$qp,$qp);$where[]="(type<>'product' OR (".hot_where_sql()."))";}
 if(in_array($type,['product','service','hotel','car'],true)){$where[]="type=?";$params[]=$type;}
 $sort=$_GET['sort']??'recommended';
 $order=$sort==='price'?"(price IS NULL),price ASC":($sort==='discount'?"(old_price-price) DESC":"(old_price IS NOT NULL AND price IS NOT NULL) DESC,updated_at DESC");
 $st=$pdo->prepare("SELECT * FROM offers WHERE ".implode(' AND ',$where)." ORDER BY $order LIMIT 60");$st->execute($params);$offers=$st->fetchAll();
 $imgNote='';$isSearch=($q!==''||$link!=='');
-if($_SERVER['REQUEST_METHOD']==='POST'&&isset($_FILES['image'])&&$_FILES['image']['error']===UPLOAD_ERR_OK&&($_FILES['image']['size']??0)<=8388608&&is_uploaded_file($_FILES['image']['tmp_name'])&&palv_image_bytes_ok((string)@file_get_contents($_FILES['image']['tmp_name'],false,null,0,8388608))){$isSearch=true;
+if($_SERVER['REQUEST_METHOD']==='POST'&&isset($_FILES['image'])&&$_FILES['image']['error']===UPLOAD_ERR_OK&&($_FILES['image']['size']??0)<=8388608&&is_uploaded_file($_FILES['image']['tmp_name'])&&src_image_bytes_ok((string)@file_get_contents($_FILES['image']['tmp_name'],false,null,0,8388608))){$isSearch=true;
  $hash=image_ahash($_FILES['image']['tmp_name']);$imgNote=$hash?'Showing visually similar catalog matches first.':'Image received. Showing catalog matches.';
  if($hash){$all=$pdo->query("SELECT id,source,title,brand,category,price,currency,old_price,image,merchant,img_hash FROM offers WHERE demo=0 AND img_hash IS NOT NULL AND img_hash!='' ORDER BY updated_at DESC LIMIT 3000")->fetchAll();usort($all,fn($a,$b)=>hamming($hash,$a['img_hash'])<=>hamming($hash,$b['img_hash']));if($all)$offers=array_slice($all,0,24);}
 }
@@ -1414,7 +1414,7 @@ if($isSearch){
  $rows='';foreach($offers as $o)$rows.='<article class="result-row"><a href="/offer/'.(int)$o['id'].'-'.e(slug($o['title'])).'"><img src="'.e(img_url($o['image'],440,440)).'" alt="'.e($o['title']).'"></a><div><div class="store">'.e($o['merchant']?:ucfirst($o['source'])).' <span class="verified">✓</span></div><h3><a href="/offer/'.(int)$o['id'].'-'.e(slug($o['title'])).'">'.e($o['title']).'</a></h3><p class="price">'.e(money($o['price'],$o['currency'])).'</p><p><a href="/go?id='.(int)$o['id'].'" rel="sponsored nofollow">View store reputation ›</a></p></div></article>';
  if(!$rows)$rows='<p>No live partner results for this search yet. Try a shorter name, or search tours and travel below.</p><p><a class="btn btn-primary" href="/tours?city='.urlencode($q).'">'.tg_icon('ticket').'Search tours</a> <a class="btn" href="/travel">'.tg_icon('plane').'Travel</a></p>';
  $body=($q!==''?'<p class="term-row"><span class="term-chip">'.e($q).'</span></p>':'').'<p class="muted search-context">Partner stores, cheapest sensible first. Check the final price at the store.</p>'.($imgNote?'<p>'.e($imgNote).'</p>':'').'<div class="sort-tabs">'.$tabs.'</div>'.$rows.'<section class="day-strip" id="day-strip"><button class="day-close" aria-label="Close deals of the day" onclick="document.getElementById(\'day-strip\').remove()">×</button><h2>'.tg_icon('fire').'Deals of the day</h2><div class="carousel">'.implode('',array_map('card',$pdo->query("SELECT * FROM offers WHERE demo=0 AND type='product' AND ".hot_where_sql()." ORDER BY updated_at DESC LIMIT 8")->fetchAll())).'</div></section><p class="muted">The agent can make mistakes. Check details and price at the store.</p>';
- layout('Search — palv','Live partner product search on palv.',$body);exit;
+ layout('Search — src','Live partner product search on src.',$body);exit;
 }
 $hot=$pdo->query("SELECT o.*,COALESCE(c.n,0) clicks FROM offers o LEFT JOIN (SELECT offer_id,COUNT(*) n FROM clicks GROUP BY offer_id) c ON c.offer_id=o.id WHERE o.demo=0 AND o.type='product' AND ".hot_where_sql('o.')." ORDER BY (CASE WHEN lower(o.title) LIKE '%laptop%' OR lower(o.title) LIKE '%smartphone%' OR lower(o.title) LIKE '%headphone%' OR lower(o.title) LIKE '%smart watch%' OR lower(o.title) LIKE '%camera%' OR lower(o.title) LIKE '%vacuum%' OR lower(o.title) LIKE '%tablet%' THEN 1 ELSE 0 END) DESC,(CASE WHEN o.old_price>o.price AND o.old_price>0 THEN (o.old_price-o.price)/o.old_price ELSE 0 END) DESC,clicks DESC,o.updated_at DESC LIMIT 12")->fetchAll();
 $travelDeals=$pdo->query("SELECT * FROM offers WHERE demo=0 AND type<>'product' ORDER BY (CASE WHEN old_price>price AND old_price>0 THEN (old_price-price)/old_price ELSE 0 END) DESC,updated_at DESC LIMIT 8")->fetchAll();
@@ -1440,4 +1440,4 @@ $body='<section class="hero"><div class="eyebrow">'.tg_icon('search').'Search ·
 <article class="travel-card"><h3><a href="/tours">'.tg_icon('ticket').'Tours</a></h3><p>Tickets and activities in trending cities.</p><a class="btn btn-primary" href="/tours">'.tg_icon('ticket').'Search tours</a></article>
 <article class="travel-card"><h3><a href="/cars">'.tg_icon('car').'Car Rent</a></h3><p>Rental cars by pickup city, terms upfront.</p><a class="btn btn-primary" href="/cars">'.tg_icon('car').'Search cars</a></article></div>'
 .($couponsHome?'<div class="section-head" id="coupons"><div><h2>'.tg_icon('ticket').'Coupons</h2><p>Codes from partner feeds.</p></div><a href="/coupons">All coupons →</a></div>'.$couponsHome:'');
-layout('palv — global deals, compared','Global hot deals, high-ticket products, coupons, travel and hotels. Live partner offers, price history and similar deals.',$body);
+layout('src — global deals, compared','Global hot deals, high-ticket products, coupons, travel and hotels. Live partner offers, price history and similar deals.',$body);

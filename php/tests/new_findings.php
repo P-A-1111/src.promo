@@ -2,13 +2,13 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$tmp = sys_get_temp_dir() . '/palv-new-findings-' . bin2hex(random_bytes(6));
+$tmp = sys_get_temp_dir() . '/src-new-findings-' . bin2hex(random_bytes(6));
 if (!mkdir($tmp, 0700, true) && !is_dir($tmp)) {
     throw new RuntimeException('Could not create isolated test directory');
 }
 $dbPath = $tmp . '/catalog.sqlite';
 putenv('SRC_DB=' . $dbPath);
-putenv('PALV_FEED_DECIMAL_MARKS=');
+putenv('SRC_FEED_DECIMAL_MARKS=');
 $checks = 0;
 
 function locale_countries(): array
@@ -105,8 +105,8 @@ try {
         'complete Takeads reconciliation removes coupons absent from the full snapshot');
 
     // 2 and 4. Currency-safe history and explicit/ambiguous decimal parsing.
-    $GLOBALS['palv_price_signal_cache'] = [];
-    $GLOBALS['palv_price_history_raw'] = [88001 => [
+    $GLOBALS['src_price_signal_cache'] = [];
+    $GLOBALS['src_price_history_raw'] = [88001 => [
         ['price' => 120, 'currency' => 'EUR', 'seen_at' => '2025-01-01T00:00:00Z'],
         ['price' => 95, 'currency' => 'USD', 'seen_at' => '2025-02-01T00:00:00Z'],
         ['price' => 70, 'currency' => 'BRL', 'seen_at' => '2025-03-01T00:00:00Z'],
@@ -121,9 +121,9 @@ try {
         && parse_money_value('1.234', ',') === 1234.0
         && parse_money_value('1,234.56', '.') === 1234.56,
         'explicit decimal marks distinguish decimal and grouping separators');
-    putenv('PALV_FEED_DECIMAL_MARKS={"decimal-fixture":"."}');
+    putenv('SRC_FEED_DECIMAL_MARKS={"decimal-fixture":"."}');
     $normalized = normalize(['id' => 'decimal-1', 'title' => 'Decimal fixture', 'price' => '1.234', 'currency' => 'EUR'], 'decimal-fixture');
-    putenv('PALV_FEED_DECIMAL_MARKS=');
+    putenv('SRC_FEED_DECIMAL_MARKS=');
     nf_check($normalized['price'] === 1.234, 'feed-specific decimal convention reaches offer normalization');
 
     // 5. Personalized recommendation top-up must keep the requested page offset.
@@ -279,7 +279,7 @@ try {
     nf_check($status === 0 && str_contains($body, '<g:availability>out_of_stock</g:availability>'),
         'complete catalog feed exports normalized availability' . ($stderr !== '' ? ': ' . trim($stderr) : ''));
     [$status, $body, $stderr] = nf_index('/merchant-feed.xml');
-    nf_check($status === 0 && str_contains($body, 'palv-' . $merchantId . '-ae')
+    nf_check($status === 0 && str_contains($body, 'src-' . $merchantId . '-ae')
         && str_contains($body, '<g:availability>out_of_stock</g:availability>'),
         'Merchant feed exports normalized availability for a qualifying product' . ($stderr !== '' ? ': ' . trim($stderr) : ''));
 
@@ -342,11 +342,11 @@ try {
     ensure_translation_cache();
     $shortText = mb_substr($description, 0, 320);
     $pdo->prepare("INSERT OR REPLACE INTO translation_cache(source_hash,source_lang,target_lang,source_text,translated_text,status,priority,attempts,updated_at)
-      VALUES(?,'en','pt',?,'Descrição traduzida no cache','done',15,0,?)")
+      VALUES(?,'en','pt',?,'Translated description in cache','done',15,0,?)")
         ->execute([hash('sha256', $shortText), $shortText, gmdate('c')]);
     [$status, $body, $stderr] = nf_index('/api/offers', ['q' => 'Translation fixture product', 'lang' => 'pt', 'limit' => 5]);
     $detail = json_decode($body, true);
-    nf_check($status === 0 && ($detail['offers'][0]['description'] ?? '') === 'Descrição traduzida no cache',
+    nf_check($status === 0 && ($detail['offers'][0]['description'] ?? '') === 'Translated description in cache',
         'short API description passes through cached translation' . ($stderr !== '' ? ': ' . trim($stderr) : ''));
 
     // 17. Summary attributes deduplicate normalized spec values against title text.

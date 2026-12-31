@@ -99,7 +99,7 @@ export function unwrapProxyImageUrl(value: string): string {
   try {
     const outer = new URL(value);
     const host = outer.hostname.toLowerCase();
-    if (outer.protocol !== "https:" || (host !== "src.promo" && !host.endsWith(".src.promo") && !host.endsWith(".palv.org"))) return "";
+    if (outer.protocol !== "https:" || (host !== "src.promo" && !host.endsWith(".src.promo"))) return "";
     const inner = outer.searchParams.get("url");
     return inner ? safeHttpsUrl(inner) : "";
   } catch { return ""; }

@@ -6,8 +6,7 @@ The names **SRC** and **src.promo**, the SRC logo, the SRC wordmark, the
 "Selected" badge and seal, the verified badge, the site's visual identity,
 trade dress, color and layout combinations as used to identify the service,
 and any confusingly similar names, logos, symbols, or designs
-(collectively, the "Marks") are the exclusive property of Pietro
-(the "Owner").
+(collectively, the "Marks") are the exclusive property of the Owner.
 
 All rights in the Marks are reserved by the Owner. Nothing in this
 repository, and no license granted for the source code in this repository,
@@ -32,7 +31,7 @@ by the Owner to the maximum extent permitted by law.
 ## 3. Prohibited uses
 
 Without the prior, express, written authorization of the Owner, granted
-exclusively by Pietro personally, you may **not**:
+personally by the Owner, you may **not**:
 
 1. Use SRC, src.promo, the SRC logo, or any of the Marks, in whole or in
    part, as or in the name of any product, service, website, application,
@@ -94,8 +93,8 @@ notices) is not trademark use and remains required.
 ## 6. Authorization
 
 Any use of the Marks beyond Section 5 requires the prior, express,
-written authorization of Pietro, granted personally and exclusively by
-the Owner. Authorization, if ever granted, will be specific, limited,
+written authorization of the Owner, granted personally and
+exclusively by the Owner. Authorization, if ever granted, will be specific, limited,
 non-transferable, and revocable, and will never be implied from silence,
 from contributing to this repository, from using the service, from being
 an affiliate or partner, or from any past tolerance of a use.

@@ -16,7 +16,7 @@
 // country/city/ASN/flags.
 import { analyticsAllowed, anonymousId } from "./personalization";
 
-const DONE_KEY = "palv-profile-at";
+const DONE_KEY = "src-profile-at";
 const WEEK = 7 * 24 * 3600 * 1000;
 
 type Profile = Record<string, string | number | boolean | string[]>;
@@ -227,6 +227,6 @@ export function initSignals() {
   };
   // Consent may arrive after load (EEA banner): collect then, once.
   if (analyticsAllowed()) setTimeout(schedule, 3500);
-  window.addEventListener("palv-consent", () => { if (analyticsAllowed()) schedule(); });
-  document.addEventListener("palv-tcf-consent", () => setTimeout(() => { if (analyticsAllowed()) schedule(); }, 120));
+  window.addEventListener("src-consent", () => { if (analyticsAllowed()) schedule(); });
+  document.addEventListener("src-tcf-consent", () => setTimeout(() => { if (analyticsAllowed()) schedule(); }, 120));
 }

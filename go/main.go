@@ -1,4 +1,4 @@
-// Brand rule: palv.svg and p.svg load from static.palv.org/brand;
+// Brand rule: src.svg and p.svg load from static.palv.org/brand;
 // AdChoices/Privacy Choices icons load as WebP via p.palv.org.
 // never from src.promo or any other site domain.
 package main
@@ -1091,7 +1091,7 @@ func main() {
 				return nil
 			}
 			resp.Body.Close()
-			text := strings.ReplaceAll(string(b), "src.palv.org", "src.promo")
+			text := string(b)
 			text = strings.ReplaceAll(text, ">src</a>", ">SRC</a>")
 			text = strings.ReplaceAll(text, "<title>src", "<title>SRC")
 			resp.Body = io.NopCloser(strings.NewReader(text))
@@ -1337,8 +1337,8 @@ func main() {
 	mux.HandleFunc("GET /p.svg", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "https://static.palv.org/brand/p.svg", http.StatusMovedPermanently)
 	})
-	mux.HandleFunc("GET /palv.svg", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "https://static.palv.org/brand/palv.svg", http.StatusMovedPermanently)
+	mux.HandleFunc("GET /src.svg", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "https://static.palv.org/brand/src.svg", http.StatusMovedPermanently)
 	})
 	mux.HandleFunc("GET /"+indexNowKey+".txt", func(w http.ResponseWriter, r *http.Request) {
 		writeCachedText(w, r, "text/plain; charset=utf-8", "public, max-age=86400", []byte(indexNowKey))
@@ -1582,32 +1582,32 @@ func main() {
 			http.SetCookie(w, &http.Cookie{Name: name, Value: value, Domain: domain, Path: "/", MaxAge: maxAge, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode})
 		}
 		if c := q.Get("country"); len(c) == 2 && c[0] >= 'A' && c[0] <= 'Z' && c[1] >= 'A' && c[1] <= 'Z' {
-			set("palv-country", c, "", 31536000)
-			set("palv-country-manual", "1", "", 31536000)
+			set("src-country", c, "", 31536000)
+			set("src-country-manual", "1", "", 31536000)
 		}
 		if c := q.Get("currency"); len(c) == 3 && c[0] >= 'A' && c[0] <= 'Z' && c[1] >= 'A' && c[1] <= 'Z' && c[2] >= 'A' && c[2] <= 'Z' {
-			set("palv-currency", c, "", 31536000)
-			set("palv-currency-manual", "1", "", 31536000)
+			set("src-currency", c, "", 31536000)
+			set("src-currency-manual", "1", "", 31536000)
 		}
 		if l := q.Get("lang"); len(l) == 2 {
 			for _, allowed := range srcLangs {
 				if l == allowed {
-					set("palv-lang", l, "", 31536000)
-					set("palv-lang-manual", "1", "", 31536000)
+					set("src-lang", l, "", 31536000)
+					set("src-lang-manual", "1", "", 31536000)
 				}
 			}
 		}
 		if o := q.Get("optout"); o == "1" {
-			set("palv-optout", "1", ".src.promo", 180*86400)
+			set("src-optout", "1", ".src.promo", 180*86400)
 		} else if o == "0" {
-			set("palv-optout", "", ".src.promo", -1)
+			set("src-optout", "", ".src.promo", -1)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write([]byte(`{"ok":true}`))
 	})
 	mux.HandleFunc("GET /humans.txt", func(w http.ResponseWriter, r *http.Request) {
-		writeCachedText(w, r, "text/plain; charset=utf-8", "public, max-age=86400", []byte("/* TEAM */\nSite: src.promo\nContact: contact@palv.org\n\n/* SITE */\nStandards: HTML5, CSS3\nComponents: React, Go, PHP, Typesense, Qdrant, Gorse\nLanguages: en, pt, es, fr, de, it, ja, ko, zh, ar, hi, ru, tr, nl, pl\n"))
+		writeCachedText(w, r, "text/plain; charset=utf-8", "public, max-age=86400", []byte("/* TEAM */\nSite: src.promo\nContact: contact@src.promo\n\n/* SITE */\nStandards: HTML5, CSS3\nComponents: React, Go, PHP, Typesense, Qdrant, Gorse\nLanguages: en, pt, es, fr, de, it, ja, ko, zh, ar, hi, ru, tr, nl, pl\n"))
 	})
 	mux.HandleFunc("GET /manifest.webmanifest", func(w http.ResponseWriter, r *http.Request) {
 		writeCachedText(w, r, "application/manifest+json; charset=utf-8", "public, max-age=86400", []byte(`{"name":"src.promo","short_name":"SRC","description":"Global deals, compared.","start_url":"/","scope":"/","display":"standalone","background_color":"#000000","theme_color":"#000000","icons":[{"src":"/favicon.svg","type":"image/svg+xml","sizes":"any","purpose":"any"},{"src":"/icon-192.png","type":"image/png","sizes":"192x192","purpose":"any"},{"src":"/icon-512.png","type":"image/png","sizes":"512x512","purpose":"any"}]}`))
@@ -1632,7 +1632,7 @@ func main() {
 	registerAgentRoutes(mux, srcURL.String())
 	registerTelemetryRoutes(mux)
 	mux.HandleFunc("GET /.well-known/security.txt", func(w http.ResponseWriter, r *http.Request) {
-		writeCachedText(w, r, "text/plain; charset=utf-8", "public, max-age=86400", []byte("Contact: mailto:contact@palv.org\nExpires: 2027-12-20T00:00:00.000Z\nPreferred-Languages: en, pt\nCanonical: https://src.promo/.well-known/security.txt\nPolicy: https://src.promo/security\n"))
+		writeCachedText(w, r, "text/plain; charset=utf-8", "public, max-age=86400", []byte("Contact: mailto:contact@src.promo\nExpires: 2027-12-20T00:00:00.000Z\nPreferred-Languages: en, pt\nCanonical: https://src.promo/.well-known/security.txt\nPolicy: https://src.promo/security\n"))
 	})
 	srv := &http.Server{
 		Addr:              "127.0.0.1:" + port,
@@ -1659,7 +1659,7 @@ func canonicalSrcHost(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if host == "palv.org" || host == "www.palv.org" || host == "www.src.promo" {
+		if host == "www.src.promo" {
 			status := http.StatusMovedPermanently
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {
 				status = http.StatusPermanentRedirect
@@ -1738,16 +1738,8 @@ func srcPromoRewrite(next http.Handler) http.Handler {
 				}
 			}
 			text := string(plain)
-			text = strings.ReplaceAll(text, "https://www.palv.org/", "https://src.promo/")
-			text = strings.ReplaceAll(text, "https://palv.org/", "https://src.promo/")
-			text = strings.ReplaceAll(text, `https://palv.org"`, `https://src.promo"`)
-			text = strings.ReplaceAll(text, "https://palv.org'", "https://src.promo'")
-			text = strings.ReplaceAll(text, "https://palv.org<", "https://src.promo<")
-			text = strings.ReplaceAll(text, "https://palv.org ", "https://src.promo ")
-			text = strings.ReplaceAll(text, "https://palv.org\n", "https://src.promo\n")
+			text = strings.ReplaceAll(text, "https://www.src.promo/", "https://src.promo/")
 			text = strings.ReplaceAll(text, "fly.palv.org", "p.palv.org")
-			text = strings.ReplaceAll(text, "fw.palv.org", "fw.src.promo")
-			text = strings.ReplaceAll(text, "track.palv.org", "track.src.promo")
 			if r.URL.Path == "/llms.txt" || r.URL.Path == "/llms-full.txt" {
 				text = strings.ReplaceAll(text, "# SRC\n", "# src.promo\n")
 				text = strings.ReplaceAll(text, " SRC is ", " src.promo is ")

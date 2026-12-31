@@ -14,7 +14,7 @@
     if (typeof value !== 'string' || value === '') return '';
     try {
       var parsed = new URL(value);
-      if (parsed.origin !== 'https://palv.org' || parsed.username || parsed.password
+      if (parsed.origin !== 'https://src.promo' || parsed.username || parsed.password
           || parsed.port || parsed.search || parsed.hash) return '';
       var parts = parsed.pathname.split('/');
       if (parts.shift() !== '' || parts.some(function (part) { return part === ''; })) return '';
@@ -43,7 +43,7 @@
     if (trigger && typeof trigger.focus === 'function') trigger.focus();
   });
 
-  window.palvVisualSearch = async function (control) {
+  window.srcVisualSearch = async function (control) {
     var file = control && control.files ? control.files[0] : null;
     if (!file) return;
 
@@ -57,7 +57,7 @@
       var response = await fetch('/api/visual-search', {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'X-Palv-Request': '1' },
+        headers: { 'X-Src-Request': '1' },
         body: payload
       });
       var data = await response.json();
@@ -101,6 +101,6 @@
   };
 
   if (typeof input.addEventListener === 'function') {
-    input.addEventListener('change', function () { window.palvVisualSearch(input); });
+    input.addEventListener('change', function () { window.srcVisualSearch(input); });
   }
 })();

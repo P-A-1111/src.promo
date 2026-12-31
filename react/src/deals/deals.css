@@ -157,7 +157,7 @@ a{color:inherit;text-decoration:none}
 @media(max-width:900px){.car-item,.car-skel{flex-basis:calc((100% - 32px)/2.6)}}
 @media(max-width:640px){.car-item,.car-skel{flex-basis:72%}.travel-field{flex:1 1 42%}.travel-field input,.travel-field select{min-width:0;width:100%}.travel-form{padding:14px}.travel-form .fine{flex-basis:100%}}
 
-/* Footer padrão anterior + mobile fixes (prints 2026-12-19) */
+/* Previous default footer + mobile fixes */
 .foot-logo{height:30px!important;width:auto!important;max-width:110px;display:block}
 .foot-seals{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin:18px 0 6px;font-size:13px}
 .foot-seals a{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
@@ -182,7 +182,7 @@ html{scroll-padding-top:84px}
 h1,h2,h3,.price,.sec-head h2,.hero h1{font-family:"Bricolage Grotesque","Plus Jakarta Sans",sans-serif;letter-spacing:-.01em}
 .hero h1{font-weight:800}
 
-/* Footer em colunas (padrão dos prints 2026-12-19, tamanhos travados) */
+/* Column footer (locked sizes) */
 .footer{border-top:1px solid var(--line);padding-top:6px}
 .foot-brand p{margin:10px 0 14px;color:var(--ink2)}
 .foot-cols a{color:var(--ink2);text-decoration:none}
@@ -273,7 +273,7 @@ h1 .flag-ico{width:34px;height:25px;border-radius:5px;vertical-align:-3px;margin
   .hero p{font-size:15px}
 }
 
-/* Footer padrão final em colunas — autoritativo, não sobrescrever */
+/* Final column footer layout - authoritative, do not override */
 .footer{border-top:1px solid var(--line);margin-top:56px;padding:6px 0 28px;color:var(--ink2);font-size:14px;text-align:left}
 .footer .disclosure{line-height:1.55;margin:18px 0 4px;max-width:900px}
 .footer .disclosure a,.footer .copy a{color:var(--accent-text)}
@@ -307,7 +307,7 @@ h1 .flag-ico{width:34px;height:25px;border-radius:5px;vertical-align:-3px;margin
 .house-ad:hover em{background:#2b86ff}
 .load-more{display:grid;place-items:center;padding:26px 0 8px}
 
-/* Hero search + animated background (2026-12-20, print Pietro) */
+/* Hero search + animated background */
 .hero{background:radial-gradient(560px 300px at 12% -10%,rgba(22,119,255,.20),transparent 62%),radial-gradient(520px 280px at 88% 0%,rgba(34,197,94,.12),transparent 60%),radial-gradient(420px 240px at 55% 115%,rgba(147,51,234,.14),transparent 62%);background-size:160% 160%;animation:hero-aurora 16s ease-in-out infinite alternate}
 @keyframes hero-aurora{from{background-position:0% 0%,100% 0%,50% 100%}to{background-position:55% 35%,35% 45%,80% 55%}}
 .search-wrap{position:relative;z-index:60;isolation:isolate;max-width:760px;width:100%}
@@ -342,7 +342,7 @@ h1 .flag-ico{width:34px;height:25px;border-radius:5px;vertical-align:-3px;margin
 }
 @media(prefers-reduced-motion:reduce){.hero{animation:none}.search-btn{transition:none}}
 
-/* Compact sections/cards (prints Pietro 2026-12-20) */
+/* Compact sections and cards */
 .sec-head{margin-top:24px;align-items:center;flex-wrap:nowrap}
 .sec-head h2{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sec-head a{white-space:nowrap}
@@ -432,8 +432,7 @@ h1 .flag-ico{width:34px;height:25px;border-radius:5px;vertical-align:-3px;margin
   .wrap{padding-bottom:86px}
 }
 
-/* Card compacto sem corte (print Pietro 2026-12-20): loja inteira numa
-   linha, categoria truncada limpa, preço/antigo/desconto juntos. */
+/* Compact card with no clipping: store name on one line, category truncated cleanly, price/old price/discount together. */
 .offer-sub{flex-wrap:nowrap;min-width:0;white-space:nowrap}
 .offer-sub .store-logo{flex:none;white-space:nowrap}
 .offer-sub .store-logo span{white-space:nowrap}
@@ -453,7 +452,7 @@ h1 .flag-ico{width:34px;height:25px;border-radius:5px;vertical-align:-3px;margin
   .offer-sub{font-size:11.5px;gap:4px}
 }
 
-/* Similar centralizado/alinhado + mesmo produto outras lojas (2026-12-20) */
+/* Centered, aligned similar offers + same product in other stores */
 .grid{align-items:stretch}
 .offer-card{display:flex;flex-direction:column;height:100%}
 .offer-body{flex:1;display:flex;flex-direction:column}
@@ -472,8 +471,7 @@ h1 .flag-ico{width:34px;height:25px;border-radius:5px;vertical-align:-3px;margin
 .same-price small{display:block;font-family:inherit;font-weight:600;font-size:11px;color:var(--accent-text)}
 @media(max-width:640px){.same-row{gap:10px;padding:8px 10px}.same-row img{width:44px;height:44px}.same-price{font-size:15px}}
 
-/* Footer compactado clássico TRAVADO (print Pietro 2026-12-20) — bloco
-   final autoritativo; check-footer.mjs falha o build se regredir. */
+/* Classic compact footer LOCKED - final authoritative block; check-footer.mjs fails the build on regression. */
 .footer{margin-top:36px;padding:4px 0 calc(22px + env(safe-area-inset-bottom))}
 .footer .disclosure{font-size:13px;line-height:1.45;margin:12px 0 2px}
 .footer .foot-cols{gap:18px;margin:16px 0 12px}
@@ -492,7 +490,7 @@ h1 .flag-ico{width:34px;height:25px;border-radius:5px;vertical-align:-3px;margin
  .footer .foot-logo{height:24px!important}
 }
 
-/* Overflow mobile zerado (prints oferta 49, 2026-12-20) — bloco final */
+/* Mobile overflow reset to zero (offer prints 49) - final block */
 html,body{overflow-x:clip;max-width:100%}
 *,*::before,*::after{box-sizing:border-box}
 img,video,iframe{max-width:100%}
@@ -536,8 +534,7 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
   .offer-sub .store-logo img{width:14px;height:14px}
   .verified{width:13px;height:13px}
 }
-/* Footer compacto igual tools.palv.org: grade 940, título 13 maiúsculo,
-   links juntos padding 3, legal 12.5, selo na mesma linha. */
+/* Compact footer like tools.palv.org: 940 grid, 13px uppercase title, links grouped at padding 3, legal 12.5, seal on the same line. */
 .footer{max-width:940px;margin-left:auto;margin-right:auto;font-size:13px}
 .footer .disclosure{font-size:12.5px;margin:10px 0 0}
 .footer .foot-cols{grid-template-columns:1.7fr .9fr .9fr .9fr;gap:18px;margin:14px 0 8px}
@@ -555,14 +552,13 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
  .footer .foot-brand{grid-column:1/-1}
  .footer .foot-cols a,.footer .foot-btn{font-size:12.5px}
 }
-/* Tabs de ordenação rolam limpo, sem cortar texto (print busca) */
+/* Sort tabs scroll cleanly without clipping text */
 .sort-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none;margin:4px 0 6px}
 .sort-tabs::-webkit-scrollbar{display:none}
 .sort-tabs [role="tablist"]{display:flex;flex-wrap:nowrap;width:max-content;max-width:none}
 .sort-tabs [role="tab"]{flex:none;white-space:nowrap}
 @media(max-width:640px){.sort-tabs [role="tab"]{font-size:13px;padding:7px 12px}}
-/* Footer SRC = estrutura/escala/ícones do tools.palv.org (fonte única).
-   check-footer.mjs falha o build se regredir. */
+/* SRC footer = structure/scale/icons from tools.palv.org (single source). check-footer.mjs fails the build on regression. */
 .footer{border-top:1px solid var(--line,#333);margin-top:14px;padding:0 0 calc(6px + env(safe-area-inset-bottom));color:var(--ink2,#b8b8b8);text-align:left}
 .footer .disclosure{max-width:940px;margin:0 auto;padding:14px 20px 0;font-size:12.5px;line-height:1.45;color:var(--ink2,#b8b8b8)}
 .footer .disclosure a,.footer .copy a{color:var(--accent,#1677ff)}
@@ -607,7 +603,7 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
 .coupon-search{width:100%;max-width:520px;margin-top:14px;padding:12px 16px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.14));background:var(--surface,#17171c);color:var(--ink,#fafafa);font:inherit}
 .coupon-code{background:none;border:0;padding:0;cursor:pointer}
 
-/* Footer final compacto centralizado sem duplicação (2026-12-20) */
+/* Final compact centered footer without duplication */
 .footer{text-align:center}
 .footer .disclosure{text-align:center;padding:10px 14px 0}
 .footer .foot-grid{grid-template-columns:1.2fr .8fr .9fr 1.1fr;gap:12px 18px;max-width:940px;padding:14px 20px 4px;text-align:left}
@@ -690,8 +686,7 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
 .vast-slot{position:absolute;inset:0;z-index:5;background:#000}
 .vast-slot>div{width:100%!important;height:100%!important}
 
-/* Ad containment (print Pietro mobile 2026-12-20): partner creative/video
-   never leaks over cards or overflows the grid cell. */
+/* Ad containment: partner creative/video never leaks over cards or overflows the grid cell. */
 .grid>*{min-width:0}
 .ad-block{overflow:hidden;max-width:100%;box-sizing:border-box}
 .ad-slot-host{width:min(300px,100%);height:250px;max-width:100%;overflow:hidden;position:relative;contain:layout paint}
@@ -713,8 +708,7 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
 .offer-video-facade:hover .offer-video-play,.offer-video-facade:focus-visible .offer-video-play{transform:scale(1.07)}
 @media(max-width:560px){.offer-video{border-radius:16px}.offer-video .src-player{border-radius:16px}}
 
-/* Ad inteiro no meio (print Pietro 2026-12-20): slot em linha própria,
-   largura total do grid, criativo 300x250 centralizado sem corte. */
+/* Full ad in the middle: slot on its own row, full grid width, 300x250 creative centered without clipping. */
 .grid>.ad-block{grid-column:1/-1;justify-self:center;width:100%;max-width:340px;margin-inline:auto}
 .ad-block{container-type:inline-size}
 .ad-slot-host{width:300px;height:250px;max-width:300px;margin-inline:auto;flex:none;transform-origin:center center;transform:scale(min(1,calc((100cqi - 18px)/300px)))}
@@ -722,7 +716,7 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
 .ad-block iframe,.ad-block ins{width:300px!important;height:250px!important;max-width:300px!important;max-height:250px!important;display:block;margin-inline:auto}
 .ad-block img,.ad-block video{max-width:100%!important;max-height:250px!important;object-fit:contain}
 @media(max-width:760px){.grid>.ad-block{max-width:100%}}
-/* Pre-roll: só o ad toca/aparece; vídeo do produto pausado e escondido atrás. */
+/* Pre-roll: only the ad plays/shows; the product video is paused and hidden behind it. */
 .offer-video.ad-playing .src-player{visibility:hidden}
 .offer-video .vast-slot{background:#000;opacity:1}
 .offer-video.ad-playing .vast-slot{z-index:8}
@@ -736,7 +730,7 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
 .offer-video.ad-playing .offer-video-mute{display:none}
 @media(max-width:560px){.offer-video-mute{top:10px;right:10px;width:48px;height:48px}}
 
-/* Oferta compacta/alinhada + AD só no canto (prints Pietro 2026-12-20) */
+/* Compact, aligned offer + AD in the corner only */
 .ad-block{position:relative;padding:8px;min-height:266px;gap:0}
 .ad-corner-label{position:absolute;top:8px;left:8px;z-index:3;padding:3px 7px;border-radius:999px;background:rgba(5,5,7,.72);color:#fff!important;font-size:10px!important;letter-spacing:.14em!important;line-height:1;backdrop-filter:blur(8px);pointer-events:none}
 .buy-btn{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:10px;padding:12px 14px;border-radius:14px;margin:12px 0}
@@ -756,7 +750,7 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
 }
 .disc-badge{z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.28);pointer-events:none}
 
-/* Preços: atual verde sem ≈, riscado vermelho leve, melhor same verde. */
+/* Prices: current price in green without the approx sign, light red strike-through, best-same in green. */
 .price,.offer-price-line .price,.buy-sticky-price{color:#34d399}
 .old-price,.buy-sticky-price small,.house-offer-price s{color:#ff8f8f!important}
 .old-price{text-decoration:line-through;text-decoration-color:rgba(255,143,143,.75)}
@@ -792,8 +786,7 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
 @keyframes cat-scroll{to{transform:translateX(calc(-50% - 4px))}}
 @media(prefers-reduced-motion:reduce){.cat-track{animation:none}}
 
-/* House ad polish (print Pietro 2026-12-20): pouco texto, sem corte.
-   .ad-block span uppercase/letter-spacing vazava p/ corpo inteiro. */
+/* House ad polish: little text, no clipping. .ad-block span uppercase/letter-spacing leaked to the whole body. */
 .ad-block .house-offer{width:min(100%,560px);max-width:560px;height:auto;min-height:218px;transform:none;border-radius:18px;box-shadow:0 14px 36px rgba(0,0,0,.35)}
 .house-offer span{text-transform:none;letter-spacing:normal;font-weight:inherit}
 .house-offer{grid-template-columns:minmax(118px,36%) minmax(0,1fr)}
@@ -824,7 +817,7 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
 .offer-meta-line{display:flex;align-items:center;gap:5px;margin-top:2px;color:var(--ink2);font-size:11.5px;font-weight:600;line-height:1.25;white-space:nowrap}
 .hotel-stars{color:#f5b942;letter-spacing:1px;font-size:11px}
 
-/* Dots só na galeria do produto, contraste sobre foto branca. */
+/* Dots only in the product gallery, with contrast over white photos. */
 .gallery-dots{padding:6px 8px;border-radius:999px;background:rgba(5,5,7,.58);box-shadow:0 4px 14px rgba(0,0,0,.28);backdrop-filter:blur(6px)}
 .gallery-dots i{background:rgba(255,255,255,.45)}
 .gallery-dots i.on{background:#fff}
@@ -889,26 +882,23 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
 .store-logo.big.full img{height:20px;max-width:100px;padding:0}
 .store-logo.dark-logo img{filter:invert(1)}
 
-/* Oferta print: sticky sem logo, respiro p/ bolinha Bramble */
+/* Offer: sticky bar without logo, room for the Bramble dot */
 @media(max-width:760px){.wrap{padding-bottom:28px}}
 .buy-btn{grid-template-columns:minmax(0,1fr) auto}
 
-/* Card sem buraco (print 2026-12-20): meta só com orders/rating, título
-   altura variável, preço colado embaixo alinhando a fileira. */
+/* Card without holes: meta only when orders/rating exist, title of variable height, price pinned to the bottom to align the row. */
 .offer-title{min-height:0;max-height:34px}
 .offer-meta-line{min-height:0;height:auto}
 .offer-card .offer-foot{margin-top:auto;padding-top:3px}
 @media(max-width:640px){.offer-title{min-height:0;max-height:33px}}
-/* House ad sem topo branco: foto cobre o slot, fundo escuro. */
+/* House ad without a white top: photo covers the slot, dark background. */
 .house-offer-media{background:#0b1e3f}
 .house-offer-media img{object-fit:cover;padding:0}
 .ad-block .house-offer{height:auto;min-height:196px;max-height:none}
 .house-offer-media{height:auto;min-height:196px}
 .star-ico{width:12px;height:12px;color:#fbbf24;vertical-align:-1px}
 
-/* UI mais animada (2026-12-20): contido, CSS-only, mobile-safe.
-   Componentes HeroUI/Magic/Ruixen/Kokonut já em uso ganham movimento
-   de entrada/hover/tap sem runtime novo no bundle. */
+/* Livelier UI: contained, CSS-only, mobile-safe. HeroUI/Magic/Ruixen/Kokonut components already in use get enter/hover/tap motion with no new runtime in the bundle. */
 @keyframes src-rise{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes src-pop{0%{opacity:0;transform:scale(.6)}70%{transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
 @keyframes src-flame{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.18) rotate(2deg)}}
@@ -962,15 +952,14 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
   .offer-card:active,.chips a:active .chip,.nav-link:active,.arrow-btn:active,.buy-btn:active,.load-more button:active{transform:none}
 }
 
-/* Sticky View deal voltou (2026-12-20): some só com footer visível. */
+/* Sticky View deal is back: hides only when the footer is visible. */
 @media(max-width:760px){
   .buy-sticky{position:fixed;left:12px;right:86px;bottom:12px;z-index:25;margin:0;transition:opacity .25s ease,transform .25s ease}
   .buy-sticky.hidden{opacity:0;transform:translateY(16px);pointer-events:none}
 }
 @media(prefers-reduced-motion:reduce){.buy-sticky{transition:none}}
 
-/* Oferta: desconto acima do preço, facts caixinhas sem buraco,
-   Trending gradiente fogo animado (2026-12-20). */
+/* Offer: discount above the price, facts in small boxes without holes, animated fire-gradient Trending badge */
 .offer-off-line{margin:2px 0 2px}
 .offer-off-line .off{display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.45);color:#4ade80;font-size:13px;font-weight:800;animation:src-pop .4s cubic-bezier(.22,.9,.3,1) backwards}
 .offer-facts{gap:8px;border:0;overflow:visible;background:none}
@@ -988,7 +977,7 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
 .trending-fire svg{animation:src-flame 1.6s ease-in-out infinite;transform-origin:50% 85%}
 @media(prefers-reduced-motion:reduce){.offer-off-line .off,.trending-badge,.trending-fire,.trending-fire svg{animation:none}}
 
-/* View deal abre caixa de opções mesmo produto (2026-12-20). */
+/* View deal opens the options box for the same product */
 button.buy-btn{width:100%;border:0;font:inherit;cursor:pointer;text-align:left}
 .buy-btn .rot90{transform:rotate(90deg)}
 .buy-btn svg{transition:transform .2s ease;flex:none}
@@ -998,8 +987,7 @@ button.buy-btn{width:100%;border:0;font:inherit;cursor:pointer;text-align:left}
 .deal-options .best-tag{display:inline-block;padding:1px 7px;border-radius:999px;background:#16a34a;color:#fff;font-weight:800}
 @media(prefers-reduced-motion:reduce){.buy-btn svg{transition:none}}
 
-/* Footer final 2026-12-20 noite: Company | Legal | SRC lado a lado,
-   sem empilhar à esquerda nem buraco; Tree escuro sem caixa branca. */
+/* Final footer: Company | Legal | SRC side by side, no left stacking and no gaps; dark Tree widget without a white box. */
 .footer .disclosure{display:flex;align-items:flex-start;justify-content:center;gap:6px;text-align:center}
 .footer .foot-info-ico{width:15px;height:15px;flex:none;margin-top:1px;color:var(--accent,#1677ff)}
 .footer .foot-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:stretch}
@@ -1016,8 +1004,7 @@ button.buy-btn{width:100%;border:0;font:inherit;cursor:pointer;text-align:left}
  .footer .foot-trees{transform:scale(.52)}
 }
 
-/* Footer 2026-12-20 noite 2: sem títulos COMPANY/LEGAL, Company primeiro
-   Legal abaixo, links bolinha, SRC direita, Tree meio abaixo, copyright. */
+/* Footer: no COMPANY/LEGAL headings, Company first, Legal below, pill links, SRC on the right, Tree centered below, copyright. */
 .footer .foot-grid{grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
 .footer .foot-stack{display:grid;gap:8px;min-width:0}
 .footer .foot-links{display:flex;flex-wrap:wrap;gap:6px}
@@ -1030,7 +1017,7 @@ button.buy-btn{width:100%;border:0;font:inherit;cursor:pointer;text-align:left}
  .footer .foot-links a{font-size:11.5px;padding:4px 7px}
 }
 
-/* Card/oferta 2026-12-20 noite: trending topo, estrela bolinha, CookieYes perto sticky. */
+/* Card/offer: trending badge at top, circular star, CookieYes near the sticky bar. */
 .trending-badge{top:8px;bottom:auto;left:8px}
 .rating-pill{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:999px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.35);color:#fde68a;font-weight:800;line-height:1.35}
 .rating-pill .star-ico{width:11px;height:11px}
@@ -1052,7 +1039,7 @@ button.buy-btn{width:100%;border:0;font:inherit;cursor:pointer;text-align:left}
 .account-balances{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;opacity:.9}
 .account-actions{display:flex;gap:10px;margin:28px 0 8px;flex-wrap:wrap}
 
-/* Card badges sem sobreposição + footer organizado (2026-12-20 22:22). */
+/* Card badges without overlap + organized footer */
 .offer-media-wrap .trending-badge{top:8px;bottom:auto;left:8px;z-index:5}
 .offer-media-wrap.has-trending .disc-badge{top:38px;left:8px}
 .offer-media-wrap .fav-btn{top:8px;right:8px;z-index:5}
@@ -1079,7 +1066,7 @@ html{scroll-padding-bottom:110px}
  .footer .foot-copy{font-size:11.5px;line-height:1.5}
 }
 
-/* Topo menor/compacto + busca sem estourar (prints Pietro 2026-12-21) */
+/* Smaller, compact header + search that does not overflow */
 .topnav{flex-wrap:nowrap;justify-content:flex-start;gap:8px;padding:6px 10px;border-radius:999px;box-sizing:border-box;max-width:100%}
 .topnav .brand{flex:none}
 .topnav .brand img,.brand img{height:22px}
@@ -1117,7 +1104,7 @@ html{scroll-padding-bottom:110px}
  .search-btn{flex-basis:40px;width:40px;height:40px}
 }
 
-/* Search bar refinada (Pietro 2026-12-21) */
+/* Refined search bar */
 .search-wrap{margin-left:auto;margin-right:auto}
 .searchbar{gap:8px;padding:5px 5px 5px 16px;border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(30,30,38,.92),rgba(20,20,26,.92));box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
 .searchbar:hover{border-color:rgba(255,255,255,.24)}
@@ -1145,15 +1132,14 @@ html{scroll-padding-bottom:110px}
 /* Broken/no image: card leaves the grid instead of showing a placeholder (2026-12-21) */
 .offer-card:has(.offer-noimg){display:none}
 
-/* Seasonal keyword marquee beside Photo: continuous roll, no cut-off
-   (print Pietro 2026-12-21). Pause on hover/touch/focus. */
+/* Seasonal keyword marquee beside Photo: continuous roll, no cut-off. Pause on hover/touch/focus. */
 .search-under{width:100%}
 .cat-marquee{flex:1 1 0;min-width:0;max-width:100%;overflow:hidden}
 .cat-track{display:flex;width:max-content;animation:cat-scroll 24s linear infinite}
 .cat-marquee:hover .cat-track,.cat-marquee:active .cat-track,.cat-marquee:focus-within .cat-track{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.cat-track{animation:none}}
 
-/* Login / Sign up na nav (Pietro 2026-12-21) */
+/* Login / Sign up in the nav */
 .auth-buttons{display:inline-flex;align-items:center;gap:2px;flex:none}
 .topnav .auth-btn{background:none;border:0;cursor:pointer;font:inherit}
 .topnav .signup-btn{background:rgba(22,119,255,.16);color:#7db4ff}
@@ -1163,9 +1149,7 @@ html{scroll-padding-bottom:110px}
 @media(max-width:640px){.topnav .auth-btn{padding:5px 6px;font-size:12.5px}}
 .topnav .avatar-btn{width:32px;height:32px;padding:0;justify-content:center;border-radius:50%;background:rgba(255,255,255,.08);flex:none}
 
-/* Offer photo sem moldura branca gigante (print Pietro Xiaomi/Gshopper
-   2026-12-21): foto de feed em fundo branco entra contida e proporcional
-   sobre fundo escuro, nunca caixa branca quadrada ocupando a coluna. */
+/* Offer photo without a huge white frame: a feed photo on a white background fits contained and proportional on the dark background, never a square white box filling the column. */
 .offer-hero{background:#0d0d11;border:1px solid var(--line)}
 .offer-gallery{background:#0d0d11}
 .offer-gallery .swipe-slide{aspect-ratio:auto;display:grid;place-items:center;padding:16px;background:#0d0d11;box-sizing:border-box}
@@ -1234,8 +1218,7 @@ html{scroll-padding-bottom:110px}
 .store-circle-off{font-size:11px;font-weight:800;color:#4ade80}
 @media(prefers-reduced-motion:reduce){.store-circle-logo{transition:none}}
 
-/* Prints Pietro 2026-12-21 noite: círculos menores/logo inteira,
-   badge sem cobrir coração, categoria sem corte feio. */
+/* Smaller store circles/full logo, badge that does not cover the heart, category without ugly clipping. */
 .store-circles{padding:0 14px}
 .store-circles-row{gap:10px;padding:6px 2px 10px}
 .store-circle{width:74px;gap:4px}
@@ -1261,23 +1244,22 @@ html{scroll-padding-bottom:110px}
  .footer{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 }
 .load-more-loading{display:inline-flex;align-items:center;gap:8px;color:var(--ink2);font-size:13px;padding:10px 0}
-/* Badge gradiente só expande no clique, nada automático. */
+/* Gradient badge expands only on click, nothing automatic. */
 .icon-badge{border:0;font:inherit;cursor:pointer}
 .icon-badge-label{animation:none!important}
 .icon-badge.open .icon-badge-label{max-width:72px;opacity:1;margin-left:5px}
 .icon-badge:hover .icon-badge-label,.icon-badge:focus .icon-badge-label{max-width:0;opacity:0;margin-left:0}
 .icon-badge.open:hover .icon-badge-label,.icon-badge.open:focus .icon-badge-label{max-width:72px;opacity:1;margin-left:5px}
-/* Coração menor e mais embaixo na foto, animação mantida. */
+/* Smaller heart, lower on the photo, animation kept. */
 .offer-media-wrap .fav-btn{top:46px;right:8px;width:28px;height:28px}
 .offer-media-wrap .fav-btn svg{width:14px;height:14px}
-/* Coração na parte debaixo da foto; badge gradiente menor, só clique. */
+/* Heart at the bottom of the photo; smaller gradient badge, click only. */
 .offer-media-wrap .fav-btn{top:auto;bottom:8px;right:8px;width:28px;height:28px}
 .offer-media-wrap .video-dot{right:auto;left:8px;bottom:8px}
 .icon-badge{height:22px;min-width:22px;padding:0 5px}
 .icon-badge svg{width:11px;height:11px}
 
-/* Topo mobile alinhado (print Pietro 2026-12-21): logo, Login/Sign up
-   e seletores centralizados em linhas próprias, nav por último. */
+/* Aligned mobile header: logo, Login/Sign up and selectors centered on their own rows, nav last. */
 @media(max-width:640px){
  .topnav{flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:center;gap:7px;padding:10px 10px 8px}
  .topnav .brand{order:1;display:inline-flex;justify-content:center}
@@ -1286,24 +1268,21 @@ html{scroll-padding-bottom:110px}
  .topnav .nav-links{order:4;width:100%;flex-basis:auto;justify-content:flex-start;overflow-x:auto}
 }
 
-/* Trending na oferta: badge compacto ao lado de Orders, nunca barra
-   de largura toda (.offer-facts span é block e esticava o badge). */
+/* Trending on the offer: compact badge next to Orders, never a full-width bar (.offer-facts span is block and stretched the badge). */
 .offer-facts .trending-fire{display:inline-flex;width:auto;max-width:max-content;text-transform:none;letter-spacing:0;margin:0 0 0 4px;padding:2px 8px;font-size:10.5px;line-height:1.4;white-space:nowrap}
 .offer-facts strong{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
 
-/* Tree-Nation widget oficial de volta (Pietro 2026-12-21): tema dark,
-   fundo escuro arredondado, sem caixa branca; pill fica se falhar. */
+/* Official Tree-Nation widget is back: dark theme, rounded dark background, no white box; the pill stays if it fails. */
 .footer .foot-trees{position:relative;display:flex;justify-content:center;align-items:center;margin:12px auto 4px;width:auto;height:auto;min-height:42px;transform:none;background:transparent;overflow:visible}
 .footer .foot-tree-widget{width:167px;height:58px;border:0;border-radius:12px;background:#111;color-scheme:dark;display:block;overflow:hidden}
 
-/* Print Pietro 2026-12-22: logo da loja sem corte no topo do card. */
+/* Store logo not clipped at the top of the card. */
 .offer-sub{min-height:20px;overflow:visible}
 .offer-sub .offer-store-link{display:inline-flex;align-items:center;overflow:visible}
 .offer-sub .store-logo.full{height:20px;align-items:center;overflow:visible}
 .offer-sub .store-logo.full img{display:block;height:20px;max-height:20px;width:auto;max-width:96px;object-fit:contain;padding:2px 0;box-sizing:border-box}
 
-/* Marquee de pesquisa embaixo da barra (Pietro 2026-12-22: sumiu,
-   restaurar): sempre visível e rolando, pausa no hover/toque/foco. */
+/* Search marquee under the bar: always visible and rolling, pauses on hover/touch/focus. */
 .search-under{display:flex!important;visibility:visible;opacity:1;min-height:34px;width:100%}
 .cat-marquee{display:block!important;visibility:visible;opacity:1;flex:1 1 0;min-width:0;overflow:hidden}
 .cat-track{display:flex!important;visibility:visible;opacity:1;width:max-content;animation:cat-scroll 24s linear infinite}
@@ -1321,9 +1300,7 @@ html{scroll-padding-bottom:110px}
   .offer-media img{transition:none!important}
 }
 
-/* Cantos da foto sem vazio (print Watches 2026-12-22): crop leve na
-   imagem do feed (margem branca da fonte) + sombra interna nos cantos,
-   meta reservada para o card sem orders/rating não ficar oco. */
+/* Photo corners without empty space: slight crop on the feed image (white margin from the source) + inner shadow on corners, meta reserved so cards without orders/rating are not hollow. */
 .offer-media img,.swipe-slide img{transform:scale(1.09)}
 @media(hover:hover){.offer-card:hover .offer-media img,.offer-card:hover .swipe-slide img{transform:scale(1.14)}}
 .offer-media-wrap{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
@@ -1331,8 +1308,7 @@ html{scroll-padding-bottom:110px}
 .offer-meta-line{min-height:15px}
 @media(prefers-reduced-motion:reduce){.offer-media img,.swipe-slide img{transform:scale(1.09)}}
 
-/* Lote 2026-12-22b: marquee infinito sem salto (4 cópias, -25%),
-   desconto em badge gradiente, sugestões animadas em cascata. */
+/* Infinite marquee without jumps (4 copies, -25%), discount in a gradient badge, suggestions animated in cascade. */
 .cat-track{gap:8px!important;animation:cat-scroll-inf 36s linear infinite}
 @keyframes cat-scroll-inf{to{transform:translateX(calc(-25% - 2px))}}
 .cat-marquee:hover .cat-track,.cat-marquee:focus-within .cat-track,.cat-marquee:active .cat-track{animation-play-state:running}
@@ -1342,12 +1318,7 @@ html{scroll-padding-bottom:110px}
 .suggest li.on img,.suggest li:hover img{transform:scale(1.08)}
 @media(prefers-reduced-motion:reduce){.cat-track{animation:none!important}.suggest li{animation:none}}
 
-/* Marquee animado de verdade (Pietro 2026-12-22: "nao ta animado"):
-   texto estava 36s/-25% (~25px/s, parece parado) e lojas nao tinham
-   animacao nenhuma, so scroll manual. Velocidade visivel, lojas em
-   loop infinito igual ao texto, sem pausa por hover/foco (so toque
-   segurado), e roda mesmo com reduced-motion do sistema porque foi
-   pedido explicito dele para essas duas faixas. */
+/* Truly animated marquee: the text was 36s/-25% (~25px/s, looked stopped) and stores had no animation at all. Visible speed, stores in an endless loop like the text, no pause on hover/focus (only held touch), and it runs even with system reduced-motion because those two rows were explicitly requested. */
 .cat-track{animation:cat-scroll-inf 48s linear infinite;will-change:transform;transform:translate3d(0,0,0)}
 .cat-marquee:hover .cat-track,.cat-marquee:focus-within .cat-track{animation-play-state:running}
 .cat-marquee:active .cat-track{animation-play-state:running}
@@ -1361,23 +1332,16 @@ html{scroll-padding-bottom:110px}
  .store-circles-track{animation-name:store-scroll-inf!important;animation-duration:105s!important;animation-timing-function:linear!important;animation-iteration-count:infinite!important}
 }
 
-/* Marquee desacelerado (Pietro 2026-12-22: "ta mt rapido"): texto 16s->28s, lojas 38s->64s. */
+/* Slower marquee: text 16s->28s, stores 38s->64s. */
 
-/* Marquee mais lento de novo (Pietro 2026-12-22: "animação continua rapida"): texto 28s->48s, lojas 64s->105s. */
+/* Slower marquee again: text 28s->48s, stores 64s->105s. */
 
-/* Card mobile sem buraco gigante (print Pietro 2026-12-22 "Gigante"):
-   content-visibility:auto + contain-intrinsic-size:420px no card fazia
-   card fora da tela do carrossel reservar 420px, a fileira esticava e
-   o preco (margin-top:auto) ia pro fundo, abrindo ~150px de vazio entre
-   meta e preco. Card volta a altura natural; secao fora da tela mantem
-   o skip de renderizacao p/ performance. */
+/* Mobile card without a giant hole: content-visibility:auto + contain-intrinsic-size:420px made off-screen carousel cards reserve 420px, stretching the row and pushing the price (margin-top:auto) to the bottom, leaving ~150px of empty space. Card returns to natural height; off-screen sections keep the render skip for performance. */
 @media(max-width:760px){
   .offer-card{content-visibility:visible;contain-intrinsic-size:none}
 }
 
-/* Marquee arrastavel na mao (Pietro 2026-12-22): drag horizontal
-   scrubba a animacao via WAAPI (App.tsx marqueeDragProps), soltar
-   retoma o loop normal. pan-y mantem scroll vertical da pagina. */
+/* Hand-draggable marquee: horizontal drag scrubs the animation via WAAPI (App.tsx marqueeDragProps), releasing resumes the normal loop. pan-y keeps vertical page scroll. */
 .cat-marquee,.store-circles-viewport{touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .cat-marquee:active,.store-circles-viewport:active{cursor:grabbing}
 .cat-track a,.store-circles-track a{-webkit-user-drag:none}
@@ -1386,14 +1350,11 @@ html{scroll-padding-bottom:110px}
    (Recommended vanishing items, 2026-12-22). */
 .swipe-slide:has(.offer-slide-failed){display:none}
 
-/* Store circle fallback name (no logo on static): clamp inside the
-   circle instead of overflowing it (print Pietro 2026-12-23,
-   "Vegetable Products from Dr..." spilling out). */
+/* Store circle fallback name (no logo on static): clamp inside the circle instead of overflowing it. */
 .store-circle-logo .store-logo{max-width:100%;overflow:hidden}
 .store-circle-logo .store-logo>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:10px;line-height:1.15;text-align:center}
 
-/* Redesign liquid/taste 2026-12-25: glass, radius, foco, sem overflow.
-   Só apresentação; /go, Cap, consentimento e conta intactos. */
+/* Liquid/taste redesign: glass, radius, focus, no overflow. Presentation only; /go, Cap, consent and account untouched. */
 html,body{overflow-x:clip}
 *,*::before,*::after{box-sizing:border-box}
 img,video{max-width:100%}
@@ -1524,8 +1485,7 @@ body,h1,h2,h3,.price,.sec-head h2,.hero h1,.same-price,.suggest-price,.house-off
 .pagination-gap{color:#86868b}
 @media(max-width:640px){.pagination a,.pagination>span{min-width:34px;height:34px;padding:0 8px;font-size:13.5px}.home-ad{margin-top:16px}}
 
-/* Header mobile Pietro 2026-12-25: SRC esquerda, Login/Sign up direita
-   na mesma linha; seletores abaixo, nav por último. */
+/* Mobile header: SRC left, Login/Sign up right on the same line; selectors below, nav last. */
 @media(max-width:640px){
  .topnav{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px 10px;padding:10px 12px 8px}
  .topnav .brand{order:1;margin-right:auto;display:inline-flex;justify-content:flex-start;flex:none}
@@ -1551,8 +1511,7 @@ body,h1,h2,h3,.price,.sec-head h2,.hero h1,.same-price,.suggest-price,.house-off
  .pagination-gap{flex:none;padding:0 1px}
 }
 
-/* Hero mobile compacto Pietro 2026-12-25: título e respiro menores,
-   busca continua tocável e produtos sobem na primeira tela. */
+/* Compact mobile hero: smaller title and spacing, search stays tappable and products rise into the first screen. */
 @media(max-width:760px){
  .hero{padding:22px 0 14px;border-radius:18px}
  .hero.compact{padding:18px 0 12px}
@@ -1691,16 +1650,14 @@ html,body{overflow-x:hidden}
 .locale-picker option:checked,.travel-field option:checked,select option:checked{background-color:#2c2c2e;color:#fff;font-weight:700}
 .locale-picker option:hover,.travel-field option:hover,select option:hover{background-color:#2c2c2e;color:#fff}
 
-/* A11y + slow connection (Pietro 2026-12-27): visible focus, skip link,
-   reduced motion/data. */
+/* A11y + slow connection: visible focus, skip link, reduced motion/data. */
 :focus-visible{outline:2px solid #5ea8ff;outline-offset:2px;border-radius:6px}
 .skip-link{position:absolute;left:12px;top:-60px;z-index:999;background:#fff;color:#000;padding:10px 16px;border-radius:999px;font-weight:700;transition:top .15s}
 .skip-link:focus{top:12px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 html.src-slow-conn .live-fresh,html.src-slow-conn .cat-track{animation:none!important}
 
-/* Print Pietro 2026-12-27 19:28: nav sobreposta, busca gigante, logos
-   brancas, subtitulo/categoria cortados, vazio nos selecionados. */
+/* Mobile review fixes: overlapping nav, giant search, white logos, clipped subtitle/category, gaps in the selected chips. */
 /* Nav: abaixo de 1280px vira duas linhas (marca+auth+seletores / links),
    nunca espreme nem corta Coupons/Login. */
 .topnav{gap:10px}
@@ -1721,7 +1678,7 @@ html.src-slow-conn .live-fresh,html.src-slow-conn .cat-track{animation:none!impo
  .topnav .locale-picker{order:3;flex:1 1 100%;justify-content:center}
  .topnav .nav-links{order:4}
 }
-/* Busca proporcional: teto 680px, nao largura toda. */
+/* Proportional search: 680px cap, not full width. */
 .home-search .search-wrap,.search-wrap{max-width:min(680px,100%)}
 .home-search{padding:18px 0 4px}
 /* Logos claras em chip escuro (Nadula/Colorway), circulo e card. */
@@ -1731,7 +1688,7 @@ html.src-slow-conn .live-fresh,html.src-slow-conn .cat-track{animation:none!impo
 .store-circle-name{max-width:88px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;overflow-wrap:anywhere}
 .store-circle-logo{width:64px;height:64px;flex:none}
 @media(max-width:640px){.store-circle{width:78px}.store-circle-name{max-width:78px}.store-circle-logo{width:56px;height:56px}}
-/* Skeleton das lojas + placeholder que preenche a fileira. */
+/* Store skeleton + placeholder that fills the row. */
 .store-skel-row{overflow:hidden}
 .store-skel-logo{width:64px;height:64px;border-radius:50%}
 .store-skel-name{width:56px;height:12px;border-radius:6px}
@@ -1743,7 +1700,7 @@ html.src-slow-conn .live-fresh,html.src-slow-conn .cat-track{animation:none!impo
 .placeholder-body p{color:#a8a8b3;font-size:13px;font-weight:650;margin:12px 0 4px}
 .skel-line.price-line{width:42%;height:22px;margin:14px auto 0}
 .car-skel .skel-line{margin-inline:auto}
-/* Subtitulo da secao e categoria do card sem corte. */
+/* Section subtitle and card category without clipping. */
 .sec-head{flex-wrap:wrap;row-gap:4px}
 .sec-head h2{white-space:normal;overflow:visible;text-overflow:clip}
 .sec-sub{white-space:normal;overflow:visible;max-width:100%;line-height:1.45;margin:4px 0 10px}
@@ -1752,7 +1709,7 @@ html.src-slow-conn .live-fresh,html.src-slow-conn .cat-track{animation:none!impo
 .carousel{scroll-padding-left:2px}
 @media(max-width:640px){.car-item{flex-basis:calc((100% - 12px)/2.15)}.car-skel{flex-basis:calc((100% - 12px)/2.15)}}
 
-/* Animacoes suaves/premium (Pietro 2026-12-27): Selected e geral lentos. */
+/* Smooth, premium animations: Selected and general transitions are slow. */
 .src-store-card{animation:goldShift 18s ease-in-out infinite}
 .selected-badge-wrap::after{animation:goldShine 7s ease-in-out infinite;opacity:.75}
 .selected-badge-wrap{filter:drop-shadow(0 0 8px rgba(255,196,64,.28))}
@@ -1773,7 +1730,7 @@ html.src-slow-conn .live-fresh,html.src-slow-conn .cat-track{animation:none!impo
  .src-store-card,.selected-badge-wrap::after,.trending-badge,.trending-fire,.trending-fire svg,.lowest-badge,.live-dot,.cat-track,.store-circles-track,.shine-border{animation:none!important}
 }
 
-/* Cards compactos, imagem maior, sem respiro vazio (Pietro 2026-12-27). */
+/* Compact cards, bigger image, no empty gaps. */
 .grid{gap:10px}
 .carousel{gap:10px;padding-top:8px}
 .car-item,.car-skel{flex-basis:calc((100% - 30px)/4.15)}
@@ -1799,7 +1756,7 @@ html.src-slow-conn .live-fresh,html.src-slow-conn .cat-track{animation:none!impo
  .selected-badge-wrap .selected-badge-img{height:26px!important}
 }
 
-/* Selected mesmo tamanho dos outros + categoria curta (Pietro 2026-12-27). */
+/* Selected same size as the others + short category. */
 .offer-body{display:flex;flex-direction:column;flex:1}
 .offer-card .offer-foot{margin-top:auto;padding-top:4px}
 .src-store-card .selected-big-price{font-size:1.55em!important}
@@ -1824,14 +1781,13 @@ html.src-slow-conn .live-fresh,html.src-slow-conn .cat-track{animation:none!impo
 .avatar-initials{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#3a3a3c,#636366);color:#fff;font-size:12px;font-weight:700;flex:none}
 .avatar-initials.big{width:56px;height:56px;font-size:20px}
 
-/* Largo (Pietro 2026-12-27): sem espacao nas bordas em todas as paginas. */
+/* Wide: no edge spacing on any page. */
 .wrap{max-width:1440px;padding-left:24px;padding-right:24px}
 .footer,.footer .disclosure,.footer .foot-grid,.footer .foot-legal,.footer .foot-bar,.footer .foot-trees{max-width:100%}
 @media(min-width:1280px){.grid,.travel-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:720px){.wrap{padding-left:14px;padding-right:14px}}
 
-/* Cubinhos de lojas (Pietro 2026-12-27): cada empresa um cubo arredondado,
-   logo grande legivel, cor unica de fundo que nao quebra a marca, sem SRC. */
+/* Store cubes: each company a rounded cube, big readable logo, single background color that does not break the brand, no SRC. */
 .store-circles{max-width:1440px;padding:0 24px}
 .store-circles-viewport{overflow-x:auto;overflow-y:hidden;mask-image:none;-webkit-mask-image:none;scrollbar-width:none}
 .store-circles-viewport::-webkit-scrollbar{display:none}
@@ -1923,7 +1879,7 @@ html.src-slow-conn .live-fresh,html.src-slow-conn .cat-track{animation:none!impo
 .gallery-arrow.left{left:12px}.gallery-arrow.right{right:12px}
 .desc-photos{display:none!important}
 
-/* Ad full width + HeroUI pagination one line (Pietro 2026-12-27) */
+/* Ad full width + HeroUI pagination one line */
 .home-ad{max-width:100%;width:100%;margin:22px 0 4px}
 .home-ad .ad-block{width:100%;max-width:100%;margin:0;padding:10px}
 .home-ad .ad-block .house-offer{width:100%;max-width:100%;min-height:300px;grid-template-columns:minmax(260px,44%) minmax(0,1fr)}
@@ -1938,7 +1894,7 @@ html.src-slow-conn .live-fresh,html.src-slow-conn .cat-track{animation:none!impo
 .pagination li{flex:none;display:inline-flex;align-items:center;gap:6px}
 .pagination button{min-width:38px;height:38px;flex:none;white-space:nowrap}
 
-/* Todas as lojas + skeleton suave (Pietro 2026-12-27) */
+/* All stores + soft skeleton */
 .store-cube-monogram{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#111113;color:#f5f5f7;font-size:21px;font-weight:850}
 .store-circle-name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15;text-align:center}
 .skeleton--shimmer::after,.skeleton--shimmer:has(.skeleton)::before{animation-duration:3.4s!important;animation-timing-function:ease-in-out!important}
@@ -1970,7 +1926,7 @@ html.src-slow-conn .live-fresh,html.src-slow-conn .cat-track{animation:none!impo
 .foot-separator{opacity:.25;margin:12px 0}
 @media (max-width:700px){.locale-picker .locale-select button{max-width:104px;font-size:12px;padding:5px 8px}}
 
-/* Logos legiveis + fonte consistente (Pietro 2026-12-27) */
+/* Readable logos + consistent font */
 body,button,input,select,textarea,h1,h2,h3,h4,.price,.sec-head h2,.hero h1,.store-circle,.store-circle-name{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter Variable",Inter,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif!important}
 .store-circle{width:124px;height:124px;flex-basis:124px;padding:12px 10px 9px;gap:6px}
 .store-circle-logo{min-height:52px;width:100%}
@@ -1978,9 +1934,7 @@ body,button,input,select,textarea,h1,h2,h3,h4,.price,.sec-head h2,.hero h1,.stor
 .store-circle-name{font-size:12.5px;font-weight:700;letter-spacing:-.01em;max-width:104px}
 @media(max-width:640px){.store-circle{width:104px;height:104px;flex-basis:104px;padding:10px 8px 8px}.store-circle-logo{min-height:44px}.store-circle-logo .store-logo.full img,.store-circle-logo img{max-width:88px;max-height:46px}.store-circle-name{max-width:88px;font-size:12px}}
 
-/* Mobile compacto (print Pietro 2026-12-27 21:10): header uma linha
-   foto redonda + SRC + seletores pequenos, nav rolavel, cubos menores
-   logo inteira, orders inteiro, paginacao central. */
+/* Compact mobile: one-line header with round photo + SRC + small selectors, scrollable nav, smaller cubes with full logos, full orders text, centered pagination. */
 .locale-picker .locale-select{min-width:0!important;width:auto}
 .locale-picker .locale-select [data-slot="trigger"]{height:32px;min-height:32px;white-space:nowrap}
 .locale-picker .locale-select [data-slot="value"]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2029,7 +1983,7 @@ body,button,input,select,textarea,h1,h2,h3,h4,.price,.sec-head h2,.hero h1,.stor
  .pagination [aria-current="page"],.pagination [data-active="true"]{background:#f5f5f7!important;color:#000!important}
 }
 
-/* Lojas so logo + trends compacto (Pietro 2026-12-27 21:26) */
+/* Stores logo-only + compact trends */
 .store-circle{height:76px;justify-content:center;padding:10px}
 .store-circle-logo{min-height:0;width:100%}
 .store-circle-logo .store-logo.full img,.store-circle-logo img{max-width:100px;max-height:48px}
@@ -2050,7 +2004,7 @@ body,button,input,select,textarea,h1,h2,h3,h4,.price,.sec-head h2,.hero h1,.stor
  .cat-track a{padding:5px 10px;font-size:12px}
 }
 
-/* Sugestoes cmdk bonitinhas + seletores bandeira + popup idioma (Pietro 2026-12-27 21:27) */
+/* Pretty cmdk suggestions + flag selectors + language popup */
 .suggest{top:calc(100% + 6px);max-height:min(420px,65vh);overflow-y:auto}
 .suggest [cmdk-item],.suggest-item{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:14px;cursor:pointer;text-align:left}
 .suggest [cmdk-item][data-selected="true"],.suggest-item.on,.suggest-item:hover{background:rgba(255,255,255,.08)}
@@ -2076,9 +2030,7 @@ body,button,input,select,textarea,h1,h2,h3,h4,.price,.sec-head h2,.hero h1,.stor
  .lang-popup{right:12px;left:12px;bottom:12px;width:auto}
 }
 
-/* Print Pietro 2026-12-28: seletores uma linha, popup pequeno botoes
-   visiveis, logos lojas centralizadas. Componentes HeroUI (Select/Card/
-   Button), so geometria/contraste aqui. */
+/* One-line selectors, small popup with visible buttons, centered store logos. HeroUI components (Select/Card/Button); only geometry/contrast here. */
 .locale-picker{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0}
 .locale-picker .locale-select{flex:none;min-width:0}
 .locale-picker .locale-select [data-slot="trigger"]{display:inline-flex;align-items:center;gap:3px;height:30px;min-height:30px;padding:4px 8px;border-radius:999px;overflow:hidden;white-space:nowrap}
@@ -2110,9 +2062,7 @@ body,button,input,select,textarea,h1,h2,h3,h4,.price,.sec-head h2,.hero h1,.stor
  .store-circle-logo .store-logo.full img,.store-circle-logo img{max-width:70px;max-height:38px}
 }
 
-/* Print Pietro 2026-12-28 12:06: logo SRC + foto P centralizados como
-   conjunto, seletores English/Brazil/BRL centralizados, chevron nunca
-   sobre o texto, widget acessibilidade menor. */
+/* SRC logo + P photo centered as a group, English/Brazil/BRL selectors centered, chevron never over text, smaller accessibility widget. */
 :root{--acc-button-size:38px}
 @media(max-width:700px){
  :root{--acc-button-size:34px}
@@ -2126,32 +2076,27 @@ body,button,input,select,textarea,h1,h2,h3,h4,.price,.sec-head h2,.hero h1,.stor
  .locale-picker .locale-select [data-slot="indicator"]{position:absolute!important;right:6px;top:50%;transform:translateY(-50%);width:11px;height:11px;pointer-events:none}
 }
 
-/* Print Pietro 2026-12-28: barra View deal nao cobre widget (34px
-   bottom-left) nem corta preco: barra comeca depois do widget. */
+/* View deal bar does not cover the widget (34px bottom-left) nor clip the price: the bar starts after the widget. */
 @media(max-width:760px){
  .buy-sticky{left:56px!important;right:10px!important;bottom:10px!important;gap:8px;padding:8px 10px}
  .buy-sticky-price{font-size:16px;white-space:nowrap;flex:none}
  .buy-sticky .buy-btn.compact{margin-left:auto;padding:10px 12px;white-space:nowrap}
 }
 
-/* Breadcrumb uma linha (print Pietro 2026-12-28) */
+/* Single-line breadcrumb */
 .src-crumbs{flex-wrap:nowrap!important;white-space:nowrap;overflow:hidden;max-width:100%}
 .src-crumbs ol,.src-crumbs ul{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-width:0;overflow:hidden;margin:0;padding:0;list-style:none}
 .src-crumbs li{display:inline-flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
 .src-crumbs a,.src-crumbs span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* Lojas + trends scroll (Pietro 2026-12-28): lojas automatico devagar
-   (JS ping-pong) + manual, pausa no toque; trends automatico devagar
-   + arrastar manual, pausa no toque. */
+/* Stores + trends scroll: slow automatic stores (JS ping-pong) + manual, pause on touch; slow automatic trends + manual drag, pause on touch. */
 .store-circles-viewport{overflow-x:auto!important;overflow-y:hidden;touch-action:pan-x pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .store-circles-viewport::-webkit-scrollbar{display:none}
 .store-circles-track{animation:none!important}
 .cat-track{animation:cat-scroll-inf 72s linear infinite!important}
 .cat-marquee:active .cat-track{animation-play-state:paused!important}
 
-/* Magic UI (Pietro 2026-12-28): components do registry magicui.design
-   adaptados ao design atual, sem mudar a base. Animacao contida,
-   reduced-motion respeitado em todos. */
+/* Magic UI: components from the magicui.design registry adapted to the current design without changing the base. Contained animation, reduced-motion respected everywhere. */
 .magic-aurora-text{position:relative;display:inline-block;background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:magic-aurora 14s ease-in-out infinite alternate}
 @keyframes magic-aurora{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 .magic-gradient-text{display:inline-block;background-image:linear-gradient(90deg,#5ea8ff,#a78bfa,#34d399,#5ea8ff);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:magic-aurora 8s linear infinite}
@@ -2221,9 +2166,7 @@ body,button,input,select,textarea,h1,h2,h3,h4,.price,.sec-head h2,.hero h1,.stor
  .magic-hero-video-thumb img,.magic-hero-video-play svg{transition:none}
 }
 
-/* Logos de loja (Pietro 2026-12-28): fundo unico preto ou branco por
-   analise do espectro de cor de cada logo, sem filtro invertendo a
-   marca. Logo clara no preto, logo escura/colorida no branco. */
+/* Store logos: single black or white background chosen by color-spectrum analysis of each logo, with no filter inverting the brand. Light logo on black, dark/colored logo on white. */
 .store-logo.logo-on-white{background:#fff;color:#1d1d1f}
 .store-logo.logo-on-black{background:#000;color:#f5f5f7}
 .store-logo.full.logo-on-white,.store-logo.full.logo-on-black{padding:4px 10px;border-radius:999px;box-sizing:border-box}
@@ -2263,26 +2206,17 @@ body,button,input,select,textarea,h1,h2,h3,h4,.price,.sec-head h2,.hero h1,.stor
 .store-logo.logo-on-white,.store-logo.logo-on-black{padding:3px 9px;border-radius:999px;box-sizing:border-box}
 .store-circle .store-logo.logo-on-white,.store-circle .store-logo.logo-on-black{padding:0;border-radius:0}
 .suggest-sub .store-logo{padding:2px 8px}
-/* Widget acessibilidade flutuante nao pode cobrir o fim do conteudo
-   nem o footer na rolagem mobile (prova 2026-12-28). */
+/* Floating accessibility widget must not cover the end of the content or the footer on mobile scroll. */
 @media(max-width:760px){.footer{padding-bottom:150px}}
 
-/* Foto principal da oferta sumida (reprova 2026-12-28, MLOVE P3):
-   o slide e um Button HeroUI com altura fixa de 40px (.button); antes
-   do Lens a foto vazava do botao e aparecia, com o Lens
-   (overflow:hidden, height:100%) ela ficou cortada na faixa do botao.
-   Slide volta a altura do conteudo e a foto volta ao tamanho contido
-   de antes; o Lens de zoom no desktop continua. */
+/* Main offer photo missing: the slide is a HeroUI Button with a fixed 40px height (.button); before Lens the photo overflowed the button and showed; with Lens (overflow:hidden, height:100%) it was clipped to the button strip. Slide returns to content height and the photo returns to its previous contained size; the desktop zoom Lens stays. */
 .offer-gallery .swipe-slide{height:auto;min-height:0}
 .offer-hero-btn .magic-lens{width:auto;height:auto;max-width:100%}
 .offer-hero-btn .magic-lens>img{width:auto;max-width:100%;height:min(440px,66vw);object-fit:contain}
 @media(max-width:760px){.offer-hero-btn .magic-lens>img{height:min(360px,78vw)}}
 .offer-gallery .magic-lens-inner img{width:100%;height:100%;max-width:none;object-fit:cover;border-radius:0;background:transparent}
 
-/* Print Pietro 2026-12-28 20:54: nav nunca acima da logo no mobile;
-   ordem logo+foto, seletores, nav. Logos de loja inteiras sem tarja
-   (arquivo direto, sem preenchimento do conversor). Busca sem a lupa
-   cinza interna, so o botao branco. */
+/* Nav never above the logo on mobile; order logo+photo, selectors, nav. Full store logos with no bar (direct file, no converter padding). Search without the inner gray magnifier, only the white button. */
 .searchbar{padding-left:6px}
 .store-circle-logo .store-logo.full img,.store-circle-logo img{background:transparent!important;object-fit:contain}
 @media(max-width:700px){
@@ -2294,15 +2228,14 @@ body,button,input,select,textarea,h1,h2,h3,h4,.price,.sec-head h2,.hero h1,.stor
  .topnav .nav-links{width:100%;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;scrollbar-width:none}
  .topnav .nav-links::-webkit-scrollbar{display:none}
 }
-/* Conta mobile: abas centralizadas, sem corte a direita. */
+/* Mobile account: centered tabs, no right clipping. */
 @media(max-width:700px){
  .account-tabs{justify-content:center}
  .account-tabs [role="tablist"]{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%}
  .account-tabs [role="tab"]{flex:none}
 }
 
-/* Print Pietro 2026-12-29 desktop: topo centralizado de verdade,
-   busca central, trends animadas, fonte unica, produto alinhado. */
+/* Desktop: truly centered header, centered search, animated trends, single font, aligned product. */
 html,body,button,input,select,textarea{font-family:"Inter Variable",Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif!important;letter-spacing:-.01em;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
 h1,h2,h3,.sec-head h2{letter-spacing:-.02em;line-height:1.15}
 .topnav{justify-content:center!important;width:fit-content;max-width:100%;margin-inline:auto}
@@ -2396,8 +2329,7 @@ h1,h2,h3,.sec-head h2{letter-spacing:-.02em;line-height:1.15}
  .icon-badge{min-height:26px}
 }
 
-/* Print Pietro 2026-12-30 mobile: country selector one line, never
-   wrapping over the nav; store cubes not clipped at the edges. */
+/* Mobile: country selector one line, never wrapping over the nav; store cubes not clipped at the edges. */
 @media(max-width:700px){
  .locale-picker .locale-select [data-slot="trigger"]{overflow:hidden;white-space:nowrap}
  .locale-picker .locale-select [data-slot="value"]{display:block;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis;max-width:100%;line-height:1.1}

@@ -4,13 +4,13 @@ import { matomoEvent, matomoVisitorId } from "./matomo";
 // Personalization is first-party and consent-gated: no anonymous ID is
 // created, no interest is stored and no event is sent unless the
 // FastCMP (TCF) analytics purposes are accepted, with no opt-out and no GPC.
-const UID_KEY = "palv-anon-id";
-const INTEREST_KEY = "palv-interest";
+const UID_KEY = "src-anon-id";
+const INTEREST_KEY = "src-interest";
 const INTEREST_WORDS = ["earbuds", "headphones", "smartwatch", "watch", "laptop", "smartphone", "tablet", "camera", "drone", "vacuum", "perfume", "sneakers", "controller", "speaker", "keyboard", "monitor", "bicycle", "guitar"];
 
 export function analyticsAllowed(): boolean {
   try {
-    if (gpc() || localStorage.getItem("palv-optout") === "1") return false;
+    if (gpc() || localStorage.getItem("src-optout") === "1") return false;
   } catch {}
   const consent = readConsent();
   return !!consent && consent.analytics;
@@ -109,7 +109,7 @@ function forgetIfConsentWithdrawn() {
     localStorage.removeItem(UID_KEY);
     localStorage.removeItem(INTEREST_KEY);
     localStorage.removeItem(HOT_SEEN_KEY);
-    localStorage.removeItem("palv-profile-at");
+    localStorage.removeItem("src-profile-at");
   } catch {}
   if (/^[A-Za-z0-9_-]{16,80}$/.test(uid)) {
     fetch("/api/events", {
@@ -126,8 +126,8 @@ export function initPersonalization() {
   if (initialized || typeof window === "undefined") return;
   initialized = true;
   forgetIfConsentWithdrawn();
-  window.addEventListener("palv-consent", forgetIfConsentWithdrawn);
-  document.addEventListener("palv-tcf-consent", () => setTimeout(forgetIfConsentWithdrawn, 80));
+  window.addEventListener("src-consent", forgetIfConsentWithdrawn);
+  document.addEventListener("src-tcf-consent", () => setTimeout(forgetIfConsentWithdrawn, 80));
   // Affiliate clicks are the strongest taste signal. Capture only the
   // offer id from SRC's own /go?id={id} redirect (legacy /go/{id} too); no page history, no
   // referrer, no fingerprint.
@@ -160,7 +160,7 @@ export function initPersonalization() {
   }, true);
 }
 
-const HOT_SEEN_KEY = "palv-hot-seen";
+const HOT_SEEN_KEY = "src-hot-seen";
 // Ids already shown in Hot deals, only with analytics consent, so the
 // server can demote them and the row varies instead of repeating.
 export function seenHotIds(): number[] {

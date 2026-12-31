@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
-/* palv promoter program, click side (Pietro 2026-12-23): short links
-   palv.org/r/{code}[/{offerId}], 50/50 split of the net
-   commission a network confirms and pays palv — never of the product
+/* SRC promoter program, click side: short links
+   src.promo/r/{code}[/{offerId}], 50/50 split of the net
+   commission a network confirms and pays src — never of the product
    price. Attribution cookie only with analytics consent, last click
    wins, 30 days. Payouts are manual in this version: request in
-   the panel, Pietro pays outside the system and marks it paid.
+   the panel, the operator pays outside the system and marks it paid.
    Portal, partner approval, ledger and manual payout live in
-   OpenPartner self-hosted at aff.palv.org (Pietro 2026-12-23);
+   OpenPartner self-hosted at aff.palv.org;
    this file is only the click, attribution and adapter side.
    The adapter posts clicks and network-confirmed conversions to
    OpenPartner by API; amount is always the net commission the
@@ -61,18 +61,18 @@ function aff_promoter_by_code(PDO $pdo, string $code): ?array {
   $st = $pdo->prepare("SELECT * FROM aff_promoters WHERE code=?"); $st->execute([$code]);
   $r = $st->fetch(); return $r ?: null;
 }
-/* ---- short link redirect: palv.org/r/{code}[/{offerId}] ---- */
+/* ---- short link redirect: src.promo/r/{code}[/{offerId}] ---- */
 function aff_handle_redirect(PDO $pdo, string $path): void {
   $aff = aff_db();
   if (!preg_match('#^/r/([a-z0-9][a-z0-9_-]{2,31})(?:/(\d+))?$#', $path, $m)) {
-    header('Location: https://palv.org/', true, 302); exit;
+    header('Location: https://src.promo/', true, 302); exit;
   }
   $p = aff_promoter_by_code($aff, $m[1]);
   $offerId = isset($m[2]) ? (int)$m[2] : 0;
-  $dest = 'https://palv.org/';
+  $dest = 'https://src.promo/';
   if ($offerId > 0) {
     $st = $pdo->prepare("SELECT id,title FROM offers WHERE id=? AND demo=0"); $st->execute([$offerId]);
-    if ($o = $st->fetch()) $dest = 'https://palv.org/offer/' . (int)$o['id'] . '-' . slug((string)$o['title']);
+    if ($o = $st->fetch()) $dest = 'https://src.promo/offer/' . (int)$o['id'] . '-' . slug((string)$o['title']);
     else $offerId = 0;
   }
   if ($p && $p['status'] === 'approved') {
@@ -82,20 +82,20 @@ function aff_handle_redirect(PDO $pdo, string $path): void {
         ->execute([(int)$p['id'], $offerId]);
     }
     // Persistent attribution only with analytics consent already given.
-    if (function_exists('palv_analytics_consent') && palv_analytics_consent()) {
+    if (function_exists('src_analytics_consent') && src_analytics_consent()) {
       if (function_exists('matomo_event') && function_exists('matomo_visitor_id')) {
         matomo_event(matomo_visitor_id(), 'ShortLink', 'click', (string)$p['code'] . ($offerId ? '/' . $offerId : ''), null, [106 => (string)$p['code']]);
       }
-      setcookie('palv-ref', (string)$p['code'], [
-        'expires' => time() + 30 * 86400, 'path' => '/', 'domain' => '.palv.org',
+      setcookie('src-ref', (string)$p['code'], [
+        'expires' => time() + 30 * 86400, 'path' => '/', 'domain' => '.src.promo',
         'secure' => true, 'httponly' => true, 'samesite' => 'Lax',
       ]);
       // Register the click in OpenPartner under the partner link
       // key (= promoter code) so a later network conversion can be
       // credited by click id. Fail-soft with a short timeout.
       $opClick = aff_op_click_id();
-      setcookie('palv-ref-click', $opClick, [
-        'expires' => time() + 30 * 86400, 'path' => '/', 'domain' => '.palv.org',
+      setcookie('src-ref-click', $opClick, [
+        'expires' => time() + 30 * 86400, 'path' => '/', 'domain' => '.src.promo',
         'secure' => true, 'httponly' => true, 'samesite' => 'Lax',
       ]);
       aff_op_request('POST', '/clicks', [
@@ -111,9 +111,9 @@ function aff_handle_redirect(PDO $pdo, string $path): void {
 }
 /* Promoter attributed to this visitor at /go time, or null. */
 function aff_attributed_promoter(PDO $pdo): ?array {
-  $code = (string)($_COOKIE['palv-ref'] ?? '');
+  $code = (string)($_COOKIE['src-ref'] ?? '');
   if ($code === '') return null;
-  if (!(function_exists('palv_analytics_consent') && palv_analytics_consent())) return null;
+  if (!(function_exists('src_analytics_consent') && src_analytics_consent())) return null;
   $p = aff_promoter_by_code(aff_db(), $code);
   return ($p && $p['status'] === 'approved') ? $p : null;
 }
@@ -162,7 +162,7 @@ function aff_ledger_sync(PDO $pdo, string $network, string $tid, string $clickId
         'clickId' => (string)$opClick, 'type' => 'network_commission',
         'value' => (float)$commission, 'currency' => $currency ?: 'USD',
         'externalEventId' => $ext,
-        'metadata' => ['network' => $network, 'palv_click_id' => $clickId, 'offer_id' => $offerId, 'network_status' => $status],
+        'metadata' => ['network' => $network, 'src_click_id' => $clickId, 'offer_id' => $offerId, 'network_status' => $status],
       ]);
     }
   }
@@ -199,8 +199,8 @@ function aff_mark_payout_paid(PDO $pdo, int $payoutId): bool {
 
 /* ---- product search for promoters: aff.palv.org/produtos ----
    Any catalog product can be promoted: the link is always
-   https://palv.org/r/{code}/{offerId}, which lands on the offer page
-   with 30-day consented attribution. Served by palv PHP behind the
+   https://src.promo/r/{code}/{offerId}, which lands on the offer page
+   with 30-day consented attribution. Served by src PHP behind the
    aff vhost (Angie location = /produtos), outside the OpenPartner
    portal so no fork of the portal is needed. */
 function aff_product_search_page(PDO $pdo): void {
@@ -224,8 +224,8 @@ function aff_product_search_page(PDO $pdo): void {
       'offers' => array_map(fn($o) => [
         'id' => (int)$o['id'], 'title' => $o['title'], 'merchant' => $o['merchant'],
         'price' => $o['price'], 'currency' => $o['currency'],
-        'link' => $code !== '' ? 'https://palv.org/r/' . $code . '/' . (int)$o['id'] : null,
-        'offer_url' => 'https://palv.org/offer/' . (int)$o['id'] . '-' . slug((string)$o['title']),
+        'link' => $code !== '' ? 'https://src.promo/r/' . $code . '/' . (int)$o['id'] : null,
+        'offer_url' => 'https://src.promo/offer/' . (int)$o['id'] . '-' . slug((string)$o['title']),
       ], $offers)], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     return;
   }
@@ -233,7 +233,7 @@ function aff_product_search_page(PDO $pdo): void {
   echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
     . '<meta name="viewport" content="width=device-width,initial-scale=1">'
     . '<meta name="robots" content="noindex,nofollow">'
-    . '<title>Buscar produto para divulgar — palv parceiros</title>'
+    . '<title>Buscar produto para divulgar — src parceiros</title>'
     . '<style>body{margin:0;background:#0b0714;color:#f4f0ff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}'
     . 'main{max-width:880px;margin:0 auto;padding:28px 18px 48px}h1{font-size:26px;margin:8px 0}'
     . 'p{color:#c9bfe8;line-height:1.55}form{display:grid;grid-template-columns:1fr 180px auto;gap:8px;margin:18px 0}'
@@ -247,7 +247,7 @@ function aff_product_search_page(PDO $pdo): void {
     . 'a{color:#c4b5fd}</style></head><body><main>'
     . '<p><a href="https://aff.palv.org/">← Voltar ao portal do parceiro</a></p>'
     . '<h1>Buscar produto para divulgar</h1>'
-    . '<p>Qualquer produto do catálogo palv pode ser divulgado. Informe seu código de promotor, '
+    . '<p>Qualquer produto do catálogo src pode ser divulgado. Informe seu código de promotor, '
     . 'busque o produto e copie o link: ele abre a página da oferta e a atribuição vale por 30 dias '
     . '(só com consentimento de analytics do visitante). Você recebe 50% da comissão líquida que a rede confirmar.</p>'
     . '<form method="get" action="/produtos">'
@@ -261,7 +261,7 @@ function aff_product_search_page(PDO $pdo): void {
   }
   if ($q !== '' && !$offers) echo '<p>Nenhum produto relevante para “' . $h($q) . '”. Tente marca/modelo ou termo em inglês.</p>';
   foreach ($offers as $o) {
-    $link = $code !== '' ? 'https://palv.org/r/' . $code . '/' . (int)$o['id'] : '';
+    $link = $code !== '' ? 'https://src.promo/r/' . $code . '/' . (int)$o['id'] : '';
     echo '<div class="card">'
       . (!empty($o['image']) ? '<img src="' . $h($o['image']) . '" alt="" loading="lazy">' : '<div></div>')
       . '<div><strong>' . $h($o['title']) . '</strong>'
@@ -274,8 +274,8 @@ function aff_product_search_page(PDO $pdo): void {
       . '</div></div>';
   }
   echo '<script>try{var c=new URLSearchParams(location.search).get("code");'
-    . 'if(c)localStorage.setItem("palv-aff-code",c);'
-    . 'else{var s=localStorage.getItem("palv-aff-code");'
+    . 'if(c)localStorage.setItem("src-aff-code",c);'
+    . 'else{var s=localStorage.getItem("src-aff-code");'
     . 'if(s)document.querySelector("input[name=code]").value=s;}}catch(e){}</script>'
     . '</main></body></html>';
 }

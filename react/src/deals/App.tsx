@@ -84,9 +84,9 @@ function useReducedMotion() {
   return reduce;
 }
 
-// scrubba o currentTime da animacao CSS via WAAPI; ao soltar, play()
-// retoma o loop normal de onde parou. loopFraction = fracao da largura
-// do track que um ciclo percorre (keywords 4 copias = 1/4, lojas 2 = 1/2).
+// scrubs the CSS animation currentTime via WAAPI; on release, play()
+// resumes the normal loop from where it stopped. loopFraction = fraction of the track
+// width that one cycle covers (keywords 4 copies = 1/4, stores 2 = 1/2).
 type MarqueeDrag = { pointerId: number; startX: number; anim: Animation | null; startTime: number; duration: number; loopPx: number; moved: boolean };
 const marqueeDrags = new WeakMap<HTMLElement, MarqueeDrag>();
 function marqueeDragProps(loopFraction: number) {
@@ -96,7 +96,7 @@ function marqueeDragProps(loopFraction: number) {
     if (!st || st.pointerId !== e.pointerId) return;
     marqueeDrags.delete(viewport);
     if (st.moved) {
-      // Arrastou: o clique que vem no soltar nao pode abrir o link.
+      // Dragged: the click that follows release must not open the link.
       const suppress = (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); };
       viewport.addEventListener("click", suppress, { capture: true, once: true });
       setTimeout(() => viewport.removeEventListener("click", suppress, true), 350);
@@ -238,11 +238,11 @@ function useOffers(url: string) {
 }
 
 const STORE_ICONS: Record<string,string> = { aliexpress:"https://static.palv.org/stores/aliexpress-full.svg", alibaba:"https://static.palv.org/stores/alibaba.svg", canon:"https://static.palv.org/stores/canon.svg", huawei:"https://static.palv.org/stores/huawei.svg", diesel:"https://static.palv.org/stores/diesel.svg", gshopper:"https://static.palv.org/stores/gshopper.svg", booking:"https://static.palv.org/stores/booking.svg", travelpayouts:"https://static.palv.org/stores/travelpayouts.png", geekbuying:"https://static.palv.org/stores/geekbuying.png", chicme:"https://static.palv.org/stores/chicme.png", nadula:"https://static.palv.org/stores/nadula.svg", acer:"https://static.palv.org/stores/acer.svg", colorway:"https://static.palv.org/stores/colorway.svg", gstar:"https://static.palv.org/stores/gstar-raw.svg", joom:"https://static.palv.org/stores/joom.svg", spartoo:"https://static.palv.org/stores/spartoo.svg", harfington:"https://static.palv.org/stores/harfington.svg", italojewelry:"https://static.palv.org/stores/italojewelry.png", justfashionnow:"https://static.palv.org/stores/justfashionnow.png", noracora:"https://static.palv.org/stores/noracora.png", stylewe:"https://static.palv.org/stores/stylewe.png", woodestic:"https://static.palv.org/stores/woodestic.png", brinox:"https://static.palv.org/stores/brinox.svg", gamesporium:"https://static.palv.org/stores/gamesporium.png", kenwood:"https://static.palv.org/stores/kenwood.svg", sunsky:"https://static.palv.org/stores/sunsky.png", allpowers:"https://static.palv.org/stores/allpowers.png", yesstyle:"https://static.palv.org/stores/yesstyle-v2.webp" };
-// Fundo de cada logo decidido pela analise do espectro de cor do
-// arquivo real (luminancia media, % branco/preto, fundo proprio):
-// "black" = logo clara vai no preto; resto (escura/colorida) no branco.
-// YesStyle fora do preto: o PNG antigo tinha fundo preto proprio com
-// o fundo branco original da marca, texto escuro no chip branco.
+// Background of each logo chosen by color-spectrum analysis of the
+// real file (average luminance, % white/black, own background):
+// "black" = light logo goes on black; the rest (dark/colored) on white.
+// YesStyle left out of black: the old PNG had its own black background with
+// the brand's original white background, dark text on the white chip.
 const STORE_BG_BLACK = new Set(["diesel","geekbuying","nadula","colorway","kenwood","spartoo","gamesporium","amoedo","candide","casasbahia","catran","funko","littleduck","lojaodosesportes","malwee","sofanacaixa","americanas","allegrak","doctorslon","icases","intertop","nazih","promofarma","aviasales"]);
 const STORE_KEYS: [RegExp,string][] = [[/aliexpress/i,"aliexpress"],[/alibaba/i,"alibaba"],[/canon/i,"canon"],[/huawei/i,"huawei"],[/diesel/i,"diesel"],[/gshopper/i,"gshopper"],[/booking/i,"booking"],[/aviasales/i,"aviasales"],[/travelpayouts/i,"travelpayouts"],[/box\.co/i,"box"],[/very/i,"very"],[/wayfair/i,"wayfair"],[/ecovacs/i,"ecovacs"],[/zygo/i,"zygo"],[/discover ?cars/i,"discovercars"],[/geekbuying/i,"geekbuying"],[/chic ?me/i,"chicme"],[/nadula/i,"nadula"],[/\bacer\b/i,"acer"],[/colorway/i,"colorway"],[/g-?star/i,"gstar"],[/\bjoom\b/i,"joom"],[/spartoo/i,"spartoo"],[/harfington/i,"harfington"],[/italo/i,"italojewelry"],[/just ?fashion ?now/i,"justfashionnow"],[/noracora/i,"noracora"],[/stylewe/i,"stylewe"],[/woodestic/i,"woodestic"],[/brinox/i,"brinox"],[/gamesporium/i,"gamesporium"],[/kenwood/i,"kenwood"],[/sunsky/i,"sunsky"],[/allpowers/i,"allpowers"],[/yesstyle/i,"yesstyle"]];
 const faviconLogo = (key: string) => `https://static.palv.org/stores/${key}.webp`;
@@ -395,8 +395,8 @@ function FavButton({ o }: { o: Offer }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const h = (e: Event) => setOn(new Set((e as CustomEvent).detail as number[]).has(o.id));
-    window.addEventListener("palv-favs", h);
-    return () => window.removeEventListener("palv-favs", h);
+    window.addEventListener("src-favs", h);
+    return () => window.removeEventListener("src-favs", h);
   }, [o.id]);
   const toggle = async (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
@@ -466,7 +466,7 @@ function OfferCard({ o: orig, topDiscount = false, eager = false }: { o: Offer; 
     : card;
 }
 
-// Keywords sazonais curtas pro marquee (não nome de produto).
+// Short seasonal keywords for the marquee (not product names).
 function seasonalKeywords(): string[] {
   const m = new Date().getMonth() + 1;
   if (m === 12) return ["christmas gift", "gift ideas", "secret santa", "stocking stuffer", "christmas decor", "gift for him", "gift for her", "gift for kids", "holiday deals", "new year party"];
@@ -545,8 +545,8 @@ function useAdsConsent() {
   const [on, setOn] = useState(() => ok(readConsent()));
   useEffect(() => {
     const h = (e: Event) => setOn(ok((e as CustomEvent<Consent>).detail));
-    window.addEventListener("palv-consent", h);
-    return () => window.removeEventListener("palv-consent", h);
+    window.addEventListener("src-consent", h);
+    return () => window.removeEventListener("src-consent", h);
   }, []);
   return on;
 }
@@ -896,7 +896,7 @@ function LocalePicker() {
     <div className="locale-picker" aria-label="Language, country and currency">
       <SrcSelect label={tr("language")} value={LANG}
         options={LANGS.map(([code, name]) => ({ id: code, text: name }))}
-        onChange={(v) => { const next = LANGS.some(([c]) => c === v) ? v as Lang : "en"; try { localStorage.setItem("palv-lang", next); localStorage.setItem("palv-lang-manual", "1"); localStorage.setItem("palv-lang-manual-v2", "1"); } catch {} fetch(`/api/pref?lang=${next}`, { credentials: "same-origin" }).catch(() => {}).finally(() => { location.href = langPath(next, stripLang()) + location.search; }); }} />
+        onChange={(v) => { const next = LANGS.some(([c]) => c === v) ? v as Lang : "en"; try { localStorage.setItem("src-lang", next); localStorage.setItem("src-lang-manual", "1"); localStorage.setItem("src-lang-manual-v2", "1"); } catch {} fetch(`/api/pref?lang=${next}`, { credentials: "same-origin" }).catch(() => {}).finally(() => { location.href = langPath(next, stripLang()) + location.search; }); }} />
       <span className="locale-country">{flag && <img className="flag-ico" src={flag} alt="" width="20" height="15" />}
       <SrcSelect label={tr("country")} value={country}
         options={COUNTRIES.map(([code, name]) => ({ id: code, text: name }))} onChange={setCountry} /></span>
@@ -2201,10 +2201,10 @@ function OfferVideo({ src, fallback, poster, title, autoStart = false }: { src: 
   );
 }
 
-// Checkout Whop FLUTUANTE sobre a pagina do produto selecionado.
-// Botao comprar abre janela modal (overlay, card central, fechar, Esc,
-// clique fora, scroll do fundo travado); sessao dinamica nasce no clique
-// e o formulario monta dentro do modal via @whop/elements-react oficial.
+// Whop checkout FLOATING over the selected product page.
+// The buy button opens a modal window (overlay, centered card, close, Esc,
+// outside click, background scroll locked); the dynamic session starts on click
+// and the form mounts inside the modal via the official @whop/elements-react.
 function SrcCheckoutEmbed({ offer, openSignal }: { offer: Offer; openSignal: number }) {
   const [state, setState] = useState<"idle" | "loading" | "soon" | "ready">("idle");
   const [open, setOpen] = useState(false);
@@ -2215,8 +2215,8 @@ function SrcCheckoutEmbed({ offer, openSignal }: { offer: Offer; openSignal: num
     if (startedRef.current) return;
     startedRef.current = true;
     setState("loading");
-    // Cap antes do embed: tela "Encrypting your session" + Cap visivel;
-    // sessao busca em paralelo, mas checkout so abre depois do gate.
+    // Cap before the embed: "Encrypting your session" screen + visible Cap;
+    // the session is fetched in parallel, but checkout only opens after the gate.
     Promise.all([
       encryptSessionGate().catch(() => ""),
       getJSON<{ plan_id?: string; session_id?: string; soon?: boolean }>(`/api/checkout-session?id=${offer.id}`),
@@ -2269,8 +2269,8 @@ function OfferPage({ id }: { id: string }) {
   const [extraBusy, setExtraBusy] = useState(false);
   const similarSentinelRef = useRef<HTMLDivElement>(null);
   const similar = [...(sim.offers || []), ...extraSimilar].filter((o,i,a)=>a.findIndex(x=>x.id===o.id)===i && (!o.country || o.country==="global" || o.country.toUpperCase()===country.toUpperCase() || (o.ship_country||"").toUpperCase()===country.toUpperCase()));
-  // Similar esgotou: botão continua e puxa outros produtos reais; grade
-  // ímpar completa com 1 recomendado p/ não deixar buraco.
+  // Similar ran out: the button stays and pulls other real products; an
+  // odd grid is completed with 1 recommended item so no hole is left.
   const loadExtraSimilar = async (count: number) => {
     if (extraBusy) return; setExtraBusy(true);
     try {
@@ -2286,7 +2286,7 @@ function OfferPage({ id }: { id: string }) {
     else if (sim.offers && !sim.hasMore && similar.length % 2 === 1) loadExtraSimilar(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sim.offers, sim.hasMore, sim.error, extraSimilar.length]);
-  // Similares tambem so no clique (sem infinite scroll).
+  // Similars also only on click (no infinite scroll).
   const sameProduct = ((sim.extra?.same_product as Offer[] | undefined) || []).filter((s) => s.id !== Number(id));
   const [error, setError] = useState(false);
   const [imgIdx, setImgIdx] = useState(0);
@@ -2377,7 +2377,7 @@ function OfferPage({ id }: { id: string }) {
           {(offer.price_signal?.label || offer.discount_percent > 0) && (
             <div className="offer-off-line">
               {offer.price_signal?.label
-                ? <UntitledBadge color="success" size="md" className="off real-off">{offer.price_signal.label.replace(/ \((?:SRC|palv) history\)/g, "")}</UntitledBadge>
+                ? <UntitledBadge color="success" size="md" className="off real-off">{offer.price_signal.label.replace(/ \((?:SRC|src) history\)/g, "")}</UntitledBadge>
                 : <UntitledBadge color="success" size="md" className="off store-off">-{offer.discount_percent}%</UntitledBadge>}
             </div>
           )}
@@ -2555,7 +2555,7 @@ function AccountPage() {
           {tab==="orders" && <section><div className="sec-head"><h2>{LANG==="pt"?"Produtos comprados":"Purchased products"}</h2></div><p className="empty">{LANG==="pt"?"Nenhuma compra no src.promo ainda. Quando o checkout estiver ativo, seus produtos comprados aparecerão aqui.":"No src.promo purchases yet. When checkout is active, your purchased products will appear here."}</p></section>}
           {tab==="tracking" && <section><div className="sec-head"><h2>{LANG==="pt"?"Rastreamento":"Tracking"}</h2></div><p className="empty">{LANG==="pt"?"Nenhum envio para rastrear ainda. O código e o status de entrega aparecerão aqui após uma compra.":"No shipments to track yet. Tracking code and delivery status will appear here after a purchase."}</p></section>}
           {tab==="reviews" && <section><div className="sec-head"><h2>{LANG==="pt"?"Avaliações":"Reviews"}</h2></div><p className="empty">{LANG==="pt"?"Nenhum produto para avaliar ainda. Depois de receber uma compra, você poderá dar estrelas e feedback aqui.":"No products to review yet. After receiving a purchase, you can leave stars and feedback here."}</p><div className="review-stars"><Suspense fallback={null}><Rating value={0} readOnly items={5} style={{maxWidth:180}} aria-label={LANG==="pt"?"Avaliação em estrelas indisponível até uma compra":"Star rating unavailable until a purchase"} /></Suspense></div></section>}
-          {tab==="support" && <section><div className="sec-head"><h2>{LANG==="pt"?"Suporte":"Support"}</h2></div><p className="empty">{LANG==="pt"?"Precisa de ajuda com um pedido futuro? Fale com a gente pelo email de suporte.":"Need help with a future order? Contact support by email."} <Link href="mailto:support@palv.org">support@palv.org</Link></p></section>}
+          {tab==="support" && <section><div className="sec-head"><h2>{LANG==="pt"?"Suporte":"Support"}</h2></div><p className="empty">{LANG==="pt"?"Precisa de ajuda com um pedido futuro? Fale com a gente pelo email de suporte.":"Need help with a future order? Contact support by email."} <Link href="mailto:support@src.promo">support@src.promo</Link></p></section>}
           <div className="account-actions">
             <Button variant="secondary" className="alert-btn" onPress={manage}>{LANG === "pt" ? "Gerenciar conta" : "Manage account"}</Button>
             <Button variant="secondary" className="alert-btn" onPress={signOut}>{LANG === "pt" ? "Sair" : "Sign out"}</Button>
@@ -2579,7 +2579,7 @@ function DisclosurePage() {
   );
 }
 
-// Pre-carrega imagens dos proximos cards antes da rolagem chegar nelas.
+// Preload images of the next cards before the scroll reaches them.
 function useImagePreload() {
   useEffect(() => {
     const conn: any = (navigator as any).connection;
@@ -2610,9 +2610,9 @@ export default function App() {
   useImagePreload();
   const validCountry = (c: unknown): string =>
     typeof c === "string" && COUNTRIES.some(([code]) => code === c.toUpperCase()) ? c.toUpperCase() : "US";
-  const [country, setCountryState] = useState(() => { try { return validCountry(localStorage.getItem("palv-country-v2")); } catch { return "US"; } });
-  const [currency, setCurrencyState] = useState(() => { try { return validCurrency(localStorage.getItem("palv-currency-v2") || "USD"); } catch { return "USD"; } });
-  const [rates, setRates] = useState<Record<string, number>>(() => { try { const c = JSON.parse(localStorage.getItem("palv-fx-rates") || "{}"); const out: Record<string, number> = { ...FX_FALLBACK }; for (const [k, v] of Object.entries(c)) if (CURRENCIES.includes(k) && typeof v === "number" && isFinite(v) && v > 0) out[k] = v; return out; } catch { return { ...FX_FALLBACK }; } });
+  const [country, setCountryState] = useState(() => { try { return validCountry(localStorage.getItem("src-country-v2")); } catch { return "US"; } });
+  const [currency, setCurrencyState] = useState(() => { try { return validCurrency(localStorage.getItem("src-currency-v2") || "USD"); } catch { return "USD"; } });
+  const [rates, setRates] = useState<Record<string, number>>(() => { try { const c = JSON.parse(localStorage.getItem("src-fx-rates") || "{}"); const out: Record<string, number> = { ...FX_FALLBACK }; for (const [k, v] of Object.entries(c)) if (CURRENCIES.includes(k) && typeof v === "number" && isFinite(v) && v > 0) out[k] = v; return out; } catch { return { ...FX_FALLBACK }; } });
   const [detectedLang, setDetectedLang] = useState<Lang | null>(null);
   const [langPopup, setLangPopup] = useState(false);
   const [fxDate, setFxDate] = useState<string | null>(null);
@@ -2623,16 +2623,16 @@ export default function App() {
         for (const [k, v] of Object.entries(d.fx?.rates || {})) {
           if (CURRENCIES.includes(k) && typeof v === "number" && isFinite(v) && v > 0) cleanRates[k] = v;
         }
-        setRates(cleanRates); try { localStorage.setItem("palv-fx-rates", JSON.stringify(cleanRates)); } catch {} setFxDate(typeof d.fx?.date === "string" ? d.fx.date.slice(0, 32) : null);
+        setRates(cleanRates); try { localStorage.setItem("src-fx-rates", JSON.stringify(cleanRates)); } catch {} setFxDate(typeof d.fx?.date === "string" ? d.fx.date.slice(0, 32) : null);
         try {
           const detectedCountry = validCountry(d.detected_country);
           const detectedCurrency = validCurrency(d.detected_currency);
-          if (!localStorage.getItem("palv-country-manual-v2") && d.detected_country) { setCountryState(detectedCountry); localStorage.setItem("palv-country-v2", detectedCountry); }
-          if (!localStorage.getItem("palv-currency-manual-v2") && d.detected_currency) { setCurrencyState(detectedCurrency); localStorage.setItem("palv-currency-v2", detectedCurrency); }
+          if (!localStorage.getItem("src-country-manual-v2") && d.detected_country) { setCountryState(detectedCountry); localStorage.setItem("src-country-v2", detectedCountry); }
+          if (!localStorage.getItem("src-currency-manual-v2") && d.detected_currency) { setCurrencyState(detectedCurrency); localStorage.setItem("src-currency-v2", detectedCurrency); }
           const countryLang: Record<string, Lang> = { BR: "pt", PT: "pt", ES: "es", MX: "es", AR: "es", CL: "es", CO: "es", PE: "es", UY: "es", PY: "es", BO: "es", EC: "es", VE: "es", GT: "es", CR: "es", PA: "es", DO: "es", PR: "es", FR: "fr", BE: "fr", DE: "de", AT: "de", CH: "de", IT: "it", JP: "ja", KR: "ko", CN: "zh", HK: "zh", TW: "zh", SA: "ar", AE: "ar", EG: "ar", MA: "ar", TN: "ar", DZ: "ar", QA: "ar", KW: "ar", OM: "ar", BH: "ar", JO: "ar", IN: "hi", RU: "ru", BY: "ru", KZ: "ru", TR: "tr", NL: "nl", PL: "pl" };
           const navLang = (navigator.language || "").slice(0, 2).toLowerCase() as Lang;
           const nativeLang = countryLang[detectedCountry] || (LANGS.some(([c]) => c === d.detected_language) ? d.detected_language as Lang : null) || (LANGS.some(([c]) => c === navLang) ? navLang : null);
-          if (nativeLang && nativeLang !== LANG && !localStorage.getItem("palv-lang-manual-v2") && localStorage.getItem("palv-lang-popup-dismissed") !== nativeLang) {
+          if (nativeLang && nativeLang !== LANG && !localStorage.getItem("src-lang-manual-v2") && localStorage.getItem("src-lang-popup-dismissed") !== nativeLang) {
             setDetectedLang(nativeLang);
             setTimeout(() => setLangPopup(true), 700);
           }
@@ -2641,8 +2641,8 @@ export default function App() {
   }, []);
   const locale: LocaleState = {
     country, currency, rates, fxDate,
-    setCountry: (raw) => { const c = validCountry(raw); if (c === country) return; setCountryState(c); try { localStorage.setItem("palv-country-v2", c); localStorage.setItem("palv-country-manual", "1"); localStorage.setItem("palv-country-manual-v2", "1"); } catch {} const cur = COUNTRIES.find((x) => x[0] === c)?.[2]; if (cur) { setCurrencyState(validCurrency(cur)); try { localStorage.setItem("palv-currency-v2", validCurrency(cur)); localStorage.removeItem("palv-currency-manual"); } catch {} } fetch(`/api/pref?country=${encodeURIComponent(c)}${cur ? `&currency=${encodeURIComponent(validCurrency(cur))}` : ""}`, { credentials: "same-origin" }).catch(() => {}).finally(() => window.location.reload()); },
-    setCurrency: (raw) => { const c = validCurrency(raw); setCurrencyState(c); try { localStorage.setItem("palv-currency-v2", c); localStorage.setItem("palv-currency-manual", "1"); localStorage.setItem("palv-currency-manual-v2", "1"); } catch {} fetch(`/api/pref?currency=${encodeURIComponent(c)}`, { credentials: "same-origin" }).catch(() => {}); },
+    setCountry: (raw) => { const c = validCountry(raw); if (c === country) return; setCountryState(c); try { localStorage.setItem("src-country-v2", c); localStorage.setItem("src-country-manual", "1"); localStorage.setItem("src-country-manual-v2", "1"); } catch {} const cur = COUNTRIES.find((x) => x[0] === c)?.[2]; if (cur) { setCurrencyState(validCurrency(cur)); try { localStorage.setItem("src-currency-v2", validCurrency(cur)); localStorage.removeItem("src-currency-manual"); } catch {} } fetch(`/api/pref?country=${encodeURIComponent(c)}${cur ? `&currency=${encodeURIComponent(validCurrency(cur))}` : ""}`, { credentials: "same-origin" }).catch(() => {}).finally(() => window.location.reload()); },
+    setCurrency: (raw) => { const c = validCurrency(raw); setCurrencyState(c); try { localStorage.setItem("src-currency-v2", c); localStorage.setItem("src-currency-manual", "1"); localStorage.setItem("src-currency-manual-v2", "1"); } catch {} fetch(`/api/pref?currency=${encodeURIComponent(c)}`, { credentials: "same-origin" }).catch(() => {}); },
   };
   const path = stripLang();
   useEffect(() => { document.documentElement.lang = LANG; document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr"; }, []);
@@ -2675,12 +2675,12 @@ export default function App() {
     </div>
     {langPopup && detectedLang && (
       <Card variant="secondary" className="lang-popup" role="dialog" aria-label="Language suggestion">
-        <Button isIconOnly variant="ghost" size="sm" className="lang-popup-x" aria-label="Dismiss" onPress={() => { try { localStorage.setItem("palv-lang-popup-dismissed", detectedLang); } catch {} setLangPopup(false); }}><IconX size={16} /></Button>
+        <Button isIconOnly variant="ghost" size="sm" className="lang-popup-x" aria-label="Dismiss" onPress={() => { try { localStorage.setItem("src-lang-popup-dismissed", detectedLang); } catch {} setLangPopup(false); }}><IconX size={16} /></Button>
         <strong>{LANGS.find(([c]) => c === detectedLang)?.[1]}</strong>
         <p>{detectedLang === "pt" ? "Parece que você está no Brasil. Quer ver o site em português, com preços em real?" : detectedLang === "es" ? "Parece que estás en un país de habla hispana. ¿Quieres ver el sitio en español?" : `Switch to ${LANGS.find(([c]) => c === detectedLang)?.[1]} for prices and offers in your country?`}</p>
         <div className="lang-popup-actions">
-          <Button variant="primary" size="sm" className="lang-popup-primary" onPress={() => { try { localStorage.setItem("palv-lang", detectedLang); localStorage.setItem("palv-lang-manual", "1"); localStorage.setItem("palv-lang-manual-v2", "1"); localStorage.removeItem("palv-lang-popup-dismissed"); } catch {} fetch(`/api/pref?lang=${detectedLang}`, { credentials: "same-origin" }).catch(() => {}).finally(() => { location.href = langPath(detectedLang, stripLang()) + location.search; }); }}>{detectedLang === "pt" ? "Mudar para português" : detectedLang === "es" ? "Cambiar a español" : "Switch language"}</Button>
-          <Button variant="ghost" size="sm" className="lang-popup-keep" onPress={() => { try { localStorage.setItem("palv-lang-popup-dismissed", detectedLang); } catch {} setLangPopup(false); }}>{detectedLang === "pt" ? "Continuar assim" : "Keep current"}</Button>
+          <Button variant="primary" size="sm" className="lang-popup-primary" onPress={() => { try { localStorage.setItem("src-lang", detectedLang); localStorage.setItem("src-lang-manual", "1"); localStorage.setItem("src-lang-manual-v2", "1"); localStorage.removeItem("src-lang-popup-dismissed"); } catch {} fetch(`/api/pref?lang=${detectedLang}`, { credentials: "same-origin" }).catch(() => {}).finally(() => { location.href = langPath(detectedLang, stripLang()) + location.search; }); }}>{detectedLang === "pt" ? "Mudar para português" : detectedLang === "es" ? "Cambiar a español" : "Switch language"}</Button>
+          <Button variant="ghost" size="sm" className="lang-popup-keep" onPress={() => { try { localStorage.setItem("src-lang-popup-dismissed", detectedLang); } catch {} setLangPopup(false); }}>{detectedLang === "pt" ? "Continuar assim" : "Keep current"}</Button>
         </div>
         <span className="lang-popup-grip" aria-hidden="true" />
       </Card>

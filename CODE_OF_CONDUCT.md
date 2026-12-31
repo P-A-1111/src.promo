@@ -7,7 +7,7 @@ maintainers and users with respect.
 - Keep discussions about the code and the product, not the person.
 - No spam, self-promotion unrelated to the project, or posting other
   people's private information or credentials.
-- Report problems privately to the maintainer (contact@palv.org).
+- Report problems privately to the maintainer (contact@src.promo).
 
 Maintainers may edit, hide or remove contributions, issues and comments
 that break these rules, and may block repeat offenders. Decisions are

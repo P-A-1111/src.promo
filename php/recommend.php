@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 /* Gorse personalization + Qdrant semantic/visual similarity.
    Everything is self-hosted on the VPS bridge network. Every call has
-   a short timeout and every caller keeps the previous palv ranking as
+   a short timeout and every caller keeps the previous src ranking as
    fallback, so a stopped recommender never breaks search or offers. */
 
-function palv_tcf_purposes(): ?array {
+function src_tcf_purposes(): ?array {
   // IAB TCF v2 core string in the standard euconsent-v2 cookie set by
   // the removed third-party CMP. Purpose consents are 24 bits starting
   // at bit 152 of the core segment. Fail-closed on anything malformed.
@@ -28,8 +28,8 @@ function palv_tcf_purposes(): ?array {
   return $purposes;
 }
 
-function palv_consent_required_geo(): bool {
-  // Consent banner zone (Pietro 2026-12-27): EEA (EU + Norway, Iceland,
+function src_consent_required_geo(): bool {
+    // Consent banner zone: EEA (EU + Norway, Iceland,
   // Liechtenstein) and the UK, by Cloudflare IP country. Unknown geo
   // stays fail-closed (consent required).
   $cc = strtoupper(trim((string)($_SERVER['HTTP_CF_IPCOUNTRY'] ?? '')));
@@ -38,9 +38,9 @@ function palv_consent_required_geo(): bool {
   return in_array($cc, $zone, true);
 }
 
-function palv_analytics_consent(): bool {
+function src_analytics_consent(): bool {
   if (($_SERVER['HTTP_SEC_GPC'] ?? '') === '1') return false;
-  if (($_COOKIE['palv-optout'] ?? '') === '1') return false;
+  if (($_COOKIE['src-optout'] ?? '') === '1') return false;
   // Current CMP: open-source vanilla-cookieconsent, first-party
   // cc_cookie with granular categories. A stored choice is respected
   // in every country.
@@ -52,10 +52,10 @@ function palv_analytics_consent(): bool {
   }
   // Outside EEA/UK with no stored choice: analytics functional by
   // default, opt-out/GPC above already honored, no blocking banner.
-  if (!palv_consent_required_geo()) return true;
+  if (!src_consent_required_geo()) return true;
   // Legacy TCF euconsent-v2 from the removed CMP, only for visitors
   // who still carry it inside the consent zone.
-  $purposes = palv_tcf_purposes();
+  $purposes = src_tcf_purposes();
   if ($purposes !== null) {
     return ($purposes[1] ?? false)
       && (($purposes[8] ?? false) || ($purposes[9] ?? false) || ($purposes[10] ?? false));
@@ -71,11 +71,11 @@ function palv_analytics_consent(): bool {
   return ($cats['analytics'] ?? false) || ($cats['performance'] ?? false);
 }
 
-function palv_uid_valid(string $uid): bool {
+function src_uid_valid(string $uid): bool {
   return (bool)preg_match('/^[A-Za-z0-9_-]{16,80}$/', $uid);
 }
 
-function palv_http_json(string $method, string $url, ?array $body = null, array $headers = [], float $timeout = 1.2): ?array {
+function src_http_json(string $method, string $url, ?array $body = null, array $headers = [], float $timeout = 1.2): ?array {
   if (!function_exists('curl_init')) return null;
   $ch = curl_init($url);
   $h = array_merge(['Accept: application/json'], $headers);
@@ -116,7 +116,7 @@ function qdrant_headers(): array {
   $key = (string)(getenv('QDRANT_API_KEY') ?: '');
   return $key !== '' ? ['api-key: ' . $key] : [];
 }
-function embed_base(): string { return rtrim((string)(getenv('PALV_EMBED_URL') ?: 'http://172.17.0.1:6335'), '/'); }
+function embed_base(): string { return rtrim((string)(getenv('SRC_EMBED_URL') ?: 'http://172.17.0.1:6335'), '/'); }
 
 function gorse_item_payload(array $r): array {
   $tags = [];
@@ -146,7 +146,7 @@ function gorse_item_payload(array $r): array {
 function gorse_sync_items(array $rows): bool {
   if (!$rows) return true;
   $items = array_map('gorse_item_payload', $rows);
-  return palv_http_json('POST', gorse_base() . '/api/items', $items, gorse_headers(), 30.0) !== null;
+  return src_http_json('POST', gorse_base() . '/api/items', $items, gorse_headers(), 30.0) !== null;
 }
 
 function offers_by_ids(array $ids, string $ship = '', bool $showcase = true): array {
@@ -174,12 +174,12 @@ function offers_by_ids(array $ids, string $ship = '', bool $showcase = true): ar
 
 function gorse_recommendations(array $f): ?array {
   $uid = trim((string)($f['uid'] ?? ''));
-  if (!palv_uid_valid($uid) || !palv_analytics_consent()) return null;
-  if (!palv_uid_bind_check($uid, false)) return null;
+  if (!src_uid_valid($uid) || !src_analytics_consent()) return null;
+  if (!src_uid_bind_check($uid, false)) return null;
   $limit = min(24, max(1, (int)($f['limit'] ?? 12)));
-  $offset = palv_offset($f['offset'] ?? 0, 500);
+  $offset = src_offset($f['offset'] ?? 0, 500);
   $n = min(100, $offset + $limit + 24);
-  $data = palv_http_json('GET', gorse_base() . '/api/recommend/' . rawurlencode($uid) . '?n=' . $n, null, gorse_headers(), 2.5);
+  $data = src_http_json('GET', gorse_base() . '/api/recommend/' . rawurlencode($uid) . '?n=' . $n, null, gorse_headers(), 2.5);
   if ($data === null) return null;
   $ids = [];
   foreach ($data as $row) {
@@ -192,7 +192,7 @@ function gorse_recommendations(array $f): ?array {
   // sane price band break ties. No consent, no profile: this function
   // already returned null above for anyone who refused analytics.
   $cats = array_filter(array_map(fn($c) => mb_strtolower(trim((string)$c)), explode(',', (string)($f['cats'] ?? ''))));
-  $user = palv_http_json('GET', gorse_base() . '/api/user/' . rawurlencode($uid), null, gorse_headers(), 1.5);
+  $user = src_http_json('GET', gorse_base() . '/api/user/' . rawurlencode($uid), null, gorse_headers(), 1.5);
   $terms = is_array($user['Labels']['search_terms'] ?? null) ? array_map('strval', $user['Labels']['search_terms']) : [];
   $plabel = fn(string $k): string => is_array($user['Labels']['profile_' . $k] ?? null)
     ? (string)($user['Labels']['profile_' . $k][0] ?? '') : '';
@@ -237,46 +237,46 @@ function gorse_recommendations(array $f): ?array {
    HttpOnly cookie token (only its hash is stored). Later events/forget
    for that uid must present the cookie, so a leaked uid alone cannot be
    used to poison or delete someone else's profile. */
-function palv_uid_bind_check(string $uid, bool $create): bool {
+function src_uid_bind_check(string $uid, bool $create): bool {
   try {
-    db()->exec("CREATE TABLE IF NOT EXISTS palv_uid_bind(uid_hash TEXT PRIMARY KEY, token_hash TEXT NOT NULL, created_at TEXT NOT NULL, last_at TEXT NOT NULL)");
+    db()->exec("CREATE TABLE IF NOT EXISTS src_uid_bind(uid_hash TEXT PRIMARY KEY, token_hash TEXT NOT NULL, created_at TEXT NOT NULL, last_at TEXT NOT NULL)");
     $uidHash = hash('sha256', $uid);
-    $st = db()->prepare("SELECT token_hash,last_at FROM palv_uid_bind WHERE uid_hash=?");
+    $st = db()->prepare("SELECT token_hash,last_at FROM src_uid_bind WHERE uid_hash=?");
     $st->execute([$uidHash]); $row = $st->fetch();
-    $cookie = (string)($_COOKIE['palv-uid-bind'] ?? '');
+    $cookie = (string)($_COOKIE['src-uid-bind'] ?? '');
     if ($row) {
       if ($cookie !== '' && hash_equals((string)$row['token_hash'], hash('sha256', $cookie))) {
-        db()->prepare("UPDATE palv_uid_bind SET last_at=? WHERE uid_hash=?")->execute([gmdate('c'), $uidHash]);
+        db()->prepare("UPDATE src_uid_bind SET last_at=? WHERE uid_hash=?")->execute([gmdate('c'), $uidHash]);
         return true;
       }
       // Cookie lost and binding long dormant: allow one rebind so a
       // cleared browser is not locked out of its own profile forever.
       if (!$create || strtotime((string)$row['last_at']) > time() - 90 * 86400) return false;
-      db()->prepare("DELETE FROM palv_uid_bind WHERE uid_hash=?")->execute([$uidHash]);
+      db()->prepare("DELETE FROM src_uid_bind WHERE uid_hash=?")->execute([$uidHash]);
       $row = null;
     }
     if (!$create) return true; // never bound: nothing to protect yet
     $token = bin2hex(random_bytes(32));
-    db()->prepare("INSERT INTO palv_uid_bind(uid_hash,token_hash,created_at,last_at) VALUES(?,?,?,?)")
+    db()->prepare("INSERT INTO src_uid_bind(uid_hash,token_hash,created_at,last_at) VALUES(?,?,?,?)")
       ->execute([$uidHash, hash('sha256', $token), gmdate('c'), gmdate('c')]);
-    if (!headers_sent()) header('Set-Cookie: palv-uid-bind=' . $token
+    if (!headers_sent()) header('Set-Cookie: src-uid-bind=' . $token
       . '; Max-Age=31536000; Path=/; Secure; HttpOnly; SameSite=Lax');
-    $_COOKIE['palv-uid-bind'] = $token;
+    $_COOKIE['src-uid-bind'] = $token;
     return true;
   } catch (Throwable $e) { return false; }
 }
 
-/* Unified visitor profile (Pietro 2026-12-27): FingerprintJS id and
+/* Unified visitor profile: FingerprintJS id and
    components + advanced device signals (WebGL/canvas/audio/fonts/
    lies, CreepJS-style, collected first-party) + ipinfo.zip network/
    geo merge into ONE profile per anonymous uid. The fingerprint id
    links the same device across browsers/uids: search terms and the
    stored profile of the older uid merge into the current one. The
-   profile lives in sqlite (palv_profile) and as Gorse user labels,
+   profile lives in sqlite (src_profile) and as Gorse user labels,
    and the re-rank below reads those labels. Analytics consent is
    enforced by the caller (EEA/UK fail-closed, opt-out/GPC off); the
    raw IP is never accepted or stored. */
-function palv_profile_sanitize($raw): array {
+function src_profile_sanitize($raw): array {
   if (!is_array($raw)) return [];
   $strKeys = ['fp_id'=>64,'platform'=>40,'timezone'=>60,'screen'=>20,'vendor'=>40,
     'color_gamut'=>20,'contrast'=>20,'font_prefs'=>60,'math_hash'=>32,'ua_brands'=>80,
@@ -316,7 +316,7 @@ function palv_profile_sanitize($raw): array {
   return $out;
 }
 
-function palv_profile_labels(array $profile): array {
+function src_profile_labels(array $profile): array {
   $labels = [];
   $put = function (string $k, $v) use (&$labels) {
     $v = is_bool($v) ? ($v ? 'yes' : 'no') : trim((string)$v);
@@ -345,28 +345,28 @@ function palv_profile_labels(array $profile): array {
   return $labels;
 }
 
-function palv_profile_store(string $uid, array $profile): bool {
+function src_profile_store(string $uid, array $profile): bool {
   try {
-    db()->exec("CREATE TABLE IF NOT EXISTS palv_profile(uid TEXT PRIMARY KEY, fp_hash TEXT, profile_json TEXT NOT NULL, updated_at TEXT NOT NULL)");
-    db()->exec("CREATE INDEX IF NOT EXISTS palv_profile_fp ON palv_profile(fp_hash)");
+    db()->exec("CREATE TABLE IF NOT EXISTS src_profile(uid TEXT PRIMARY KEY, fp_hash TEXT, profile_json TEXT NOT NULL, updated_at TEXT NOT NULL)");
+    db()->exec("CREATE INDEX IF NOT EXISTS src_profile_fp ON src_profile(fp_hash)");
     $fpHash = isset($profile['fp_id']) ? hash('sha256', (string)$profile['fp_id']) : null;
     // Same device seen under another uid: merge that profile and its
     // Gorse search terms into this uid, so the person stays one.
     $mergedTerms = [];
     if ($fpHash !== null) {
-      $st = db()->prepare("SELECT uid, profile_json FROM palv_profile WHERE fp_hash=? AND uid<>? ORDER BY updated_at DESC LIMIT 1");
+      $st = db()->prepare("SELECT uid, profile_json FROM src_profile WHERE fp_hash=? AND uid<>? ORDER BY updated_at DESC LIMIT 1");
       $st->execute([$fpHash, $uid]);
       $other = $st->fetch();
       if ($other) {
         $old = json_decode((string)$other['profile_json'], true);
         if (is_array($old)) $profile = array_merge($old, $profile);
-        $otherUser = palv_http_json('GET', gorse_base() . '/api/user/' . rawurlencode((string)$other['uid']), null, gorse_headers(), 1.5);
+        $otherUser = src_http_json('GET', gorse_base() . '/api/user/' . rawurlencode((string)$other['uid']), null, gorse_headers(), 1.5);
         if (is_array($otherUser['Labels']['search_terms'] ?? null)) {
           $mergedTerms = array_map('strval', $otherUser['Labels']['search_terms']);
         }
       }
     }
-    $st = db()->prepare("SELECT profile_json FROM palv_profile WHERE uid=?");
+    $st = db()->prepare("SELECT profile_json FROM src_profile WHERE uid=?");
     $st->execute([$uid]);
     $prev = $st->fetch();
     if ($prev) {
@@ -374,58 +374,58 @@ function palv_profile_store(string $uid, array $profile): bool {
       if (is_array($old)) $profile = array_merge($old, $profile);
     }
     $profile['updated_at'] = gmdate('c');
-    db()->prepare("INSERT INTO palv_profile(uid,fp_hash,profile_json,updated_at) VALUES(?,?,?,?)
+    db()->prepare("INSERT INTO src_profile(uid,fp_hash,profile_json,updated_at) VALUES(?,?,?,?)
       ON CONFLICT(uid) DO UPDATE SET fp_hash=excluded.fp_hash, profile_json=excluded.profile_json, updated_at=excluded.updated_at")
       ->execute([$uid, $fpHash, json_encode($profile, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), gmdate('c')]);
     // Mirror into Gorse user labels, preserving search terms.
-    $existing = palv_http_json('GET', gorse_base() . '/api/user/' . rawurlencode($uid), null, gorse_headers(), 1.5);
+    $existing = src_http_json('GET', gorse_base() . '/api/user/' . rawurlencode($uid), null, gorse_headers(), 1.5);
     $labels = is_array($existing['Labels'] ?? null) ? $existing['Labels'] : [];
     $terms = is_array($labels['search_terms'] ?? null) ? array_map('strval', $labels['search_terms']) : [];
-    $labels = array_merge($labels, palv_profile_labels($profile));
+    $labels = array_merge($labels, src_profile_labels($profile));
     $terms = array_values(array_unique(array_merge($terms, $mergedTerms)));
     if ($terms) $labels['search_terms'] = array_slice($terms, 0, 20);
-    $user = ['UserId' => $uid, 'Labels' => $labels, 'Comment' => 'palv anonymous consented visitor'];
-    return palv_http_json('POST', gorse_base() . '/api/user', $user, gorse_headers(), 3.0) !== null;
+    $user = ['UserId' => $uid, 'Labels' => $labels, 'Comment' => 'src anonymous consented visitor'];
+    return src_http_json('POST', gorse_base() . '/api/user', $user, gorse_headers(), 3.0) !== null;
   } catch (Throwable $e) { return false; }
 }
 
-function palv_event_response(): array {
+function src_event_response(): array {
   if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); return ['ok' => false, 'error' => 'POST required']; }
-  if (!palv_same_site_request()) { http_response_code(403); return ['ok' => false, 'error' => 'same-site request required']; }
-  $input = palv_json_body(16384);
+  if (!src_same_site_request()) { http_response_code(403); return ['ok' => false, 'error' => 'same-site request required']; }
+  $input = src_json_body(16384);
   if ($input === null) { http_response_code(413); return ['ok' => false, 'error' => 'invalid or oversized json']; }
   $uid = trim((string)($input['uid'] ?? ''));
   $type = preg_replace('/[^a-z]/', '', strtolower((string)($input['type'] ?? '')));
-  if (!palv_uid_valid($uid)) return ['ok' => false, 'error' => 'invalid uid'];
+  if (!src_uid_valid($uid)) return ['ok' => false, 'error' => 'invalid uid'];
   if (!api_rate_limit(60, 'events-uid-' . hash('sha256', $uid))) { http_response_code(429); return ['ok' => false, 'error' => 'rate limit']; }
   if ($type === 'forget') {
-    if (!palv_uid_bind_check($uid, false)) { http_response_code(403); return ['ok' => false, 'error' => 'uid binding required']; }
-    palv_http_json('DELETE', gorse_base() . '/api/user/' . rawurlencode($uid), null, gorse_headers(), 3.0);
-    try { db()->prepare("DELETE FROM palv_uid_bind WHERE uid_hash=?")->execute([hash('sha256', $uid)]); } catch (Throwable $e) {}
-    try { db()->prepare("DELETE FROM palv_profile WHERE uid=?")->execute([$uid]); } catch (Throwable $e) {}
+    if (!src_uid_bind_check($uid, false)) { http_response_code(403); return ['ok' => false, 'error' => 'uid binding required']; }
+    src_http_json('DELETE', gorse_base() . '/api/user/' . rawurlencode($uid), null, gorse_headers(), 3.0);
+    try { db()->prepare("DELETE FROM src_uid_bind WHERE uid_hash=?")->execute([hash('sha256', $uid)]); } catch (Throwable $e) {}
+    try { db()->prepare("DELETE FROM src_profile WHERE uid=?")->execute([$uid]); } catch (Throwable $e) {}
     return ['ok' => true, 'forgotten' => true];
   }
-  if (!palv_analytics_consent()) return ['ok' => false, 'error' => 'analytics consent required'];
-  if (!palv_uid_bind_check($uid, true)) { http_response_code(403); return ['ok' => false, 'error' => 'uid binding required']; }
+  if (!src_analytics_consent()) return ['ok' => false, 'error' => 'analytics consent required'];
+  if (!src_uid_bind_check($uid, true)) { http_response_code(403); return ['ok' => false, 'error' => 'uid binding required']; }
   if (!in_array($type, ['view', 'click', 'search', 'favorite', 'profile'], true)) return ['ok' => false, 'error' => 'invalid type'];
 
   if ($type === 'profile') {
-    $profile = palv_profile_sanitize($input['profile'] ?? null);
+    $profile = src_profile_sanitize($input['profile'] ?? null);
     if (count($profile) < 3) return ['ok' => false, 'error' => 'profile too small'];
-    $ok = palv_profile_store($uid, $profile);
+    $ok = src_profile_store($uid, $profile);
     return ['ok' => $ok, 'stored' => $ok ? 'profile' : null, 'fields' => count($profile)];
   }
 
   if ($type === 'search') {
     $q = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($input['query'] ?? ''))), 0, 80);
     if (mb_strlen($q) < 2) return ['ok' => false, 'error' => 'query too short'];
-    $existing = palv_http_json('GET', gorse_base() . '/api/user/' . rawurlencode($uid), null, gorse_headers(), 1.5);
+    $existing = src_http_json('GET', gorse_base() . '/api/user/' . rawurlencode($uid), null, gorse_headers(), 1.5);
     $labels = is_array($existing['Labels'] ?? null) ? $existing['Labels'] : [];
     $terms = is_array($labels['search_terms'] ?? null) ? $labels['search_terms'] : [];
     $terms = array_values(array_unique(array_merge([mb_strtolower($q)], array_map('strval', $terms))));
     $labels['search_terms'] = array_slice($terms, 0, 20);
-    $user = ['UserId' => $uid, 'Labels' => $labels, 'Comment' => 'palv anonymous consented visitor'];
-    $ok = palv_http_json('POST', gorse_base() . '/api/user', $user, gorse_headers(), 3.0) !== null;
+    $user = ['UserId' => $uid, 'Labels' => $labels, 'Comment' => 'src anonymous consented visitor'];
+    $ok = src_http_json('POST', gorse_base() . '/api/user', $user, gorse_headers(), 3.0) !== null;
     return ['ok' => $ok, 'stored' => $ok ? 'search_terms' : null];
   }
 
@@ -444,14 +444,14 @@ function palv_event_response(): array {
     'Timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
     'Comment' => $type,
   ]];
-  $ok = palv_http_json('PUT', gorse_base() . '/api/feedback', $feedback, gorse_headers(), 3.0) !== null;
+  $ok = src_http_json('PUT', gorse_base() . '/api/feedback', $feedback, gorse_headers(), 3.0) !== null;
   return ['ok' => $ok];
 }
 
 function embed_text_vector(string $text, string $kind = 'query'): ?array {
   $text = trim($text);
   if ($text === '') return null;
-  $data = palv_http_json('POST', embed_base() . '/embed/text', ['texts' => [$text], 'kind' => $kind], [], 1.4);
+  $data = src_http_json('POST', embed_base() . '/embed/text', ['texts' => [$text], 'kind' => $kind], [], 1.4);
   $v = $data['vectors'][0] ?? null;
   return is_array($v) && count($v) === 384 ? array_map('floatval', $v) : null;
 }
@@ -459,7 +459,7 @@ function embed_text_vector(string $text, string $kind = 'query'): ?array {
 function qdrant_query(string $collection, $query, int $limit = 50, ?float $threshold = null): array {
   $body = ['query' => $query, 'limit' => max(1, min(100, $limit)), 'with_payload' => true];
   if ($threshold !== null) $body['score_threshold'] = $threshold;
-  $data = palv_http_json('POST', qdrant_base() . '/collections/' . rawurlencode($collection) . '/points/query', $body, qdrant_headers(), 1.2);
+  $data = src_http_json('POST', qdrant_base() . '/collections/' . rawurlencode($collection) . '/points/query', $body, qdrant_headers(), 1.2);
   $points = $data['result']['points'] ?? [];
   return is_array($points) ? $points : [];
 }
@@ -472,7 +472,7 @@ function semantic_offer_ids(string $query, int $limit = 50, float $threshold = 0
   $looksPt = (bool)preg_match('/\b(de|para|quem|sem|com|uma|coisa|casa|presente|ouvido|limpar|gosta)\b/iu', $query);
   if ($lang !== 'en' || $looksPt) {
     $base = rtrim((string)(getenv('LIBRETRANSLATE_URL') ?: 'http://172.17.0.1:5001'), '/');
-    $translated = palv_http_json('POST', $base . '/translate', [
+    $translated = src_http_json('POST', $base . '/translate', [
       'q' => $query, 'source' => $lang !== 'en' ? $lang : 'auto', 'target' => 'en', 'format' => 'text',
     ], [], 1.5);
     $text = trim((string)($translated['translatedText'] ?? ''));

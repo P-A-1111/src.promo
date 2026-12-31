@@ -47,7 +47,7 @@ class Element {
 
 const projectRoot = path.resolve(__dirname, '..');
 const fixtureScript = path.join(__dirname, 'visual_search_fixture.php');
-const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'palv-visual-search-ui-'));
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'src-visual-search-ui-'));
 const matchedImagePath = path.join(tempDir, 'matching-fixture.png');
 const noMatchImagePath = path.join(tempDir, 'no-match-fixture.png');
 const servers = [];
@@ -104,7 +104,7 @@ async function startFixtureServer(mode) {
   const port = await freePort();
   const child = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', projectRoot, 'index.php'], {
     cwd: projectRoot,
-    env: { ...process.env, SRC_DB: dbPath, PALV_FEED_DECIMAL_MARKS: '' },
+    env: { ...process.env, SRC_DB: dbPath, SRC_FEED_DECIMAL_MARKS: '' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   let logs = '';
@@ -181,7 +181,7 @@ vm.runInNewContext(fs.readFileSync(path.join(projectRoot, 'assets/visual-search.
     const input = nodes['photo-search'];
     const trigger = nodes['photo-search-trigger'];
     input.chooseFile('C:\\fakepath\\matching-fixture.png', sameFile);
-    await window.palvVisualSearch(input);
+    await window.srcVisualSearch(input);
 
     let actual = endpointResponses.at(-1);
     assert.equal(actual.status, 200);
@@ -192,7 +192,7 @@ vm.runInNewContext(fs.readFileSync(path.join(projectRoot, 'assets/visual-search.
     const apiOffer = actual.body.offers[0];
     assert.equal(typeof apiOffer.url, 'string');
     assert.equal(Object.hasOwn(apiOffer, 'link'), false, 'the fixture response follows the API contract without a link field');
-    assert.match(apiOffer.url, /^https:\/\/palv\.org\/(?:[a-z]{2}(?:-[a-z0-9]{2,8})\/)?offer\/\d+-[a-z0-9-]+$/i);
+    assert.match(apiOffer.url, /^https:\/\/src\.org\/(?:[a-z]{2}(?:-[a-z0-9]{2,8})\/)?offer\/\d+-[a-z0-9-]+$/i);
     assert.equal(nodes['visual-search-status'].textContent, actual.body.note);
     assert.equal(nodes['visual-search-panel'].hidden, false);
     assert.equal(nodes['visual-search-results'].children.length, 1);
@@ -205,16 +205,16 @@ vm.runInNewContext(fs.readFileSync(path.join(projectRoot, 'assets/visual-search.
     assert.equal(input.value, '', 'a successful upload clears the file input');
     assert.equal(input.files.length, 0);
     assert.equal(requests[0].options.method, 'POST');
-    assert.equal(requests[0].options.headers['X-Palv-Request'], '1');
+    assert.equal(requests[0].options.headers['X-Src-Request'], '1');
     assert.equal(requests[0].options.body.get('photo').name, sameFile.name);
 
     // A duplicate slash must not turn the relative offer destination into a protocol-relative external link.
     nextPayloadOverride = {
       note: 'Malformed path fixture',
-      offers: [{ title: 'Unsafe offer', url: 'https://palv.org//evil.example/offer/77-unsafe', price: 1, currency: 'USD' }]
+      offers: [{ title: 'Unsafe offer', url: 'https://src.promo//evil.example/offer/77-unsafe', price: 1, currency: 'USD' }]
     };
     input.chooseFile('C:\\fakepath\\matching-fixture.png', sameFile);
-    await window.palvVisualSearch(input);
+    await window.srcVisualSearch(input);
     const unsafeHeading = nodes['visual-search-results'].children[0].children[0];
     assert.equal(unsafeHeading.tagName, 'h3');
     assert.equal(unsafeHeading.children.length, 0, 'a non-canonical path is rendered as plain text, not an external link');
@@ -229,19 +229,19 @@ vm.runInNewContext(fs.readFileSync(path.join(projectRoot, 'assets/visual-search.
 
     // Re-selecting the same file after success sends it again to the local endpoint.
     input.chooseFile('C:\\fakepath\\matching-fixture.png', sameFile);
-    await window.palvVisualSearch(input);
+    await window.srcVisualSearch(input);
     assert.equal(endpointResponses.at(-1).body.search_status, 'comparison_limit_reached');
     assert.equal(input.value, '');
 
     // A transient HTTP failure clears the control; the identical file can then be retried successfully.
     failNextRequest = true;
     input.chooseFile('C:\\fakepath\\matching-fixture.png', sameFile);
-    await window.palvVisualSearch(input);
+    await window.srcVisualSearch(input);
     assert.equal(nodes['visual-search-status'].textContent, 'Temporary local failure; retry the same photo.');
     assert.equal(input.value, '');
     assert.equal(input.files.length, 0);
     input.chooseFile('C:\\fakepath\\matching-fixture.png', sameFile);
-    await window.palvVisualSearch(input);
+    await window.srcVisualSearch(input);
     assert.equal(endpointResponses.at(-1).body.search_status, 'comparison_limit_reached');
     assert.equal(input.value, '');
     await comparisonServer.stop();
@@ -250,7 +250,7 @@ vm.runInNewContext(fs.readFileSync(path.join(projectRoot, 'assets/visual-search.
     currentBaseUrl = completeServer.baseUrl;
     currentShipCountry = '';
     input.chooseFile('C:\\fakepath\\no-match-fixture.png', noMatchFile);
-    await window.palvVisualSearch(input);
+    await window.srcVisualSearch(input);
     actual = endpointResponses.at(-1);
     assert.equal(actual.status, 200);
     assert.equal(actual.body.search_status, 'no_confident_match');
@@ -265,7 +265,7 @@ vm.runInNewContext(fs.readFileSync(path.join(projectRoot, 'assets/visual-search.
     currentBaseUrl = scanLimitServer.baseUrl;
     currentShipCountry = 'ZZ';
     input.chooseFile('C:\\fakepath\\no-match-fixture.png', noMatchFile);
-    await window.palvVisualSearch(input);
+    await window.srcVisualSearch(input);
     actual = endpointResponses.at(-1);
     assert.equal(actual.status, 200);
     assert.equal(actual.body.search_status, 'incomplete_scan_limit');

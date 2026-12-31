@@ -17,7 +17,7 @@ if (!extension_loaded('gd')) {
 }
 
 putenv('SRC_DB=' . $dbPath);
-putenv('PALV_FEED_DECIMAL_MARKS=');
+putenv('SRC_FEED_DECIMAL_MARKS=');
 require $root . '/lib.php';
 require $root . '/features.php';
 

@@ -1,4 +1,4 @@
-// Cap (fw.palv.org) gate for abuse-prone actions only: sign-in,
+// Cap (fw.src.promo) gate for abuse-prone actions only: sign-in,
 // price alert, favorite write, visual search. Visible card, solves
 // automatically with no tap; checkbox fallback only if auto fails.
 // server still rejects an invalid token with 403 while fw is healthy.

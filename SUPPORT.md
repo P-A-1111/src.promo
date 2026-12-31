@@ -1,7 +1,7 @@
 # Support
 
 - **Site help** (orders, Selected products, account): use the contact
-  page on the site or email support@palv.org. Affiliate purchases are
+  page on the site or email support@src.promo. Affiliate purchases are
   completed at the partner store, so order/shipping/refund questions for
   those go to that store; SRC Selected orders are supported directly.
 - **Bug reports and feature ideas**: open a GitHub issue with the

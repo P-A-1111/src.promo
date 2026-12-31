@@ -7,10 +7,10 @@ require __DIR__ . '/lib.php';
 require __DIR__ . '/features.php';
 require __DIR__ . '/recommend.php';
 
-$statePath = getenv('GORSE_SYNC_STATE') ?: '/opt/gorse-palv/sync-state.json';
+$statePath = getenv('GORSE_SYNC_STATE') ?: '/opt/gorse-src/sync-state.json';
 $state = [];
 if (is_file($statePath)) $state = json_decode((string)file_get_contents($statePath), true) ?: [];
-$lock = @fopen(palv_cache_dir() . '/palv-gorse-sync.lock', 'c');
+$lock = @fopen(src_cache_dir() . '/src-gorse-sync.lock', 'c');
 if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) { echo json_encode(['skipped' => 'already running']) . PHP_EOL; exit(0); }
 $rows = db()->query("SELECT id,title,brand,category,merchant,country,updated_at,specs,video,image,price,old_price,currency,type FROM offers WHERE demo=0 AND type='product' AND price IS NOT NULL ORDER BY id");
 $batch = []; $done = 0; $skip = 0; $fail = 0;
@@ -21,7 +21,7 @@ $flush = function () use (&$batch, &$state, &$done, &$fail, $statePath) {
       $r['title'] ?? '', $r['category'] ?? '', $r['brand'] ?? '', $r['merchant'] ?? '', $r['country'] ?? '', $r['updated_at'] ?? ''
     ]));
     $done += count($batch);
-    palv_atomic_write($statePath, json_encode($state), 0600);
+    src_atomic_write($statePath, json_encode($state), 0600);
   } else {
     $fail += count($batch);
   }

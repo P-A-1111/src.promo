@@ -1,13 +1,13 @@
 <?php
 require_once __DIR__.'/countries.php';
 /* Google Merchant API sync (productInputs insert, realtime per changed item).
-   Key file lives only on the server: /opt/src-palv/google-merchant.json (600).
+   Key file lives only on the server: /opt/src-src/google-merchant.json (600).
    Never log or return key material. */
 function merchant_cfg():array{
  return [
   'account'=>getenv('GOOGLE_MERCHANT_ID')?:'5939593088',
   'data_source'=>getenv('GOOGLE_MERCHANT_DATA_SOURCE')?:'10806019220',
-  'key_file'=>getenv('GOOGLE_MERCHANT_KEY_FILE')?:'/opt/src-palv/google-merchant.json', // never inside the web tree
+  'key_file'=>getenv('GOOGLE_MERCHANT_KEY_FILE')?:'/opt/src-src/google-merchant.json', // never inside the web tree
   'feed_label'=>getenv('GOOGLE_MERCHANT_FEED_LABEL')?:'AE',
   'language'=>getenv('GOOGLE_MERCHANT_LANGUAGE')?:'en',
  ];
@@ -67,11 +67,13 @@ function merchant_api_multi(array $reqs):array{
 }
 function merchant_register():array{
  $cfg=merchant_cfg();
+ $email=trim((string)(getenv('GOOGLE_MERCHANT_DEVELOPER_EMAIL')?:''));
+ if($email==='')return ['merchant-register','skipped: GOOGLE_MERCHANT_DEVELOPER_EMAIL not set',0];
  [$code,$j]=merchant_api('POST','https://merchantapi.googleapis.com/accounts/v1/accounts/'.$cfg['account'].'/developerRegistration:registerGcp',
-  ['developerEmail'=>'merchant@palves.iam.gserviceaccount.com']);
+  ['developerEmail'=>$email]);
  return ['merchant-register','http '.$code,($code>=200&&$code<300)?1:0];
 }
-/* Honest targeting: palv is not the seller and partner feeds give no
+/* Honest targeting: src is not the seller and partner feeds give no
    per-item shipping cost, so we never invent one. We submit to
    countries where Google does not require shipping costs, only offers
    whose feed country and currency match that country, with a
@@ -82,7 +84,7 @@ function merchant_register():array{
    without real shipping data stay out. The data
    source itself must carry no default countries, otherwise every item
    expands to ~100 countries with mismatched currency/shipping. */
-/* Pietro 2026-12-23: keep only countries whose main/official language
+/* Keep only countries whose main/official language
    is one of the site's 15 LibreTranslate languages (en pt es fr de it
    ja ko zh ar hi ru tr nl pl), plus the ones already working
    (UA AE KZ US). 103 countries were configured; 76 kept, 27 removed
@@ -94,8 +96,8 @@ function merchant_keep_countries():array{
     official/main language among the 15 translated, plus proven
     exceptions UA AE KZ US. Reconciles to 76 kept of 103 configured,
     27 removed, each with a per-country reason in
-    palv_country_decisions(). Never hand-edit a fixed list here. */
- return palv_kept_countries();
+    src_country_decisions(). Never hand-edit a fixed list here. */
+ return src_kept_countries();
 }
 function merchant_targets():array{
  /* Kept countries where Google does NOT require delivery costs
@@ -373,7 +375,7 @@ function merchant_price_attrs(array $r,string $currency):array{
  return ['price'=>$mk($price)];
 }
 
-/* Data-richness score (Pietro 2026-12-23: Merchant gets the items
+/* Data-richness score (Merchant gets the items
    with the most real data first). Only signals the feed itself
    carried: clean gallery, brand, GTIN/MPN, rating/orders specs,
    real sale price, description/specs depth, video. Nothing derived
@@ -454,7 +456,7 @@ function merchant_apply_issue_fixes():array{
     if($cur['updated_at']&&strtotime((string)$cur['updated_at'])>time()-172800)continue;
     $off=(int)$cur['image_offset'];$excl=0;$resize=(int)$cur['resize'];
     if(in_array($code,['image_unwanted_overlays','low_image_quality','image_link_internal_error','image_link_crawling_not_allowed'],true)){
-     if(!preg_match('/^(?:palv|src)-(\d+)-/',$oid,$m))continue;
+     if(!preg_match('/^(?:src|src)-(\d+)-/',$oid,$m))continue;
      $st=db()->prepare("SELECT image,images FROM offers WHERE id=?");$st->execute([(int)$m[1]]);$row=$st->fetch();
      $imgs=$row?merchant_images((string)$row['image'],(string)($row['images']??'')):[];
      if($off+1<count($imgs))$off++;else $excl=1;
@@ -496,7 +498,7 @@ function merchant_target_language_ok(array $t):bool{
     Ukrainian). CY/el is kept in the account by tr, but the catalog
     has no Greek variant, so it receives nothing. */
  $base=strtolower(substr($t['language'],0,2));
- $langs=palv_country_languages()[$t['country']]??[];
+ $langs=src_country_languages()[$t['country']]??[];
  if(in_array($base,$langs,true))return true;
  return in_array($t['country'].'/'.$base,['AE/en','SA/en','KW/en','UA/uk'],true);
 }
@@ -581,7 +583,7 @@ function merchant_items():array{
   foreach(merchant_country_items($sc2,$fixes) as $it){if(isset($seenIds[$it['offerId']]))continue;$seenIds[$it['offerId']]=1;$items[]=$it;$scores[$it['offerId']]=$it['_score']??0;unset($items[count($items)-1]['_score']);}
   foreach(merchant_feed_shipping_items($sc2,$fixes) as $it){if(isset($seenIds[$it['offerId']]))continue;$seenIds[$it['offerId']]=1;$items[]=$it;$scores[$it['offerId']]=$it['_score']??0;unset($items[count($items)-1]['_score']);}
  }
- /* Tier focus (2026-12-27, Pietro): tier 1 uncapped and first in
+ /* Tier focus: tier 1 uncapped and first in
     sync order, tier 2 medium cap, rest low cap. Richest first
     within each country; real shipping gates unchanged. */
  $tier1=['US','GB','CA','AU','DE','FR','IT','ES','NL','CH','JP','NZ','IE','BE','AT'];
@@ -887,7 +889,7 @@ function merchant_audit_counts():array{
  foreach($items as $it){
   $k=$it['feedLabel'].'/'.$it['contentLanguage'].'/'.$it['productAttributes']['price']['currencyCode'];
   $by[$k]=($by[$k]??0)+1;
-  if(preg_match('/(?:palv|src)-(\d+)-/',$it['offerId'],$m))$uniq[$m[1]]=1;
+  if(preg_match('/(?:src|src)-(\d+)-/',$it['offerId'],$m))$uniq[$m[1]]=1;
  }
  ksort($by);
  [$dc,$ds]=merchant_api('GET','https://merchantapi.googleapis.com/datasources/v1/accounts/'.$cfg['account'].'/dataSources/'.$cfg['data_source']);
