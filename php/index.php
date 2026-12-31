@@ -567,7 +567,7 @@ function api_openapi():array{return palv_openapi_spec();}
 if(str_starts_with($path,'/api/')||$path==='/openapi.json'){header('Content-Type: application/json; charset=utf-8');
  $palvSensitive=str_starts_with($path,'/api/account')||in_array($path,['/api/events','/api/visual-search','/api/pref','/api/recommendations'],true);
  palv_cors_headers($palvSensitive);
- header('Vary: Accept-Language, Host'); // Origin is appended by palv_cors_headers
+ header('Vary: Accept-Language, Host', false); // appended after palv_cors_headers' Vary: Origin
  header($palvSensitive?'Cache-Control: private, no-store':'Cache-Control: public, max-age=300, stale-while-revalidate=3600');
  if(($_SERVER['REQUEST_METHOD']??'GET')==='OPTIONS'){http_response_code(204);exit;}
  // Rate limit BEFORE the SWR cache: cached answers still cost a request.
