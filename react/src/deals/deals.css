@@ -1633,7 +1633,7 @@ html,body{overflow-x:hidden}
 .ship-flag-img{width:26px;height:20px}
 .store-logo img{height:18px;width:auto;max-width:90px;object-fit:contain}
 .offer-media{background:#17171c}
-.img-error-fallback{object-fit:contain!important;padding:16%;box-sizing:border-box;background:#141416}
+.img-error-fallback{object-fit:cover!important;padding:0;box-sizing:border-box;background:#141416}
 /* Live section insert: discreet entrance + brief highlight ring. */
 @keyframes live-fresh-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 .live-fresh{animation:live-fresh-in .45s cubic-bezier(.22,.9,.3,1)}

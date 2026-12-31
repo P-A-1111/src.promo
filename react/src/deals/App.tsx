@@ -243,7 +243,7 @@ const STORE_ICONS: Record<string,string> = { aliexpress:"https://static.palv.org
 // "black" = light logo goes on black; the rest (dark/colored) on white.
 // YesStyle left out of black: the old PNG had its own black background with
 // the brand's original white background, dark text on the white chip.
-const STORE_BG_BLACK = new Set(["diesel","geekbuying","nadula","colorway","kenwood","spartoo","gamesporium","amoedo","candide","casasbahia","catran","funko","littleduck","lojaodosesportes","malwee","sofanacaixa","americanas","allegrak","doctorslon","icases","intertop","nazih","promofarma","aviasales"]);
+const STORE_BG_BLACK = new Set(["diesel","geekbuying","nadula","colorway","kenwood","spartoo","gamesporium","amoedo","candide","casasbahia","catran","funko","littleduck","lojaodosesportes","malwee","sofanacaixa","americanas","allegrak","doctorslon","icases","soulier","espoi","intertop","nazih","promofarma","aviasales"]);
 const STORE_KEYS: [RegExp,string][] = [[/aliexpress/i,"aliexpress"],[/alibaba/i,"alibaba"],[/canon/i,"canon"],[/huawei/i,"huawei"],[/diesel/i,"diesel"],[/gshopper/i,"gshopper"],[/booking/i,"booking"],[/aviasales/i,"aviasales"],[/travelpayouts/i,"travelpayouts"],[/box\.co/i,"box"],[/very/i,"very"],[/wayfair/i,"wayfair"],[/ecovacs/i,"ecovacs"],[/zygo/i,"zygo"],[/discover ?cars/i,"discovercars"],[/geekbuying/i,"geekbuying"],[/chic ?me/i,"chicme"],[/nadula/i,"nadula"],[/\bacer\b/i,"acer"],[/colorway/i,"colorway"],[/g-?star/i,"gstar"],[/\bjoom\b/i,"joom"],[/spartoo/i,"spartoo"],[/harfington/i,"harfington"],[/italo/i,"italojewelry"],[/just ?fashion ?now/i,"justfashionnow"],[/noracora/i,"noracora"],[/stylewe/i,"stylewe"],[/woodestic/i,"woodestic"],[/brinox/i,"brinox"],[/gamesporium/i,"gamesporium"],[/kenwood/i,"kenwood"],[/sunsky/i,"sunsky"],[/allpowers/i,"allpowers"],[/yesstyle/i,"yesstyle"]];
 const faviconLogo = (key: string) => `https://static.palv.org/stores/${key}.webp`;
 Object.assign(STORE_ICONS, {
@@ -300,7 +300,7 @@ function StoreLogo({ merchant, big = false, full = false, cube = false }: { merc
   return <span className={`${big ? "store-logo big" : "store-logo"}${src && !failed ? bgClass : ""}`}>{src && !failed ? <img src={src} alt="" width="90" height="18" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <span className="store-monogram" aria-hidden="true">{initial}</span>}<span>{merchant || "Partner store"}</span></span>;
 }
 
-const IMG_ERROR = "https://static.palv.org/shop/image-error.webp";
+const IMG_ERROR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141416'/%3E%3Cpath d='M14 44l12-16 9 12 6-8 9 12z' fill='%232e2e34'/%3E%3Ccircle cx='22' cy='22' r='4' fill='%232e2e34'/%3E%3C/svg%3E";
 function onImgError(e: any) { const t = e.currentTarget; if (t.dataset.imgErr) return; t.dataset.imgErr = "1"; t.removeAttribute("srcset"); t.src = IMG_ERROR; t.classList.add("img-error-fallback"); }
 
 function OfferImg({ src, eager, low, primary = true }: { src: string; eager?: boolean; low?: boolean; primary?: boolean }) {
