@@ -58,4 +58,15 @@ func TestRewriteHTMLForCSP(t *testing.T) {
 	if strings.Count(out, "integrity=\"sha384-") < 3 {
 		t.Fatalf("expected SRI on css, bundle and quicklink: %s", out)
 	}
+
+	// Same-origin asset tags (the Vite base is "/") also get SRI + nonce.
+	sameOrigin := `<html><head><link rel="stylesheet" crossorigin href="/deals-assets/` + cssName + `">` +
+		`<script type="module" crossorigin src="/deals-assets/` + jsName + `"></script></head><body></body></html>`
+	out = rewriteHTMLForCSP(sameOrigin, "NONCE2")
+	if strings.Count(out, "integrity=\"sha384-") != 2 {
+		t.Fatalf("same-origin assets missing SRI: %s", out)
+	}
+	if strings.Count(out, `<script nonce="NONCE2"`) != 2 {
+		t.Fatalf("same-origin script missing nonce: %s", out)
+	}
 }

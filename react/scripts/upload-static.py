@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Upload the build's JS/CSS/chunks to static (R2 content-src).
 
-Vite's base is https://static.palv.org/, so every deploy must
-run this BEFORE uploading the Go binary, otherwise the HTML points to
-an asset that does not exist on static yet.
+Legacy: Vite's base is now "/", and the Go server serves the embedded
+assets same-origin from /assets/* and /deals-assets/*. Running this is
+optional (for CDN backup copies) and no longer required before deploy.
 Usage: python3 scripts/upload-static.py
 """
 import os

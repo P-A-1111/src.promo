@@ -10,7 +10,9 @@ function manualChunks(id: string) {
 }
 
 export default defineConfig({
-  base: "https://static.palv.org/", // JS/CSS on the static R2
+  // Same-origin: the Go server embeds dist/assets and serves /assets/*,
+  // so HTML and assets can never drift out of sync on deploy.
+  base: "/",
   plugins: [react(), tailwindcss()],
   esbuild: { drop: ["debugger"], legalComments: "none" },
   build: {

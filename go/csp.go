@@ -68,7 +68,7 @@ var (
 	asyncCSSRe    = regexp.MustCompile(` onload="this\.onload=null;this\.rel='stylesheet';window\.__srcCss=1"`)
 	headOpenRe    = regexp.MustCompile(`<head[^>]*>`)
 	tagRe         = regexp.MustCompile(`<(?:script|link)\b[^>]*>`)
-	staticAssetRe = regexp.MustCompile(`https://static\.palv\.org/(deals-assets|assets)/([A-Za-z0-9][A-Za-z0-9._-]{0,200})`)
+	staticAssetRe = regexp.MustCompile(`(?:https://static\.palv\.org)?/(deals-assets|assets)/([A-Za-z0-9][A-Za-z0-9._-]{0,200})`)
 )
 
 var sriCache sync.Map // asset path -> integrity string ("" if unknown)
