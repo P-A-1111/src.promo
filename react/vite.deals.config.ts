@@ -14,7 +14,9 @@ function manualChunks(id: string) {
 }
 
 export default defineConfig({
-  base: "https://static.palv.org/",
+  // Same-origin: the Go server embeds dist-deals/deals-assets and serves
+  // /deals-assets/*, so HTML and assets can never drift out of sync.
+  base: "/",
   plugins: [react(), tailwindcss(), {
     // Main CSS off the critical path: critical inline CSS in deals.html
     // covers first paint and #root stays hidden until React + CSS are
