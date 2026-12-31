@@ -45,11 +45,14 @@ function Nav() {
 
 export default function App({ slug }: { slug: string }) {
   const page = lookupOwn(PAGES, slug) ?? PAGES[""];
+  // Simple pages ship raw h1/p/h2 markup without the .hero/.doc/.bento
+  // wrappers; give them the readable document card layout.
+  const plain = !/class="(?:hero|doc|bento)/.test(page.html);
   return (
     <div className="wrap">
       <Nav />
       {slug === "privacy-choices" && <PrivacyChoicesPanel />}
-      <main className="page-content">{slug && <SrcCrumbs items={[{ label: "SRC", href: "/" }, { label: page.title.replace(/ \|.*$/, "") }]} />}<div dangerouslySetInnerHTML={{ __html: sanitizeHtml(page.html) }} />{slug === "contact" && (
+      <main className="page-content">{slug && <SrcCrumbs items={[{ label: "SRC", href: "/" }, { label: page.title.replace(/ \|.*$/, "") }]} />}<div className={plain ? "page-plain" : undefined} dangerouslySetInnerHTML={{ __html: sanitizeHtml(page.html) }} />{slug === "contact" && (
         <form method="post" action="https://support.src.promo/form" onSubmit={() => { whopTrack("contact", { event_id: "contact-" + Date.now() }); whopTrack("lead", { event_id: "contact-lead-" + Date.now() }); }} className="contact-form">
           <TextField name="name" isRequired><Label>Name</Label><Input /></TextField>
           <TextField name="email" type="email" isRequired><Label>Email</Label><Input /></TextField>
