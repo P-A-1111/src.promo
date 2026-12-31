@@ -2421,17 +2421,20 @@ function OfferPage({ id }: { id: string }) {
             {offer.orders != null && <li><span>{tr("orders")}</span><strong><NumberTicker value={offer.orders} locale={lookupOwn(LOCALES, LANG) || "en-US"} />{offer.trending_orders && <> · <span className="trending-fire"><IconFlame size={12} /> {tr("trending")}</span></>}</strong></li>}
           </ul>
           {isSrcStore(offer) && <div id="src-checkout"><SrcCheckoutEmbed offer={offer} openSignal={buySignal} /></div>}
-          {offer.description && (
-            <section className="offer-desc">
-              <SrcAccordion items={[{ id: "about", title: tr("aboutProduct"), body: <div className="desc-body">{offer.description.replace(/SKU ID: [0-9]+,?/g, "").replace(/App price: [A-Z]{3} [0-9.]+,?/g, "").replace(/Discount: [0-9]+%,?/g, "").split(/\n+/).filter(Boolean).slice(0, 4).map((para, i) => <p key={i}>{para}</p>)}</div> }]} />
-            </section>
-          )}
-          {specs.length > 0 && (
-            <section className="offer-specs">
-              <SrcAccordion items={[{ id: "specs", title: tr("specifications"), body: <dl>{specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{/seller store/i.test(k) ? <Link href={safeLinkUrl(offer.go_url)} rel="sponsored nofollow noopener">{v}</Link> : /subcategory/i.test(k) ? <Link href={lp(`/deals/${storeSlug(v)}`)}>{v}</Link> : v}</dd></div>)}</dl> }]} />
-            </section>
-          )}
         </div>
+      </div>
+      <div className="offer-details">
+        {offer.description && (
+          <section className="offer-desc">
+            <SrcAccordion items={[{ id: "about", title: tr("aboutProduct"), body: <div className="desc-body">{offer.description.replace(/SKU ID: [0-9]+,?/g, "").replace(/App price: [A-Z]{3} [0-9.]+,?/g, "").replace(/Discount: [0-9]+%,?/g, "").split(/\n+/).filter(Boolean).slice(0, 4).map((para, i) => <p key={i}>{para}</p>)}</div> }]} />
+          </section>
+        )}
+        {specs.length > 0 && (
+          <section className="offer-specs">
+            <SrcAccordion items={[{ id: "specs", title: tr("specifications"), body: <dl>{specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{/seller store/i.test(k) ? <Link href={safeLinkUrl(offer.go_url)} rel="sponsored nofollow noopener">{v}</Link> : /subcategory/i.test(k) ? <Link href={lp(`/deals/${storeSlug(v)}`)}>{v}</Link> : v}</dd></div>)}</dl> }]} />
+          </section>
+        )}
+
       </div>
       {(
         <section className="similar-sec"><div className="sec-head"><h2>{tr("similar")}</h2></div>
