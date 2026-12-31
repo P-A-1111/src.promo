@@ -851,7 +851,7 @@ function feed_availability(array $r):string{
   return offer_stock_state($r);
 }
 
-function valid_image_url($u):bool{if(!is_string($u))return false;$u=trim($u);if(src_safe_https_url($u)===null)return false;if(preg_match('/fallback|placeholder|no[-_ ]?image|blank\.(png|jpg|gif)|picsum\.photos/i',$u))return false;return true;}
+function valid_image_url($u):bool{if(!is_string($u))return false;$u=trim($u);if(src_safe_https_url($u)===null)return false;if(strtolower((string)parse_url($u,PHP_URL_HOST))==='shopinfo.vteximg.com.br')return false;if(preg_match('/fallback|placeholder|no[-_ ]?image|blank\.(png|jpg|gif)|picsum\.photos/i',$u))return false;return true;}
 function sitemap_video_media(array $o):array{
   $images=[];
   if(valid_image_url($o['image']??''))$images[]=(string)$o['image'];
