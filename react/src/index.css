@@ -168,6 +168,24 @@ body::before{
 .page-content .doc h2:first-of-type{margin-top:26px}
 .page-content .doc h3{font-size:1.12rem;margin:28px 0 8px}
 .page-content .doc p{margin:13px 0}
+/* Simple institutional pages (About, Privacy, Terms, ...): raw h1/p/h2
+   markup without .hero/.doc wrappers. Card + rhythm match .doc. */
+.page-content .page-plain{
+  max-width:760px;margin:12px auto 0;
+  border:1px solid var(--line-soft);border-radius:28px;
+  padding:44px 48px 40px;
+  background:linear-gradient(170deg,rgba(255,255,255,.04),rgba(255,255,255,.014));
+}
+.page-content .page-plain>:first-child{margin-top:0}
+.page-content .page-plain>:last-child{margin-bottom:0}
+.page-content .page-plain h1{font-size:clamp(1.9rem,4vw,2.5rem);line-height:1.1;margin:0 0 20px}
+.page-content .page-plain h2{font-size:1.42rem;margin:34px 0 12px}
+.page-content .page-plain h3{font-size:1.12rem;margin:26px 0 8px}
+.page-content .page-plain p{margin:13px 0}
+.page-content .page-plain ul,.page-content .page-plain ol{margin:14px 0 14px 22px}
+.page-content .page-plain li{margin:8px 0}
+.page-content .page-plain hr{border:0;border-top:1px solid var(--line-soft);margin:30px 0}
+.page-content .contact-form{max-width:760px;margin:20px auto 0}
 
 /* ---------- Footer ---------- */
 .site-footer{margin-top:96px}
@@ -202,7 +220,7 @@ body::before{
   .page-content .principles{grid-template-columns:1fr}
   .page-content .principle{padding:28px 24px}
   .page-content .panel{padding:52px 24px 44px;border-radius:26px;margin-top:52px}
-  .page-content .doc{padding:30px 22px 28px;border-radius:22px}
+  .page-content .doc,.page-content .page-plain{padding:30px 22px 28px;border-radius:22px}
   .site-footer{margin-top:72px}
 }
 @media (prefers-reduced-motion:reduce){
