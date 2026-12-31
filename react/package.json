@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-server && node scripts/prerender.mjs && node scripts/check-footer.mjs",
+    "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-server && node scripts/prerender.mjs && node scripts/sync-dist.mjs && node scripts/check-footer.mjs",
     "build:deals": "vite build --config vite.deals.config.ts && node scripts/check-footer.mjs"
   },
   "dependencies": {

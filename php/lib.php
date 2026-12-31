@@ -61,7 +61,10 @@ function palv_same_site_request():bool{
   return false;
 }
 function palv_cors_headers(bool $sensitive=false):void{
-  header('Vary: Origin');
+  // Append, never replace: callers may already vary on other headers
+  // (language, host/brand) and a replaced Vary lets shared caches
+  // serve one brand or language to another visitor.
+  header('Vary: Origin', false);
   $origin=trim((string)($_SERVER['HTTP_ORIGIN']??''));
   $host=strtolower((string)parse_url($origin,PHP_URL_HOST));
   $own=$host==='palv.org'||str_ends_with($host,'.palv.org')||$host==='src.promo'||str_ends_with($host,'.src.promo');

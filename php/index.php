@@ -14,7 +14,7 @@ $path=parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_PATH)?:'/';
 $path='/'.ltrim(rawurldecode($path),'/');
 // Secrets/state must never be web-readable even if the docroot is the
 // php tree: block env/git/db/key/cache paths and direct script access.
-if(preg_match('#(^|/)(\.env|\.git|data|cache-api)(/|$)|\.(sqlite3?|db|key|pem|log|bak|swp)$|clerk-jwks|phpinfo#i',$path)
+if(preg_match('#(^|/)(\.env|\.git|data|cache-api)(/|$)|\.(sqlite3?|db|key|pem|log|bak|swp)$|clerk-jwks|whop_sessions|google-merchant|phpinfo#i',$path)
    ||(preg_match('#^/[a-z0-9-]+\.php$#i',$path)&&$path!=='/index.php')){
   http_response_code(404);header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');
   header('Content-Type: text/plain; charset=utf-8');echo 'not found';exit;}
@@ -567,7 +567,7 @@ function api_openapi():array{return palv_openapi_spec();}
 if(str_starts_with($path,'/api/')||$path==='/openapi.json'){header('Content-Type: application/json; charset=utf-8');
  $palvSensitive=str_starts_with($path,'/api/account')||in_array($path,['/api/events','/api/visual-search','/api/pref','/api/recommendations'],true);
  palv_cors_headers($palvSensitive);
- header('Vary: Origin, Accept-Language, Host');
+ header('Vary: Accept-Language, Host'); // Origin is appended by palv_cors_headers
  header($palvSensitive?'Cache-Control: private, no-store':'Cache-Control: public, max-age=300, stale-while-revalidate=3600');
  if(($_SERVER['REQUEST_METHOD']??'GET')==='OPTIONS'){http_response_code(204);exit;}
  // Rate limit BEFORE the SWR cache: cached answers still cost a request.
