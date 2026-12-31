@@ -775,8 +775,8 @@ main,.offer-layout,.offer-layout>*,.grid>*,.carousel>*,.topnav,.footer{min-width
 .search-btn{height:42px;padding:0 16px}
 @media(max-width:640px){.search-btn{height:40px;padding:0 13px}}
 
-.search-under{display:flex;align-items:center;gap:10px;margin-top:10px;max-width:760px}
-.hero .search-under{margin-left:auto;margin-right:auto}
+.search-under{display:flex;align-items:center;gap:10px;margin-top:10px;margin-bottom:24px;max-width:760px}
+.hero .search-under{margin-left:auto;margin-right:auto;margin-bottom:16px}
 .search-under .search-photo-under{margin-top:0;flex:none}
 .cat-marquee{flex:1 1 auto;min-width:0;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);touch-action:pan-x}
 .cat-track{display:flex;gap:8px;width:max-content;padding:2px 0;animation:cat-scroll 28s linear infinite;will-change:transform}
@@ -2013,7 +2013,7 @@ body,button,input,select,textarea,h1,h2,h3,h4,.price,.sec-head h2,.hero h1,.stor
 .locale-picker .flag-ico{display:block!important;width:18px;height:13px;border-radius:3px;object-fit:cover;flex:none}
 .locale-picker .locale-select [data-slot="trigger"]{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .locale-picker .locale-select [data-slot="value"]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
-.lang-popup{position:fixed;right:16px;bottom:16px;z-index:400;width:min(340px,calc(100vw - 24px));min-width:240px;min-height:120px;max-width:92vw;max-height:70vh;resize:both;overflow:auto;padding:16px 18px 14px;border-radius:20px;background:#17171d;color:#f5f5f7;border:1px solid #2c2c2e;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.lang-popup{position:fixed;right:16px;bottom:16px;z-index:400;width:min(340px,calc(100vw - 24px));min-width:240px;min-height:120px;max-width:92vw;max-height:70vh;resize:both;overflow:auto;padding:16px 18px 14px;border-radius:20px;background:#17171d;color:#f5f5f7;border:1px solid #2c2c2e;box-shadow:0 24px 60px rgba(0,0,0,.6);box-sizing:border-box}
 .lang-popup strong{font-size:16px}
 .lang-popup p{margin:6px 0 12px;color:#a1a1a6;font-size:13.5px;line-height:1.45}
 .lang-popup-actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -2027,7 +2027,7 @@ body,button,input,select,textarea,h1,h2,h3,h4,.price,.sec-head h2,.hero h1,.stor
  .locale-picker>.locale-select:last-child [data-slot="trigger"]{max-width:64px}
  .suggest{left:0;right:0}
  .suggest-item img{width:40px;height:40px}
- .lang-popup{right:12px;left:12px;bottom:12px;width:auto}
+ .lang-popup{right:12px;left:12px;bottom:12px;width:auto;box-sizing:border-box}
 }
 
 /* One-line selectors, small popup with visible buttons, centered store logos. HeroUI components (Select/Card/Button); only geometry/contrast here. */
@@ -2038,7 +2038,7 @@ body,button,input,select,textarea,h1,h2,h3,h4,.price,.sec-head h2,.hero h1,.stor
 .locale-picker .locale-select [data-slot="indicator"]{flex:none;position:static;width:12px;height:12px;opacity:.75}
 .locale-country{display:inline-flex;align-items:center;gap:5px;flex:none}
 .locale-picker .flag-ico{display:block;width:18px;height:13px;border-radius:3px;object-fit:cover;flex:none}
-.lang-popup{position:fixed;right:12px;bottom:12px;left:auto;z-index:400;width:min(300px,calc(100vw - 24px));min-width:0;min-height:0;max-width:calc(100vw - 24px);max-height:60vh;resize:both;overflow:auto;padding:12px 14px;border-radius:16px;background:#17171d;color:#f5f5f7;border:1px solid #2c2c2e;box-shadow:0 18px 44px rgba(0,0,0,.6)}
+.lang-popup{position:fixed;right:12px;bottom:12px;left:auto;z-index:400;width:min(300px,calc(100vw - 24px));min-width:0;min-height:0;max-width:calc(100vw - 24px);max-height:60vh;resize:both;overflow:auto;padding:12px 14px;border-radius:16px;background:#17171d;color:#f5f5f7;border:1px solid #2c2c2e;box-shadow:0 18px 44px rgba(0,0,0,.6);box-sizing:border-box}
 .lang-popup strong{font-size:14.5px}
 .lang-popup p{margin:4px 0 10px;color:#c7c7cc;font-size:13px;line-height:1.4}
 .lang-popup-actions{display:flex;gap:8px;flex-wrap:nowrap;align-items:center}
