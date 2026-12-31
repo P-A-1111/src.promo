@@ -413,11 +413,11 @@ func webpURL(u string, w int) string {
 	if u == "" || strings.HasPrefix(u, "/") || strings.Contains(u, ".svg") {
 		return u
 	}
-	// Shopinfo migrated VTEX -> Shopify; old VTEX image account is
-	// inactive (400 "Conta Inativa" on every photo). Serve the error
-	// placeholder directly instead of a broken converter URL.
-	if strings.Contains(u, "shopinfo.vteximg.com.br") {
-		return "https://static.palv.org/shop/image-error.webp"
+	// Shopinfo migrated VTEX -> Shopify; the old VTEX image account is
+	// inactive (400 "Conta Inativa" on every photo). Emit no image instead
+	// of a broken converter URL or a red error placeholder.
+	if deadImage(u) {
+		return ""
 	}
 	// API already returns signed p.palv.org URLs; wrapping those again
 	// (p.palv.org -> p.palv.org -> origin) broke product photos
@@ -429,10 +429,13 @@ func webpURL(u string, w int) string {
 	}
 	return "https://p.palv.org/?url=" + url.QueryEscape(u) + "&w=" + strconv.Itoa(w) + "&h=" + strconv.Itoa(w) + "&fit=cover&output=webp"
 }
+func deadImage(u string) bool { return strings.Contains(u, "shopinfo.vteximg.com.br") }
 func webpSrcSet(u string, widths ...int) string {
 	parts := make([]string, 0, len(widths))
 	for _, w := range widths {
-		parts = append(parts, webpURL(u, w)+" "+strconv.Itoa(w)+"w")
+		if v := webpURL(u, w); v != "" {
+			parts = append(parts, v+" "+strconv.Itoa(w)+"w")
+		}
 	}
 	return strings.Join(parts, ", ")
 }
@@ -443,7 +446,7 @@ func offerCardEager(upstream, lang string, o ssrOffer, eager bool) string {
 	b.WriteString(`<article><a href="`)
 	b.WriteString(html.EscapeString(safeHref(o.URL, "/")))
 	b.WriteString(`">`)
-	if img := safeURL(o.Image); img != "" {
+	if img := safeURL(o.Image); img != "" && !deadImage(img) {
 		b.WriteString(`<img src="`)
 		b.WriteString(html.EscapeString(webpURL(img, 360)))
 		b.WriteString(`" srcset="`)
@@ -451,9 +454,9 @@ func offerCardEager(upstream, lang string, o ssrOffer, eager bool) string {
 		b.WriteString(`" sizes="(max-width: 640px) 45vw, 270px" alt="`)
 		b.WriteString(html.EscapeString(truncateRunes(o.Title, 300)))
 		if eager {
-			b.WriteString(`" width="360" height="360" loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" onerror=`)
+			b.WriteString(`" width="360" height="360" loading="eager" fetchpriority="high" decoding="async" onerror=`)
 		} else {
-			b.WriteString(`" width="360" height="360" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror=`)
+			b.WriteString(`" width="360" height="360" loading="lazy" decoding="async" onerror=`)
 		}
 		b.WriteString(`"this.onerror=null;this.removeAttribute('srcset');this.src='https://static.palv.org/shop/image-error.webp';this.style.objectFit='contain';this.style.padding='16%';this.style.boxSizing='border-box'">`)
 	}
@@ -1406,7 +1409,7 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 				shown := 0
 				for _, src := range gallery {
 					u := safeURL(src)
-					if u == "" || shown >= 12 {
+					if u == "" || shown >= 12 || deadImage(u) {
 						continue
 					}
 					shown++
@@ -1414,7 +1417,7 @@ func ssrDealsHandler(upstream string, shell []byte) http.HandlerFunc {
 					if len(gallery) > 1 {
 						alt += " (" + strconv.Itoa(shown) + ")"
 					}
-					b.WriteString(`<img src="` + html.EscapeString(webpURL(u, 900)) + `" srcset="` + html.EscapeString(webpSrcSet(u, 360, 540, 720, 900)) + `" sizes="(max-width: 900px) 100vw, 560px" alt="` + html.EscapeString(alt) + `" width="900" height="900" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.removeAttribute('srcset');this.src='https://static.palv.org/shop/image-error.webp';this.style.objectFit='contain';this.style.padding='16%';this.style.boxSizing='border-box'">`)
+					b.WriteString(`<img src="` + html.EscapeString(webpURL(u, 900)) + `" srcset="` + html.EscapeString(webpSrcSet(u, 360, 540, 720, 900)) + `" sizes="(max-width: 900px) 100vw, 560px" alt="` + html.EscapeString(alt) + `" width="900" height="900" decoding="async" onerror="this.onerror=null;this.removeAttribute('srcset');this.src='https://static.palv.org/shop/image-error.webp';this.style.objectFit='contain';this.style.padding='16%';this.style.boxSizing='border-box'">`)
 				}
 				b.WriteString(`<p>` + html.EscapeString(truncateRunes(o.Merchant, 200)))
 				if o.Category != "" {
