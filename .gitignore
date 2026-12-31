@@ -9,3 +9,13 @@ dist-server/
 dist-deals/
 *.log
 .DS_Store
+
+# PHP engine runtime data and secrets
+php/data/
+php/google-merchant.json
+php/whop_sessions.json
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.bak*

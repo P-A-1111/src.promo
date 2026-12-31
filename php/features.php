@@ -2,17 +2,17 @@
 declare(strict_types=1);
 /* Photo/link search, real price-history signals and buying guides.
    No invented discounts, products or rankings: every claim below is
-   derived from rows SRC actually saw in partner feeds. */
+   derived from rows palv actually saw in partner feeds. */
 
 function price_signal(array $r): ?array {
-  if(!isset($GLOBALS['src_price_signal_cache']))$GLOBALS['src_price_signal_cache']=[];
-  $cache=&$GLOBALS['src_price_signal_cache'];
+  if(!isset($GLOBALS['palv_price_signal_cache']))$GLOBALS['palv_price_signal_cache']=[];
+  $cache=&$GLOBALS['palv_price_signal_cache'];
   $id = (int)($r['id'] ?? 0);
   if ($id <= 0 || !isset($r['price']) || $r['price'] === null) return null;
   if (array_key_exists($id, $cache)) return $cache[$id];
   $cur = (float)$r['price'];
-  if(isset($GLOBALS['src_price_history_raw'])&&array_key_exists($id,$GLOBALS['src_price_history_raw'])){
-    $rows=$GLOBALS['src_price_history_raw'][$id];
+  if(isset($GLOBALS['palv_price_history_raw'])&&array_key_exists($id,$GLOBALS['palv_price_history_raw'])){
+    $rows=$GLOBALS['palv_price_history_raw'][$id];
   } else {
   try {
     $st = db()->prepare("SELECT price,currency,seen_at FROM price_history WHERE offer_id=? AND price>0 ORDER BY seen_at ASC");
@@ -67,20 +67,20 @@ function price_signal(array $r): ?array {
    queries instead of one query per offer (N+1). price_signal() then
    runs its unchanged computation over the preloaded rows. */
 function price_signal_preload(array $rows): void {
-  if(!isset($GLOBALS['src_price_history_raw']))$GLOBALS['src_price_history_raw']=[];
+  if(!isset($GLOBALS['palv_price_history_raw']))$GLOBALS['palv_price_history_raw']=[];
   $ids=[];
   foreach($rows as $r){
     $id=(int)($r['id']??0);
     if($id>0&&isset($r['price'])&&$r['price']!==null
-      &&!array_key_exists($id,$GLOBALS['src_price_history_raw'])
-      &&!isset($GLOBALS['src_price_signal_cache'][$id]))$ids[$id]=1;
+      &&!array_key_exists($id,$GLOBALS['palv_price_history_raw'])
+      &&!isset($GLOBALS['palv_price_signal_cache'][$id]))$ids[$id]=1;
   }
   foreach(array_chunk(array_keys($ids),500) as $chunk){
-    foreach($chunk as $id)$GLOBALS['src_price_history_raw'][$id]=[];
+    foreach($chunk as $id)$GLOBALS['palv_price_history_raw'][$id]=[];
     try{
       $in=implode(',',array_map('intval',$chunk));
       foreach(db()->query("SELECT offer_id,price,currency,seen_at FROM price_history WHERE offer_id IN ($in) AND price>0 ORDER BY offer_id,seen_at ASC") as $h)
-        $GLOBALS['src_price_history_raw'][(int)$h['offer_id']][]=['price'=>$h['price'],'currency'=>$h['currency'],'seen_at'=>$h['seen_at']];
+        $GLOBALS['palv_price_history_raw'][(int)$h['offer_id']][]=['price'=>$h['price'],'currency'=>$h['currency'],'seen_at'=>$h['seen_at']];
     }catch(Throwable $e){}
   }
 }
@@ -89,7 +89,7 @@ function guide_definitions(): array {
     ['slug' => 'best-wireless-earbuds-under-50', 'title' => 'Best wireless earbuds under $50',
      'terms' => ['earbuds', 'earphones'], 'min' => 15, 'max' => 50,
      'exclude' => ['case', 'cover', 'replacement', 'tip', 'cable'],
-     'intro' => 'Wireless earbuds under $50 live or die on fit, battery claims and Bluetooth stability. The picks below come from current partner feeds, pass the SRC quality comb and sit inside the price cap at the last check. Store list prices do not decide the order.',
+     'intro' => 'Wireless earbuds under $50 live or die on fit, battery claims and Bluetooth stability. The picks below come from current partner feeds, pass the palv quality comb and sit inside the price cap at the last check. Store list prices do not decide the order.',
      'checks' => ['Battery life with the case, not only the buds', 'ANC strength and transparency mode', 'Codec support such as AAC or LDAC', 'Water resistance for training use']],
     ['slug' => 'best-smartwatches', 'title' => 'Best smartwatch deals',
      'terms' => ['smartwatch', 'smart watch', 'amoled watch', 'gps watch'], 'min' => 25, 'max' => 300,
@@ -154,7 +154,7 @@ function api_guides(): array {
     $body = $def['intro'] . "\n\n" .
       "How the shortlist is built: partner-feed products matching the category, priced between $" . $def['min'] .
       " and $" . $def['max'] . " at the last check, junk and accessories removed, duplicates collapsed, then ordered by current price. " .
-      "A store list-price discount never decides the order, and a real-drop badge appears only when SRC price history proves the drop.\n\n" .
+      "A store list-price discount never decides the order, and a real-drop badge appears only when palv price history proves the drop.\n\n" .
       "What to check before buying: " . implode('; ', $def['checks']) . ".\n\n" .
       "Prices, shipping and availability are confirmed at the store before payment. Offers refresh as partner feeds update, so a pick can leave the list when its price moves out of range.";
     $guides[] = ['slug' => $def['slug'], 'title' => $def['title'], 'body' => $body,
@@ -174,13 +174,13 @@ function api_guides(): array {
 
 /* ---------- safe public fetch (link search) ---------- */
 function public_host_ok(string $host): bool {
-  return src_public_ips($host) !== [];
+  return palv_public_ips($host) !== [];
 }
 
 function safe_fetch(string $url, int $maxBytes = 1500000, int $timeout = 12): ?array {
   $maxBytes = max(1024, min(8388608, $maxBytes));
-  $r = src_safe_http_fetch($url,
-    ['User-Agent: src.promo link search/1.0', 'Accept: text/html,application/xhtml+xml'],
+  $r = palv_safe_http_fetch($url,
+    ['User-Agent: palv.org link search/1.0', 'Accept: text/html,application/xhtml+xml'],
     max(1, min(30, $timeout)), $maxBytes);
   if ($r === null || $r['status'] < 200 || $r['status'] >= 300) return null;
   return ['url' => $r['url'], 'body' => $r['body'], 'content_type' => $r['content_type'], 'status' => $r['status']];
@@ -294,7 +294,7 @@ function ensure_image_columns(): void {
 }
 
 function image_fingerprint(string $bytes): ?array {
-  if (!function_exists('imagecreatefromstring') || !src_image_bytes_ok($bytes)) return null;
+  if (!function_exists('imagecreatefromstring') || !palv_image_bytes_ok($bytes)) return null;
   $im = @imagecreatefromstring($bytes);
   if (!$im) return null;
   $w = imagesx($im); $h = imagesy($im);
@@ -386,8 +386,8 @@ function catalog_fingerprints(int $limit = 220, string $ship = '', ?array &$scan
     $upd = db()->prepare("UPDATE offers SET img_hash=?,img_color=? WHERE id=?");
     foreach (array_slice($missing, 0, 24) as $r) {
       if (!valid_image_url($r['image'] ?? '')) continue;
-      $resp = src_safe_http_fetch((string)$r['image'],
-        ['User-Agent: src.promo photo search/1.0', 'Accept: image/jpeg,image/png;q=0.9'], 6, 4194304);
+      $resp = palv_safe_http_fetch((string)$r['image'],
+        ['User-Agent: palv.org photo search/1.0', 'Accept: image/jpeg,image/png;q=0.9'], 6, 4194304);
       if ($resp === null || $resp['status'] !== 200) continue;
       $fp = image_fingerprint($resp['body']);
       if ($fp) $upd->execute([$fp['hash'], implode(',', $fp['hist']), (int)$r['id']]);
@@ -465,7 +465,7 @@ function photo_search(string $bytes, string $ship = ''): array {
   if (function_exists('cap_merchant_rows')) $offers = cap_merchant_rows($offers);
   $offers = array_slice($offers, 0, 24);
   $completeNote=$offers
-    ? 'Matches are ranked by photo similarity against the SRC catalog. Brand and model are read from the matched listings, not guessed from the photo.'
+    ? 'Matches are ranked by photo similarity against the palv catalog. Brand and model are read from the matched listings, not guessed from the photo.'
     : 'No confident visual match was found among the candidates scanned. Nothing random was substituted; try a clearer product photo or the product name in search.';
   return ['method' => 'visual-similarity',
     'detected' => ['dominant_color' => $fp['color_hex'], 'width' => $fp['width'], 'height' => $fp['height']],
@@ -607,7 +607,7 @@ function visual_search_response(): array {
     if (!is_uploaded_file((string)($f['tmp_name'] ?? ''))) return ['error' => 'Upload failed. Try again.'];
     if (($f['size'] ?? 0) > 8 * 1024 * 1024) return ['error' => 'Photo is over 8 MB.'];
     $bytes = (string)@file_get_contents($f['tmp_name'], false, null, 0, 8388608);
-    if (!src_image_bytes_ok($bytes)) {
+    if (!palv_image_bytes_ok($bytes)) {
       return ['error' => 'Only JPG, PNG, WebP or GIF product photos up to 25 megapixels.'];
     }
     @unlink($f['tmp_name']); // photo is processed in memory, never stored
@@ -619,7 +619,7 @@ function visual_search_response(): array {
     return photo_search($bytes, $ship) + ['ship_country' => $ship !== '' ? $ship : null];
   }
   $input = [];
-  if ($method === 'POST') { $input = src_json_body(262144); if ($input === null) return ['error' => 'Invalid or oversized request.']; }
+  if ($method === 'POST') { $input = palv_json_body(262144); if ($input === null) return ['error' => 'Invalid or oversized request.']; }
   if ($method === 'POST' && is_array($input)) $ship = function_exists('visual_ship_country') ? visual_ship_country($input) : $ship;
   if ($method === 'POST' && is_array($input) && isset($input['dino_embedding'])) {
     $input['ship_country'] = $ship;
@@ -800,7 +800,7 @@ function offer_highlights(array $r): array {
 function offer_description(array $r): array {
   $stored = trim(html_entity_decode(strip_tags((string)($r['description'] ?? '')), ENT_QUOTES, 'UTF-8'));
   $stored = clean_utf8($stored);
-  $stored = trim(preg_replace('/\s*SRC is not the seller[^.]*\./i','',$stored));
+  $stored = trim(preg_replace('/\s*palv is not the seller[^.]*\./i','',$stored));
   $norm = fn($x) => preg_replace('/[^a-z0-9]+/', '', strtolower(clean_utf8((string)$x)));
   $isTitle = $norm($stored) !== '' && ($norm($stored) === $norm($r['title'] ?? '')
     || (function_exists('display_title') && $norm($stored) === $norm(display_title($r))));
@@ -839,9 +839,9 @@ function offer_description(array $r): array {
   }
   $signal = price_signal($r);
   if ($signal && !empty($signal['label']) && ($signal['kind'] ?? '') === 'lowest')
-    $parts[] = $signal['label'] . ' in SRC price tracking.';
+    $parts[] = $signal['label'] . ' in palv price tracking.';
   $parts[] = 'Final price, shipping and taxes are confirmed at checkout on ' . $merchant . '.';
-  return ['text' => implode(' ', $parts), 'source' => 'src-summary'];
+  return ['text' => implode(' ', $parts), 'source' => 'palv-summary'];
 }
 
 /* Lazily pull real detail (gallery/description/specs) from the source
@@ -854,6 +854,7 @@ function enrich_offer_detail(array $o): array {
   $hasSpecs = count(array_filter(array_keys(offer_specs($o)), fn($k) => !preg_match('/^categor/i', (string)$k))) >= 2;
   $checked = strtotime((string)($o['detail_checked_at'] ?? '')) ?: 0;
   // Crawlers never trigger a live fetch of the store page: bot offer
+  // crawls are what occupied every worker in the 2026-12-22 outage.
   // The scheduled video-sweep still enriches in the background.
   if (php_sapi_name() !== 'cli'
       && (trim((string)($_SERVER['HTTP_USER_AGENT'] ?? '')) === ''
@@ -862,7 +863,7 @@ function enrich_offer_detail(array $o): array {
   // One live enrich per offer at a time; twins serve the cached row.
   $enrichLock = null;
   if (php_sapi_name() !== 'cli') {
-    $enrichLock = @fopen(src_cache_dir() . '/enrich-' . (int)$o['id'] . '.lock', 'c');
+    $enrichLock = @fopen(palv_cache_dir() . '/enrich-' . (int)$o['id'] . '.lock', 'c');
     if ($enrichLock && !flock($enrichLock, LOCK_EX | LOCK_NB)) { fclose($enrichLock); return $o; }
     if (!api_rate_limit(30, 'enrich')) { if ($enrichLock) { flock($enrichLock, LOCK_UN); fclose($enrichLock); } return $o; }
   }
@@ -928,6 +929,7 @@ function showcase_pool_rows(string $ship = ''): array {
   }
   // Coarse gate only in SQL. hot_where_sql() adds ~80 instr(lower(title))
   // checks per row; over 3 pool queries on the full catalog that alone
+  // took 10s under load (2026-12-22) and hot timed out in the frontend.
   // Junk/commercial filtering still happens in PHP via showcase_ok()
   // before anything is displayed, exactly as before.
   $base = "SELECT o.*, COALESCE(c7.n,0) clicks7, COALESCE(ca.n,0) clicks_all
@@ -962,17 +964,18 @@ function showcase_pool_rows(string $ship = ''): array {
    it can never promote a weak offer over a proven one. */
 function hot_deals(array $f): array {
   $limit = min(50, max(1, (int)($f['limit'] ?? 24)));
-  $offset = src_offset($f['offset'] ?? 0, 1000);
+  $offset = palv_offset($f['offset'] ?? 0, 1000);
   $bucket = (int)floor(time() / 21600); // 6-hour rotation
+  // Personalized hot (Pietro 2026-12-22): only with analytics consent
   // (uid + interest cats + seen ids all come from the consented
   // on-device profile). Interest boosts matching offers, offers the
   // visitor already saw in hot are demoted so the row varies instead
   // of repeating the same set, and the rotation seed is per user per
   // 6-hour bucket. No consent = the plain public ranking, untouched.
   $uid = trim((string)($f['uid'] ?? ''));
-  $personal = $uid !== '' && function_exists('src_uid_valid') && src_uid_valid($uid)
-    && function_exists('src_analytics_consent') && src_analytics_consent()
-    && (!function_exists('src_uid_bind_check') || src_uid_bind_check($uid, false));
+  $personal = $uid !== '' && function_exists('palv_uid_valid') && palv_uid_valid($uid)
+    && function_exists('palv_analytics_consent') && palv_analytics_consent()
+    && (!function_exists('palv_uid_bind_check') || palv_uid_bind_check($uid, false));
   $interest = $personal ? array_values(array_filter(array_map(
     fn($c) => mb_strtolower(trim((string)$c)), explode(',', (string)($f['cats'] ?? ''))))) : [];
   $seenIds = $personal ? array_flip(array_filter(array_map('intval', explode(',', (string)($f['seen'] ?? ''))))) : [];
@@ -1023,10 +1026,11 @@ function hot_deals(array $f): array {
     $scored[] = [$score, ['id' => (int)$r['id']], $r, $baseScore];
   }
   usort($scored, fn($a, $b) => ($b[0] <=> $a[0]) ?: ((int)$a[2]['id'] <=> (int)$b[2]['id']));
+  // Quality cliff guard (Pietro 2026-12-21: hot deals bugado): in BR
   // the proven offers score ~2.3-2.8 while regional feed rows score
   // ~1.0, and the per-store caps in diversify pulled those weak rows
   // into the first blocks just to fill store variety (14 of 24 were
-  // Shopinfo/PCYES cases/power supplies at 10-15% off). Hot means proven:
+  // Shopinfo/PCYES gabinete/fonte at 10-15% off). Hot means proven:
   // nothing scoring under 60% of the best offer enters, however much
   // variety it would add. Weak rows stay in search/store pages.
   if ($scored) {
@@ -1042,6 +1046,7 @@ function hot_deals(array $f): array {
   // platform, and forcing 2/store only re-imports weak rows.
   // Only the blocks this page can show: diversifying the whole
   // ~3k pool for 24 cards took 11s under load and the frontend
+  // timed out ("Could not load offers", 2026-12-22). The head cap
   // keeps every offer that could reach these blocks; deeper
   // load-more offsets raise it. Order of the first blocks is
   // identical, diversify is deterministic from the head.
@@ -1265,7 +1270,7 @@ function recommendations(array $f): array {
   // deterministic trending ranking, deduped by id/title.
   $topUp = function (array $primary) use ($f): array {
     $limit = min(60, max(1, (int)($f['limit'] ?? 12)));
-    $offset = src_offset($f['offset'] ?? 0, 1000);
+    $offset = palv_offset($f['offset'] ?? 0, 1000);
     if (count($primary['offers'] ?? []) >= $limit) return $primary;
     $fb = $f; $fb['uid'] = ''; $fb['cats'] = ''; $fb['offset'] = $offset;
     $fb['limit'] = min(60, $limit + 13); $fb['_no_topup'] = 1;
@@ -1275,7 +1280,7 @@ function recommendations(array $f): array {
   $gorse = function_exists('gorse_recommendations') ? gorse_recommendations($f) : null;
   if ($gorse !== null) return !empty($f['_no_topup'])?$gorse:$topUp($gorse);
   $limit = min(60, max(1, (int)($f['limit'] ?? 12)));
-  $offset = src_offset($f['offset'] ?? 0, 1000);
+  $offset = palv_offset($f['offset'] ?? 0, 1000);
   $collect = min(120, $offset + $limit + 24);
   $cats = array_values(array_filter(array_map(
     fn($c) => preg_replace('/[^a-z0-9 ]/', '', strtolower(trim((string)$c))),
@@ -1441,7 +1446,7 @@ function search_offers_sqlite(array $f): array {
   $q = trim((string)($f['q'] ?? ''));
   $limit = min(50, max(1, (int)($f['limit'] ?? 24)));
   $sort = (string)($f['sort'] ?? 'recommended');
-  $offset = src_offset($f['offset'] ?? 0, 1000);
+  $offset = palv_offset($f['offset'] ?? 0, 1000);
   $suggestions = ['wireless earbuds', 'smartwatch', 'laptop', 'robot vacuum', 'drone', 'headphones'];
   $tokens = search_tokens($q);
   if (!$tokens) {
@@ -1450,7 +1455,7 @@ function search_offers_sqlite(array $f): array {
   }
   $run = function () use ($tokens, $q, $limit, $offset, $sort, $f) {
     $likes = []; $args = [];
-    foreach (array_slice($tokens, 0, 8) as $t) { $likes[] = "(lower(title) LIKE ? ESCAPE '\\' OR lower(category) LIKE ? ESCAPE '\\' OR lower(brand) LIKE ? ESCAPE '\\')"; $pat = src_like_pattern($t); array_push($args, $pat, $pat, $pat); }
+    foreach (array_slice($tokens, 0, 8) as $t) { $likes[] = "(lower(title) LIKE ? ESCAPE '\\' OR lower(category) LIKE ? ESCAPE '\\' OR lower(brand) LIKE ? ESCAPE '\\')"; $pat = palv_like_pattern($t); array_push($args, $pat, $pat, $pat); }
     $type = !empty($f['type']) ? " AND type='" . preg_replace('/[^a-z]/', '', (string)$f['type']) . "'" : '';
     $st = db()->prepare("SELECT * FROM offers WHERE demo=0$type AND " . availability_where_sql() . " AND (" . implode(' OR ', $likes) . ") ORDER BY updated_at DESC LIMIT 400");
     $st->execute($args);
@@ -1518,7 +1523,7 @@ function search_offers_sqlite(array $f): array {
       : 'No relevant offers for that keyword yet. Nothing random was substituted.'];
 }
 
-/* ---------- store pages /stores/{store} ----------
+/* ---------- store pages /stores/{loja} ----------
    One page per merchant in the local catalog: best right now (same
    rank score as hot deals), biggest store discounts, trending by real
    feed orders, real coupons only, and sale events only inside their
@@ -1600,12 +1605,12 @@ function api_store(string $slugIn, array $f): array {
   $labels=['audio'=>'Audio','watches'=>'Watches','gaming'=>'Gaming','beauty'=>'Beauty','sports'=>'Sports','cameras-drones'=>'Cameras & drones','home'=>'Home','electronics'=>'Electronics','tools'=>'Tools','fashion'=>'Fashion'];
   foreach ($cats as $c => $n) { $catOut[] = ['slug' => slug($c), 'label' => $labels[$c] ?? $catLabels[$c] ?? ucfirst($c), 'offers' => $n]; if (count($catOut) >= 8) break; }
   $limit = min(50, max(1, (int)($f['limit'] ?? 24)));
-  $offset = src_offset($f['offset'] ?? 0, 1000);
+  $offset = palv_offset($f['offset'] ?? 0, 1000);
   $page = array_map('api_offer_row', array_slice($best, $offset, $limit));
   $coupons = function_exists('api_coupons') ? array_values(array_filter(api_coupons(['merchant' => $merchant, 'limit' => 50]),
     fn($c) => slug((string)($c['merchant'] ?? '')) === $slugIn && !empty($c['code']))) : [];
   return [
-    'store' => ['name' => $merchant, 'slug' => $slugIn, 'url' => 'https://src.promo/stores/' . $slugIn,
+    'store' => ['name' => $merchant, 'slug' => $slugIn, 'url' => 'https://palv.org/stores/' . $slugIn,
       'offers' => count($rows), 'categories' => $catOut,
       'max_discount_percent' => $discount ? store_discount_percent($discount[0]) : 0,
       'trending' => count($trending),

@@ -51,10 +51,12 @@ function display_title(array $r): string {
   return short_title_rule($r);
 }
 
-/* Ranking note: real history drop > store discount (capped) > clicks >
+/* Ranking nota: real history drop > store discount (capped) > clicks >
    price band that actually sells > title quality > recency.
    Junk / fake-discount listings are penalised, never boosted. */
-
+/* Bigger, well-known platforms first in the showcase (Pietro
+   2026-12-21): a bounded boost by merchant recognition, never an
+   invented offer and never enough to rescue a weak row. */
 function merchant_fame_boost(string $merchant): float {
   $m = strtolower($merchant);
   foreach (['aliexpress' => 0.34, 'amazon' => 0.34, 'shopee' => 0.3, 'shein' => 0.28,
@@ -174,7 +176,7 @@ function ts_synonyms(string $collection): void {
     ['caixa de som', 'speaker'],
   ];
   foreach ($sets as $i => $syn) {
-    ts_http('PUT', '/collections/' . $collection . '/synonyms/src-' . $i, ['synonyms' => $syn]);
+    ts_http('PUT', '/collections/' . $collection . '/synonyms/palv-' . $i, ['synonyms' => $syn]);
   }
 }
 
@@ -183,7 +185,7 @@ function ts_synonyms(string $collection): void {
 function ts_sync(): array {
   $cfg = ts_cfg();
   if ($cfg['key'] === '') return ['typesense', 'skipped: TYPESENSE_API_KEY not set', 0];
-  $lock = @fopen(src_cache_dir() . '/src-ts-sync.lock', 'c');
+  $lock = @fopen(palv_cache_dir() . '/palv-ts-sync.lock', 'c');
   if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) return ['typesense', 'skipped: reindex already running', 0];
   try { return ts_sync_locked(); }
   finally { if ($lock) { flock($lock, LOCK_UN); fclose($lock); } }
@@ -254,18 +256,61 @@ function ts_sync_locked(): array {
   return ['typesense', 'ok indexed=' . $ok . ' collection=' . $name, $ok];
 }
 
+function ts_fetch_search_hits(array $params, int $offset, int $wanted): ?array {
+  $wanted = min(1000, max(1, $wanted));
+  $hits = []; $found = 0; $cursor = max(0, $offset); $first = true; $partial = false; $complete = false;
+  while (count($hits) < $wanted) {
+    $batch = min(250, $wanted - count($hits));
+    // Offset pagination only: sending page=1 together with offset makes
+    // Typesense 29 ignore the offset and repeat the first batch on every
+    // loop, so any window above 250 hits was filled with duplicates.
+    $page = $params; $page['offset'] = $cursor; $page['per_page'] = $batch; unset($page['page']);
+    $res = ts_http('GET', '/collections/offers/documents/search?' . http_build_query($page), null, 3);
+    if (!$res || $res['status'] !== 200 || !is_array($res['json'])) {
+      if ($first) return null;
+      $partial = true;
+      break;
+    }
+    if ($first) { $found = (int)($res['json']['found'] ?? 0); $first = false; }
+    $batchHits = $res['json']['hits'] ?? [];
+    if (!is_array($batchHits) || !$batchHits) {
+      if ($cursor < $found) $partial = true;
+      else $complete = true;
+      break;
+    }
+    foreach ($batchHits as $hit) $hits[] = $hit;
+    $got = count($batchHits);
+    $cursor += $got;
+    if ($cursor >= $found) { $complete = true; break; }
+    if ($got < $batch) { $partial = true; break; }
+  }
+  return ['hits' => $hits, 'found' => $found, 'partial' => $partial, 'complete' => $complete];
+}
+
 function ts_search_offers(array $f, bool $suggest = false): ?array {
   $q = trim((string)($f['q'] ?? ''));
   $tokens = search_tokens($q);
   if (!$tokens) return null;
-  $limit = $suggest ? 6 : min(50, max(1, (int)($f['limit'] ?? 24)));
-  $offset = $suggest ? 0 : src_offset($f['offset'] ?? 0, 1000);
+  $limit = $suggest ? 6 : (isset($f['_candidate_limit'])
+    ? min(1000, max(1, (int)$f['_candidate_limit']))
+    : min(50, max(1, (int)($f['limit'] ?? 24))));
+  $offset = $suggest ? 0 : max(0, (int)($f['offset'] ?? 0));
   $sort = (string)($f['sort'] ?? 'recommended');
   $sortBy = $sort === 'price' ? 'price:asc'
     : (($sort === 'discount' || $sort === 'offers') ? 'discount:desc,_text_match:desc'
     : '_text_match:desc,rank_score:desc');
-  $type = !empty($f['type']) ? preg_replace('/[^a-z]/', '', (string)$f['type']) : '';
+  $type = !empty($f['type']) ? strtolower((string)preg_replace('/[^a-z]/i', '', (string)$f['type'])) : '';
   $ship = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string)($f['ship_country'] ?? $f['country_code'] ?? '')), 0, 2));
+  $category = trim((string)($f['category'] ?? ''));
+  $phrase = strtolower($q);
+  $deviceQuery = preg_match('/\b(iphone|galaxy|pixel|smartphone|phone|ipad|tablet|laptop|macbook)\b/', $phrase)
+    && !preg_match('/\b(cable|case|charger|controller|gamepad|cover|stand|holder|adapter)\b/', $phrase);
+  // Device queries report the post-filter total, so every page must read the
+  // same candidate window. The public pipeline always asks for offset 0 and a
+  // window of up to 1,000 hits here; the requested page is sliced later from
+  // the blended list, so total stays fixed while the offset changes.
+  $fixedDeviceWindow = $deviceQuery && !$suggest && isset($f['_candidate_limit']);
+  if ($fixedDeviceWindow) { $offset = 0; $limit = 1000; }
   $filter = 'quality:=true && price:>=15' . ($type ? ' && type:=' . $type : '')
     . ($ship !== '' ? ' && country:=[global,' . strtolower($ship) . ']' : '');
   $genericTopic = (bool)preg_match('/\b(tech|technology|electronics|audio|gaming|beauty|sports)\b/', strtolower($q));
@@ -285,73 +330,129 @@ function ts_search_offers(array $f, bool $suggest = false): ?array {
     'prioritize_token_position' => 'true',
     'filter_by' => $filter,
     'sort_by' => $sortBy,
-    'per_page' => $limit + 36, // headroom for dedupe/accessory/topic guard
-    'page' => 1,
+    'per_page' => min(250, $limit + 36), // headroom for dedupe/accessory/topic guard
     'offset' => $offset,
   ];
   if ($genericTopic) {
     // One query per expanded keyword, merged by rank: a single
     // multi-word Typesense query behaves like AND and returns ~nothing.
     $hits = []; $found = 0; $seenIds = [];
+    $sumFound = 0; $fetchedCount = 0; $maxTokenFound = 0;
+    $allTokenResultsComplete = true; $partial = false;
+    // The per-token read window grows with the requested offset so later
+    // pages can be filled. The announced total, however, must not depend on
+    // that window: the dedupe ratio is estimated from a fixed sample (the
+    // first $samplePerToken hits of every token, the same sample page 0
+    // reads), otherwise the total shown would change as the visitor pages
+    // down (sports US 890 at offset 0 vs 869 at offset 96).
+    $samplePerToken = $suggest ? 4 : min(1000, max(1, (int)ceil(124 / max(1, count($tokens)))));
+    $sampleIds = []; $sampleFetched = 0;
+    // Every page reads the same fixed window per token (the whole accessible
+    // cap split across the tokens). A window that grew with the offset pulled
+    // new hits into the union and re-sorted it, pushing items already shown
+    // on earlier pages further down, so the same offer came back on a later
+    // page (sports US: 474 items, 414 unique). With a fixed window the union
+    // and its order are the same on every page and each page is a slice of it.
+    $perToken = $suggest ? 4 : min(1000, max(12, (int)ceil(1000 / max(1, count($tokens)))));
     foreach ($tokens as $tok) {
       $tp = $params; $tp['q'] = $tok; $tp['offset'] = 0;
-      $tp['per_page'] = $suggest ? 4 : max(12, (int)ceil(($limit + $offset + 24) / 2));
-      $tr = ts_http('GET', '/collections/offers/documents/search?' . http_build_query($tp), null, 3);
-      if (!$tr || $tr['status'] !== 200 || !is_array($tr['json'])) continue;
-      $found += (int)($tr['json']['found'] ?? 0);
-      foreach (($tr['json']['hits'] ?? []) as $h) {
+      $tr = ts_fetch_search_hits($tp, 0, $perToken);
+      if (!$tr) { $allTokenResultsComplete = false; $partial = true; continue; }
+      if (!empty($tr['partial'])) { $allTokenResultsComplete = false; $partial = true; }
+      if (empty($tr['complete'])) $allTokenResultsComplete = false;
+      $tokenFound = (int)$tr['found'];
+      $tokenFetched = count($tr['hits']);
+      $sumFound += $tokenFound;
+      $fetchedCount += $tokenFetched;
+      $maxTokenFound = max($maxTokenFound, $tokenFound);
+      if ($tokenFetched < $tokenFound) $allTokenResultsComplete = false;
+      foreach ($tr['hits'] as $h) {
         $id = (int)$h['document']['id'];
         if (isset($seenIds[$id])) continue;
         $seenIds[$id] = 1; $hits[] = $h;
       }
+      foreach (array_slice($tr['hits'], 0, $samplePerToken) as $h) {
+        $sampleFetched++;
+        $sampleIds[(int)$h['document']['id']] = 1;
+      }
     }
-    usort($hits, fn($a, $b) => (($b['document']['rank_score'] ?? 0) <=> ($a['document']['rank_score'] ?? 0)));
+    // `found` is per-token in Typesense, while results are a deduplicated
+    // union. Use its exact size when all token result sets were fetched;
+    // otherwise estimate the unseen union from the observed overlap of the
+    // fixed sample and keep each token's reported count as a lower bound.
+    $uniqueFound = count($seenIds);
+    $sampleUnique = count($sampleIds);
+    $estimate = $sampleFetched > 0 ? (int)ceil($sumFound * $sampleUnique / $sampleFetched) : 0;
+    if ($allTokenResultsComplete && $sampleFetched >= $fetchedCount) $found = $uniqueFound;
+    else $found = max($uniqueFound, $maxTokenFound, $estimate);
+    usort($hits, fn($a, $b) => ((($b['document']['rank_score'] ?? 0) <=> ($a['document']['rank_score'] ?? 0)))
+      ?: ((int)$a['document']['id'] <=> (int)$b['document']['id']));
     $hits = array_slice($hits, $offset);
+    $complete = $allTokenResultsComplete && !$partial;
   } else {
-    $res = ts_http('GET', '/collections/offers/documents/search?' . http_build_query($params), null, 3);
-    if (!$res || $res['status'] !== 200 || !is_array($res['json'])) return null;
-    $hits = $res['json']['hits'] ?? [];
-    $found = (int)($res['json']['found'] ?? 0);
+    $res = ts_fetch_search_hits($params, $offset, min(1000, $limit + 36));
+    if (!$res) return null;
+    $hits = $res['hits'];
+    $found = (int)$res['found'];
+    $partial = !empty($res['partial']);
+    $complete = !empty($res['complete']);
   }
-  if (!$hits) return ['query' => $q, 'offers' => [], 'total' => 0, 'offset' => $offset,
-    'has_more' => false, 'engine' => 'typesense',
-    'suggestions' => ['wireless earbuds', 'smartwatch', 'laptop', 'robot vacuum', 'drone', 'headphones'],
-    'note' => 'No relevant offers for that keyword yet. Nothing random was substituted.'];
+  if (!$hits) {
+    $partialEmpty = $partial && $found > 0;
+    return ['query' => $q, 'offers' => [], 'total' => $partialEmpty ? $found : 0, 'offset' => $offset,
+      'has_more' => false, 'partial' => $partial, 'truncated' => $partialEmpty,
+      '_complete' => $partialEmpty ? false : $complete, '_offers_limited' => false,
+      '_valid_beyond' => 0,
+      'engine' => 'typesense',
+      'suggestions' => ['wireless earbuds', 'smartwatch', 'laptop', 'robot vacuum', 'drone', 'headphones'],
+      'note' => $partialEmpty ? search_note('partial', $f['lang'] ?? null) : search_note('no_results', $f['lang'] ?? null)];
+  }
   $ids = array_map(fn($h) => (int)$h['document']['id'], $hits);
   $in = implode(',', array_map('intval', $ids));
   $byId = [];
   foreach (db()->query("SELECT * FROM offers WHERE id IN ($in) AND demo=0 AND COALESCE(NULLIF(lower(availability),''),'unknown') NOT IN ('out_of_stock','discontinued','stale')") as $r) $byId[(int)$r['id']] = $r;
-  $phrase = strtolower($q);
-  $deviceQuery = preg_match('/\b(iphone|galaxy|pixel|smartphone|phone|ipad|tablet|laptop|macbook)\b/', $phrase)
-    && !preg_match('/\b(cable|case|charger|controller|gamepad|cover|stand|holder|adapter)\b/', $phrase);
-  $offers = []; $seen = [];
-  foreach ($hits as $h) {
+  $offers = []; $seen = []; $offersLimited = false; $validBeyond = 0;
+  foreach ($hits as $hitIndex => $h) {
     $r = $byId[(int)$h['document']['id']] ?? null;
     if (!$r) continue;
     if (($r['type'] ?? 'product') === 'product' && !quality_ok((string)$r['title'], $r['price'], $r['old_price'])) continue;
+    if ($type !== '' && stripos((string)($r['type'] ?? 'product'), $type) === false) continue;
     if ($ship !== '' && function_exists('country_ok') && !country_ok($r, $ship)) continue;
+    if ($category !== '' && stripos((string)($r['category'] ?? ''), $category) === false) continue;
     if (function_exists('search_topic_guard') && !search_topic_guard($q, $r)) continue;
     // "iphone" must not surface cables/controllers as the product.
     if ($deviceQuery && preg_match('/\b(cable|charging cable|phone case|case cover|controller|gamepad|gamepads|joystick|charger|charging|power bank|screen protector|holder|stand|adapter|rig|trigger|for iphone|for galaxy|for pixel|compatible with)\b/i', (string)$r['title'])) continue;
     $k = preg_replace('/[^a-z0-9]+/', '', substr(strtolower((string)$r['title']), 0, 70));
     if (isset($seen[$k])) continue;
     $seen[$k] = 1;
+    // One offer that passes every filter after the requested limit was
+    // already filled tells the caller the pool does not end here: the window
+    // is what cut it. Stop at the first one to keep the loop short.
+    if (count($offers) >= $limit) { $validBeyond = 1; break; }
     $row = api_offer_row($r);
     $row['rank_score'] = $h['document']['rank_score'] ?? null;
     $offers[] = $row;
-    if (count($offers) >= $limit) break;
   }
+  $offersLimited = $validBeyond > 0;
   return ['query' => $q, 'offers' => $offers, 'total' => $deviceQuery ? count($offers) : max($found, count($offers)),
     'offset' => $offset, 'has_more' => ($offset + count($offers)) < $found,
+    'partial' => $partial, 'truncated' => $partial,
+    '_complete' => $complete, '_offers_limited' => $offersLimited,
+    '_valid_beyond' => $validBeyond,
+    '_device_cut' => $fixedDeviceWindow && $found > count($hits),
+    // Generic topics read one fixed window per token (the same on every
+    // page), so a non-partial read is already the widest pool this search
+    // can reach: no later page can grow the union, and reaching its end is
+    // final (closes with the partial note instead of an extra empty page).
+    '_window_final' => $genericTopic && !$partial,
     'engine' => 'typesense', 'suggestions' => $offers ? [] : ['wireless earbuds', 'smartwatch', 'laptop'],
-    'note' => $offers ? 'Results match the keyword in title, brand or category.' : 'No relevant offers for that keyword yet. Nothing random was substituted.'];
+    'note' => $offers ? search_note('found', $f['lang'] ?? null) : search_note('no_results', $f['lang'] ?? null)];
 }
 
-/* Public search entry: Typesense first, SQLite keyword search as
-   fallback, AliExpress realtime only when the catalog is thin. */
-function search_offers(array $f): array {
+/* Keyword engine shared by the public API and MCP, with realtime refresh
+   only on an ordinary first-page search when the catalog is thin. */
+function search_offers_keyword(array $f): array {
   $q = trim((string)($f['q'] ?? ''));
-  if ($q !== '' && function_exists('translate_query_live')) { $en = translate_query_live($q); if ($en !== $q) { $f['q'] = $en; $q = $en; } }
   if (!search_tokens($q)) return search_offers_sqlite($f);
   $ts = ts_search_offers($f);
   if ($ts !== null) {
@@ -360,10 +461,78 @@ function search_offers(array $f): array {
       $ts2 = ts_search_offers($f);
       if ($ts2 !== null && $ts2['total'] > $ts['total']) $ts = $ts2;
     }
-    return empty($f['_no_semantic']) && function_exists('semantic_blend_search') ? semantic_blend_search($ts, $f) : $ts;
+    return $ts;
   }
-  $sqlite = search_offers_sqlite($f);
-  return empty($f['_no_semantic']) && function_exists('semantic_blend_search') ? semantic_blend_search($sqlite, $f) : $sqlite;
+  return search_offers_sqlite($f);
+}
+
+/* Public search entry: both API and MCP use this same Typesense/SQLite
+   plus semantic pipeline. Semantic pages are slices of one stable ranked
+   candidate window, rather than a keyword-only query after page one. */
+function search_offers(array $f): array {
+  unset($f['_candidate_limit']); // never trust a caller-supplied internal window
+  if (isset($f['type']) && is_scalar($f['type'])) {
+    $type = strtolower((string)preg_replace('/[^a-z]/i', '', (string)$f['type']));
+    if ($type === '') unset($f['type']); else $f['type'] = $type;
+  }
+  if (isset($f['category']) && is_scalar($f['category'])) {
+    $category = trim(mb_substr((string)$f['category'], 0, 80));
+    if ($category === '') unset($f['category']); else $f['category'] = $category;
+  }
+  $hasShip = trim((string)($f['ship_country'] ?? '')) !== '' || trim((string)($f['country_code'] ?? '')) !== '';
+  if (!$hasShip && isset($f['country']) && is_scalar($f['country']) && trim((string)$f['country']) !== '') {
+    $country = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', (string)$f['country']), 0, 2));
+    if (strlen($country) === 2 && isset(locale_countries()[$country])) $f['ship_country'] = $country;
+  }
+  $q = trim((string)($f['q'] ?? ''));
+  if ($q !== '' && function_exists('translate_query_live')) {
+    $en = translate_query_live($q);
+    if ($en !== $q) { $f['q'] = $en; $q = $en; }
+  }
+  $limit = min(50, max(1, (int)($f['limit'] ?? 24)));
+  $offset = max(0, (int)($f['offset'] ?? 0));
+  $f['limit'] = $limit; $f['offset'] = $offset;
+  if (empty($f['_no_semantic']) && function_exists('semantic_blend_search') && search_tokens($q)) {
+    $candidateLimit = min(1000, max(100, $offset + $limit));
+    $candidateF = $f;
+    $candidateF['limit'] = $candidateLimit;
+    $candidateF['offset'] = 0;
+    $candidateF['_candidate_limit'] = $candidateLimit;
+    if ($offset > 0) $candidateF['_no_realtime'] = 1;
+    else unset($candidateF['_no_realtime']);
+    $result = search_offers_keyword($candidateF);
+    $result['_candidate_window_limit'] = $candidateLimit;
+    $blended = semantic_blend_search($result, $f);
+    // The page reached the end of the accessible pool inside a read window
+    // that did not cover every announced hit. Confirm once with the widest
+    // window that still fits the accessible cap (up to 1,000 hits, or the
+    // announced total when smaller): only a complete read (or the 1,000-hit
+    // window) proves the next page can only be empty, because filters can
+    // drop hits inside a narrow window while valid offers still exist beyond
+    // it. If the pool grows, the page keeps has_more=true and the next page
+    // delivers the new offers; if it really ends here (white US 765/800,
+    // home US 490/586), the last page with offers already closes the list
+    // (has_more=false, truncated=true and the partial note) instead of an
+    // extra empty click.
+    if (!empty($blended['_pool_tail'])) {
+      $announced = (int)($blended['total'] ?? 0);
+      $wider = min(1000, max(100, (int)($blended['offset'] ?? 0) + count($blended['offers'] ?? []) + $limit, $announced));
+      if ($wider > $candidateLimit) {
+        $candidateF['limit'] = $wider;
+        $candidateF['_candidate_limit'] = $wider;
+        $result2 = search_offers_keyword($candidateF);
+        $result2['_candidate_window_limit'] = $wider;
+        $result2['_confirm_read'] = true;
+        $blended = semantic_blend_search($result2, $f);
+      }
+    }
+    unset($blended['_candidate_window_limit'], $blended['_complete'], $blended['_offers_limited'], $blended['_device_cut'], $blended['_pool_tail'], $blended['_confirm_read'], $blended['_valid_beyond'], $blended['_window_final']);
+    return $blended;
+  }
+  $out = search_offers_keyword($f);
+  if (!isset($out['truncated'])) $out['truncated'] = false;
+  unset($out['_complete'], $out['_offers_limited'], $out['_device_cut'], $out['_valid_beyond'], $out['_window_final']);
+  return $out;
 }
 
 function suggest_offers(array $f): array {
@@ -375,6 +544,22 @@ function suggest_offers(array $f): array {
   if ($src === null) {
     $src = search_offers_sqlite(['q' => $q, 'limit' => 6, 'ship_country' => $f['ship_country'] ?? ''])['offers'] ?? [];
   }
+  if (empty($src) && mb_strlen($q) >= 5 && function_exists('db')) {
+    // Typo tolerance when Typesense is down (Humidifer -> humidifier):
+    // whole-word search misses it, so match a title prefix directly.
+    try {
+      $prefix = mb_strtolower(mb_substr(trim(preg_split('/\s+/', $q)[0]), 0, max(5, mb_strlen($q) - 2)));
+      $st = db()->prepare("SELECT * FROM offers WHERE demo=0 AND type='product' AND " . availability_where_sql() . " AND lower(title) LIKE ? ORDER BY updated_at DESC LIMIT 24");
+      $st->execute(['%' . $prefix . '%']);
+      $src = [];
+      foreach ($st->fetchAll() as $r) {
+        if (!quality_ok((string)$r['title'], $r['price'], $r['old_price'])) continue;
+        $src[] = api_offer_row($r);
+        if (count($src) >= 6) break;
+      }
+    } catch (Throwable $e) { $src = []; }
+  }
+  usort($src, fn($a,$b) => (!empty($b['is_src_store'])?1:0) <=> (!empty($a['is_src_store'])?1:0));
   $out = [];
   foreach (array_slice($src, 0, 6) as $o) {
     $out[] = ['id' => $o['id'], 'title' => $o['title'], 'image' => $o['image'],

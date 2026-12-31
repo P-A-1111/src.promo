@@ -1,8 +1,19 @@
 <?php
-function src_translated_languages():array{
+/* Country -> language algorithm for palv.org / Merchant (Pietro 2026-12-23).
+   A country is kept when at least one of its official/main languages is
+   one of the site's 15 LibreTranslate languages, or when it is a proven
+   exception that already works (UA AE KZ US). One language covers many
+   countries (es -> Spain + Spanish-speaking Latin America, ar -> the
+   Arabic-speaking Middle East/North Africa, en/fr/pt likewise), which is
+   why 15 languages keep 76 of the 103 configured Merchant countries.
+   This decides targeting only: it never invents shipping cost, currency
+   or content language. Currency/shipping stay in merchant.php targets,
+   which only submit offers whose feed country+currency really match. */
+
+function palv_translated_languages():array{
  return ['en','pt','es','fr','de','it','ja','ko','zh','ar','hi','ru','tr','nl','pl'];
 }
-function src_country_exceptions():array{
+function palv_country_exceptions():array{
  /* Already working in Merchant even where the main language is not
     translated (UA uk, KZ kk) or kept as proven markets (AE, US). */
  return ['UA','AE','KZ','US'];
@@ -12,7 +23,7 @@ function src_country_exceptions():array{
    Main language first. Widely spoken but non-official languages are
    left out on purpose (e.g. MY ms only, IL he only) so the decision
    stays explainable. */
-function src_country_languages():array{
+function palv_country_languages():array{
  return [
   'AE'=>['ar'],'AO'=>['pt'],'AR'=>['es'],'AT'=>['de'],'AU'=>['en'],
   'BE'=>['nl','fr','de'],'BH'=>['ar'],'BR'=>['pt'],'BY'=>['be','ru'],
@@ -50,22 +61,22 @@ function src_country_languages():array{
  ];
 }
 /* Countries configured in Merchant before the language cleanup. */
-function src_merchant_configured_countries():array{
+function palv_merchant_configured_countries():array{
  return ['AE','AO','AR','AT','AU','BE','BH','BR','BY','CA','CH','CI','CL','CM','CO','CR','CY','DE','DO','DZ','EC','EG','ES','FR','GB','GH','GT','HK','IE','IN','IT','JO','JP','KE','KR','KW','KZ','LB','LI','LU','MA','MG','MT','MU','MX','MZ','NG','NI','NL','NZ','OM','PA','PE','PH','PK','PL','PR','PT','PY','RU','SA','SG','SN','SV','TN','TR','TW','TZ','UA','UG','US','UY','VE','ZA','ZM','ZW',
  'BD','BG','CZ','DK','EE','ET','FI','GE','GR','HR','HU','ID','IL','KH','LK','LT','LV','MM','MY','NO','NP','RO','SE','SK','TH','UZ','VN'];
 }
 /* Decide one country. Returns keep bool, matched translated language
    (first official/main language the site translates), all languages
    and a human reason. Unknown country: removed, reason says why. */
-function src_country_decision(string $cc):array{
+function palv_country_decision(string $cc):array{
  $cc=strtoupper(trim($cc));
- $langs=src_country_languages()[$cc]??null;
+ $langs=palv_country_languages()[$cc]??null;
  if($langs===null)return ['country'=>$cc,'keep'=>false,'language'=>null,'languages'=>[],
    'reason'=>'unknown country, no language mapping'];
- $translated=src_translated_languages();
+ $translated=palv_translated_languages();
  $matched=null;
  foreach($langs as $l){if(in_array($l,$translated,true)){$matched=$l;break;}}
- if(in_array($cc,src_country_exceptions(),true))
+ if(in_array($cc,palv_country_exceptions(),true))
   return ['country'=>$cc,'keep'=>true,'language'=>$matched,'languages'=>$langs,
    'reason'=>'proven exception already working in Merchant'.
      ($matched?' (also translated: '.$matched.')':' (main language '.implode('/',$langs).' not translated)')];
@@ -76,17 +87,17 @@ function src_country_decision(string $cc):array{
   'reason'=>'official/main language '.implode('/',$langs).' is not among the 15 translated languages'];
 }
 /* Reconciled decision list for a configured set (default: Merchant 103). */
-function src_country_decisions(?array $configured=null):array{
- $configured=$configured??src_merchant_configured_countries();
+function palv_country_decisions(?array $configured=null):array{
+ $configured=$configured??palv_merchant_configured_countries();
  $out=['configured'=>count($configured),'kept'=>[],'removed'=>[],'decisions'=>[]];
  foreach($configured as $cc){
-  $d=src_country_decision($cc);
+  $d=palv_country_decision($cc);
   $out['decisions'][$d['country']]=$d;
   if($d['keep'])$out['kept'][]=$d['country'];else $out['removed'][]=$d['country'];
  }
  sort($out['kept']);sort($out['removed']);
  return $out;
 }
-function src_kept_countries(?array $configured=null):array{
- return src_country_decisions($configured)['kept'];
+function palv_kept_countries(?array $configured=null):array{
+ return palv_country_decisions($configured)['kept'];
 }

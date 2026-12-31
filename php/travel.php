@@ -21,15 +21,36 @@ function tp_missing():array{
   if($c['trs']==='')$m[]='TRAVELPAYOUTS_TRS';
   return $m;
 }
+function tp_valid_iso_date(string $iso):bool{
+  return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/',$iso,$m)===1&&checkdate((int)$m[2],(int)$m[3],(int)$m[1]);
+}
+function tp_travel_dates_valid(string $type,array $p):bool{
+  $pairs=match($type){
+    'flights'=>[['departure','return',false]],
+    'hotels'=>[['checkin','checkout',true]],
+    'cars'=>[['pickup','dropoff',true],['checkin','checkout',true]],
+    default=>[],
+  };
+  foreach($pairs as [$startKey,$endKey,$optional]){
+    $start=trim((string)($p[$startKey]??''));$end=trim((string)($p[$endKey]??''));
+    if($start!==''&&!tp_valid_iso_date($start))return false;
+    if($end!==''&&!tp_valid_iso_date($end))return false;
+    if($start!==''&&$end!==''&&($optional?$end<=$start:$end<$start))return false;
+    if(!$optional&&$end!==''&&$start==='')return false;
+  }
+  return true;
+}
 function tp_ddmm(string $iso):string{
-  return preg_match('/^\d{4}-(\d{2})-(\d{2})$/',$iso,$m)?$m[2].$m[1]:'';
+  if(!tp_valid_iso_date($iso))return '';
+  return substr($iso,8,2).substr($iso,5,2);
 }
 function tp_brand_url(string $type,array $p):?string{
+  if(!tp_travel_dates_valid($type,$p))return null;
   $tpl=getenv('TP_'.strtoupper($type).'_URL_TEMPLATE')?:'';
   if($tpl!==''){
     $url=$tpl;
     foreach($p as $k=>$v)if(is_scalar($v))$url=str_replace('{'.$k.'}',urlencode((string)$v),$url);
-    return src_safe_https_url($url);
+    return palv_safe_https_url($url);
   }
   switch($type){
     case 'flights':
@@ -59,8 +80,9 @@ function tp_brand_url(string $type,array $p):?string{
       if(preg_match('/^[A-Z]{3}$/',$cur))$q['selected_currency']=$cur;
       return 'https://www.booking.com/searchresults.html?'.http_build_query($q);
     case 'cars':
+      // DiscoverCars direct affiliate link (Pietro's aid). City/dates are
       // passed through so the search keeps context; final price is theirs.
-      $q=['a_aid'=>getenv('DISCOVERCARS_AID')?:''];
+      $q=['a_aid'=>'palves'];
       $city=trim((string)($p['city']??''));
       if($city!=='')$q['pickup_location']=$city;
       foreach(['pickup','dropoff','checkin','checkout'] as $k)
@@ -70,12 +92,12 @@ function tp_brand_url(string $type,array $p):?string{
       $city=trim((string)($p['city']??''));
       if(strtolower((string)(getenv('TP_TOURS_BRAND')?:''))==='viator')
         return 'https://www.viator.com/searchResults/all'.($city!==''?'?text='.urlencode($city):'');
-      return 'https://www.getyourguide.com/s/?partner_id='.(getenv('GETYOURGUIDE_PARTNER_ID')?:'').'&cmp=SRC'.($city!==''?'&q='.urlencode($city):'');
+      return 'https://www.getyourguide.com/s/?partner_id=BUKPICP&cmp=palv'.($city!==''?'&q='.urlencode($city):'');
   }
   return null;
 }
 // Convert a brand URL into a Travelpayouts partner link (Links API), cached.
-function tp_partner_url(string $url,string $subId='SRC'):?string{
+function tp_partner_url(string $url,string $subId='palv'):?string{
   $c=tp_cfg();
   $pdo=db();
   $pdo->exec("CREATE TABLE IF NOT EXISTS tp_links(url_hash TEXT PRIMARY KEY,brand_url TEXT,partner_url TEXT,created_at TEXT)");
@@ -83,17 +105,17 @@ function tp_partner_url(string $url,string $subId='SRC'):?string{
   $hash=hash('sha256',$url.'|'.$subId);
   $st=$pdo->prepare("SELECT partner_url FROM tp_links WHERE url_hash=?");$st->execute([$hash]);
   $cached=$st->fetchColumn();
-  if($cached&&src_safe_https_url((string)$cached)!==null)return (string)$cached;
+  if($cached&&palv_safe_https_url((string)$cached)!==null)return (string)$cached;
   if($c['token']!==''&&$c['marker']!==''&&$c['trs']!==''){
     $body=json_encode(['trs'=>(int)$c['trs'],'marker'=>(int)$c['marker'],'shorten'=>false,
       'links'=>[['url'=>$url,'sub_id'=>$subId]]]);
     $ctx=stream_context_create(['http'=>['method'=>'POST','timeout'=>20,'ignore_errors'=>true,'follow_location'=>0,'max_redirects'=>0,
-      'header'=>"Content-Type: application/json\r\nX-Access-Token: ".$c['token']."\r\nUser-Agent: src.promo/1.0",
+      'header'=>"Content-Type: application/json\r\nX-Access-Token: ".$c['token']."\r\nUser-Agent: palv.org/1.0",
       'content'=>$body]]);
     $resp=@file_get_contents('https://api.travelpayouts.com/links/v1/create',false,$ctx,0,8388608);
     $j=$resp?json_decode($resp,true):null;
     $partner=$j['result']['links'][0]['partner_url']??'';
-    if(is_string($partner)&&src_safe_https_url($partner)!==null){
+    if(is_string($partner)&&palv_safe_https_url($partner)!==null){
       $pdo->prepare("INSERT OR REPLACE INTO tp_links(url_hash,brand_url,partner_url,created_at) VALUES(?,?,?,?)")
         ->execute([$hash,$url,$partner,gmdate('c')]);
       return $partner;
@@ -115,6 +137,7 @@ function tp_flight_currency(string $currency=''):string{
 // Prices are cached (found by Aviasales users in the last 48h, kept 7 days),
 // never live inventory; callers must label them as cached.
 function tp_flights(string $origin,string $destination,string $departure,string $return='',string $currency=''):array{
+  if(!tp_travel_dates_valid('flights',['departure'=>$departure,'return'=>$return]))return[[],'invalid_dates'];
   $c=tp_cfg();
   $currency=strtolower(trim($currency));
   if(in_array($currency,['usd','eur','brl','gbp','cad','aud','mxn','inr','jpy','cny','krw','chf','pln','try','aed','zar','sgd','hkd','nzd','ars','clp','cop','pen','uyu','rub'],true))
@@ -125,27 +148,11 @@ function tp_flights(string $origin,string $destination,string $departure,string 
     'currency'=>$c['currency'],'limit'=>30,'page'=>1,'one_way'=>$return===''?'true':'false'];
   if($return!=='')$q['return_at']=$return;
   $ctx=stream_context_create(['http'=>['timeout'=>20,'ignore_errors'=>true,'follow_location'=>0,'max_redirects'=>0,
-    'header'=>"X-Access-Token: ".$c['token']."\r\nAccept-Encoding: gzip\r\nUser-Agent: src.promo/1.0"]]);
+    'header'=>"X-Access-Token: ".$c['token']."\r\nAccept-Encoding: gzip\r\nUser-Agent: palv.org/1.0"]]);
   $resp=@file_get_contents('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?'.http_build_query($q),false,$ctx,0,8388608);
   if($resp===false)return[[],'fetch_failed'];
-  if(str_starts_with($resp,"\x1f\x8b")){$resp=src_gzdecode_limited($resp,8388608);if($resp===null)return[[],'api_error'];}
+  if(str_starts_with($resp,"\x1f\x8b")){$resp=palv_gzdecode_limited($resp,8388608);if($resp===null)return[[],'api_error'];}
   $j=json_decode($resp,true);
   if(!is_array($j)||empty($j['success']))return[[],'api_error'];
-  $data=$j['data']??[];
-  // Month fallback: exact-date prices are sparse on routes like
-  // FOR->MIA, so an empty exact date retries the whole month and
-  // keeps fares on/after the requested departure.
-  if(!$data&&$return===''&&preg_match('/^(\d{4}-\d{2})-\d{2}$/',$departure,$mm)){
-    $q['departure_at']=$mm[1];
-    $resp2=@file_get_contents('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?'.http_build_query($q),false,$ctx,0,8388608);
-    if($resp2!==false){
-      if(str_starts_with($resp2,"\x1f\x8b"))$resp2=src_gzdecode_limited($resp2,8388608);
-      $j2=$resp2?json_decode($resp2,true):null;
-      if(is_array($j2)&&!empty($j2['success'])){
-        $data=array_values(array_filter($j2['data']??[],fn($r)=>substr((string)($r['departure_at']??''),0,10)>=$departure));
-        if(!$data)$data=$j2['data']??[];
-      }
-    }
-  }
-  return[$data,null];
+  return[$j['data']??[],null];
 }
